@@ -35,5 +35,5 @@ export async function handleMessage(deps: Deps, ev: MessageCreated) {
     );
     await handOff(ev.account.id, ev.conversation.id);
   }
-  await logAnswer(deps.db, 'chatwoot', String(ev.conversation.id), q, r);
+  if (deps.db) await logAnswer(deps.db, 'chatwoot', String(ev.conversation.id), q, r);
 }

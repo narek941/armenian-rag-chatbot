@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import type { EmbeddingAdapter, LlmAdapter } from '../llm/types.js';
 import { detectLang, TEXTS, type Lang } from './language.js';
 import { buildMessages, parseOutput, unsupportedNumbers } from './prompt.js';
-import { retrieve, type Context } from './retrieve.js';
+import type { Context, Retriever } from './retrieve.js';
 
 export type AnswerResult = {
   answer: string;
@@ -16,7 +16,7 @@ export type AnswerResult = {
   latencyMs: number;
 };
 
-export type Deps = { db: pg.Pool; llm: LlmAdapter; embedder: EmbeddingAdapter };
+export type Deps = { retriever: Retriever; llm: LlmAdapter; embedder: EmbeddingAdapter; db?: pg.Pool };
 
 export async function answerQuestion(deps: Deps, question: string): Promise<AnswerResult> {
   const t0 = Date.now();
@@ -26,7 +26,7 @@ export async function answerQuestion(deps: Deps, question: string): Promise<Answ
 
   try {
     const [qv] = await deps.embedder.embed([question]);
-    const contexts = (await retrieve(deps.db, qv, config.TOP_K)).filter((c) => c.score >= config.MIN_SCORE);
+    const contexts = (await deps.retriever.search(qv, config.TOP_K)).filter((c) => c.score >= config.MIN_SCORE);
     const topScore = contexts[0]?.score ?? null;
 
     // Nothing close enough in the base: do not even ask the model.

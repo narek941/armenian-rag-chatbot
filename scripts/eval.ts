@@ -18,7 +18,7 @@ import { pool } from '../src/db.js';
 import { readCsv } from '../src/kb/load.js';
 import { createEmbedder, createLlm } from '../src/llm/index.js';
 import { answerQuestion, logAnswer } from '../src/rag/answer.js';
-import { retrieve } from '../src/rag/retrieve.js';
+import { PgRetriever, retrieve } from '../src/rag/retrieve.js';
 
 const { values } = parseArgs({
   options: {
@@ -48,7 +48,7 @@ for (const row of rows) {
       : ctx.length === 0 ? 'unneeded_handoff' : top === row.expected ? 'correct' : 'wrong';
     results.push({ row, verdict, top, score: ctx[0]?.score ?? null, answer: '', ms: Date.now() - t0 });
   } else {
-    const r = await answerQuestion({ db: pool, llm, embedder }, row.question);
+    const r = await answerQuestion({ db: pool, retriever: new PgRetriever(pool), llm, embedder }, row.question);
     await logAnswer(pool, 'eval', null, row.question, r);
     const alts = (row.must_contain ?? '').split('|').map((s) => s.trim()).filter(Boolean);
     const norm = (s: string) => s.toLowerCase().replace(/(?<=\d)[\s,. ](?=\d{3}\b)/g, '');

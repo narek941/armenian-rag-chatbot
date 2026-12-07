@@ -83,3 +83,16 @@ describe('stripThinking', () => {
     expect(stripThinking('Plain')).toBe('Plain');
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { MemoryRetriever } from '../src/rag/memory.js';
+describe('MemoryRetriever', () => {
+  it('finds the right entry from the demo CSVs', async () => {
+    const e = new FakeEmbeddings(256);
+    const m = await MemoryRetriever.fromCsv(readFileSync('data/kb.csv', 'utf8'), readFileSync('data/prices.csv', 'utf8'), e);
+    const [q] = await e.embed(['Կիրակի աշխատու՞մ եք']);
+    const res = await m.search(q, 4);
+    expect(res[0].id).toBe('hours');
+    expect(res.length).toBe(4);
+  });
+});

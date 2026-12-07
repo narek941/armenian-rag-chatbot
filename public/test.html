@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG chat test</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; background: #f6f6f4; color: #1d1d1b; }
+  h1 { font-size: 18px; }
+  #log { display: flex; flex-direction: column; gap: 10px; min-height: 50vh; }
+  .msg { padding: 10px 14px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
+  .me { align-self: flex-end; background: #2f5bea; color: #fff; }
+  .bot { align-self: flex-start; background: #fff; border: 1px solid #ddd; }
+  .bot.handoff { border-color: #d98b00; background: #fff8ea; }
+  .meta { font-size: 12px; color: #777; margin-top: 6px; }
+  form { display: flex; gap: 8px; margin-top: 16px; position: sticky; bottom: 0; background: #f6f6f4; padding: 8px 0; }
+  input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; }
+  button { padding: 0 18px; border: 0; border-radius: 10px; background: #1d1d1b; color: #fff; font-size: 16px; }
+  .chips button { background: #fff; color: #1d1d1b; border: 1px solid #ccc; padding: 6px 10px; margin: 0 6px 6px 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Փորձնական չաթ · knowledge-base test</h1>
+<div class="chips">
+  <button>Քանիսի՞ն եք բացվում</button><button>Inchqan arzhe atamneri maqrumy?</button><button>Сколько стоит пломба?</button><button>Ունե՞ք մասնաճյուղ Գյումրիում</button>
+</div>
+<div id="log"></div>
+<form id="f"><input id="q" placeholder="Գրեք ձեր հարցը…" autocomplete="off" autofocus><button>→</button></form>
+<script>
+  const log = document.getElementById('log'), q = document.getElementById('q');
+  const conv = 'web-' + Math.random().toString(36).slice(2);
+  function add(text, cls, meta) {
+    const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+    if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
+    log.appendChild(d); d.scrollIntoView({ behavior: 'smooth' }); return d;
+  }
+  async function ask(text) {
+    add(text, 'me');
+    const wait = add('…', 'bot');
+    try {
+      const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: text, conversationId: conv }) });
+      const j = await r.json();
+      wait.remove();
+      add(j.answer, 'bot' + (j.handoff ? ' handoff' : ''), `${j.handoff ? '→ human (' + j.reason + ')' : 'answered'} · score ${j.topScore?.toFixed(2) ?? '-'} · ${j.latencyMs} ms`);
+    } catch (e) { wait.textContent = 'Error: ' + e.message; }
+  }
+  document.getElementById('f').onsubmit = (e) => { e.preventDefault(); const t = q.value.trim(); if (t) { q.value = ''; ask(t); } };
+  document.querySelectorAll('.chips button').forEach((b) => (b.onclick = () => ask(b.textContent)));
+</script>
+</body>
+</html>

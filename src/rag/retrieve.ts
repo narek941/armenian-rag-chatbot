@@ -23,6 +23,18 @@ export function formatPrice(p: { item: string; price_amd: number | null; price_n
   return `Service: ${p.item}\nPrice: ${price}`;
 }
 
+/** Where contexts come from: Postgres/pgvector in production, memory for the serverless demo. */
+export interface Retriever {
+  search(queryVec: number[], k: number): Promise<Context[]>;
+}
+
+export class PgRetriever implements Retriever {
+  constructor(private db: pg.Pool) {}
+  search(queryVec: number[], k: number) {
+    return retrieve(this.db, queryVec, k);
+  }
+}
+
 export async function retrieve(db: pg.Pool, queryVec: number[], k: number): Promise<Context[]> {
   const vec = toVector(queryVec);
 

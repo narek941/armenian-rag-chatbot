@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { pool } from './db.js';
 import { createEmbedder, createLlm } from './llm/index.js';
 import { answerQuestion, logAnswer, type Deps } from './rag/answer.js';
+import { PgRetriever } from './rag/retrieve.js';
 import { handleMessage, MessageCreated, shouldAnswer } from './chatwoot/webhook.js';
 
 export function buildServer(deps: Deps) {
@@ -14,7 +15,7 @@ export function buildServer(deps: Deps) {
   app.register(fastifyStatic, { root: join(import.meta.dirname, '..', 'public') });
 
   app.get('/health', async () => {
-    await deps.db.query('SELECT 1');
+    if (deps.db) await deps.db.query('SELECT 1');
     return { ok: true, llm: deps.llm.name, embedder: deps.embedder.name };
   });
 
@@ -24,7 +25,7 @@ export function buildServer(deps: Deps) {
     const body = ChatBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'message is required' });
     const r = await answerQuestion(deps, body.data.message);
-    await logAnswer(deps.db, 'web', body.data.conversationId ?? null, body.data.message, r);
+    if (deps.db) await logAnswer(deps.db, 'web', body.data.conversationId ?? null, body.data.message, r);
     return {
       answer: r.answer,
       handoff: r.handoff,
@@ -54,6 +55,6 @@ export function buildServer(deps: Deps) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const app = buildServer({ db: pool, llm: createLlm(), embedder: createEmbedder() });
+  const app = buildServer({ db: pool, retriever: new PgRetriever(pool), llm: createLlm(), embedder: createEmbedder() });
   await app.listen({ port: config.PORT, host: config.HOST });
 }
