@@ -1,0 +1,64 @@
+# Postgres (with pgvector) + Chatwoot Community Edition.
+# The RAG service and Ollama run natively on the Mac, outside Docker.
+#
+# Chatwoot image: "latest-ce" is built by Chatwoot with the enterprise/ folder removed,
+# so only the MIT-licensed core runs. Pin a version tag (e.g. v4.x.x-ce) for production.
+
+x-chatwoot: &chatwoot
+  image: chatwoot/chatwoot:latest-ce
+  env_file: .env.docker
+  environment:
+    - NODE_ENV=production
+    - RAILS_ENV=production
+    - INSTALLATION_ENV=docker
+  volumes:
+    - chatwoot_storage:/app/storage
+  extra_hosts:
+    - "host.docker.internal:host-gateway"   # lets Chatwoot call the RAG service on the Mac
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    env_file: .env.docker
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: chatwoot
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro   # creates the "rag" database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    env_file: .env.docker
+    command: ["sh", "-c", "redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+
+  chatwoot:
+    <<: *chatwoot
+    restart: unless-stopped
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  chatwoot-worker:
+    <<: *chatwoot
+    restart: unless-stopped
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+
+volumes:
+  postgres_data:
+  redis_data:
+  chatwoot_storage:

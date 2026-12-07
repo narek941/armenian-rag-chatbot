@@ -1,0 +1,59 @@
+import Fastify from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { join } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
+import { config } from './config.js';
+import { pool } from './db.js';
+import { createEmbedder, createLlm } from './llm/index.js';
+import { answerQuestion, logAnswer, type Deps } from './rag/answer.js';
+import { handleMessage, MessageCreated, shouldAnswer } from './chatwoot/webhook.js';
+
+export function buildServer(deps: Deps) {
+  const app = Fastify({ logger: { level: 'info' } });
+  app.register(fastifyStatic, { root: join(import.meta.dirname, '..', 'public') });
+
+  app.get('/health', async () => {
+    await deps.db.query('SELECT 1');
+    return { ok: true, llm: deps.llm.name, embedder: deps.embedder.name };
+  });
+
+  // Simple chat used by public/index.html and for manual testing.
+  const ChatBody = z.object({ message: z.string().min(1).max(2000), conversationId: z.string().optional() });
+  app.post('/chat', async (req, reply) => {
+    const body = ChatBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'message is required' });
+    const r = await answerQuestion(deps, body.data.message);
+    await logAnswer(deps.db, 'web', body.data.conversationId ?? null, body.data.message, r);
+    return {
+      answer: r.answer,
+      handoff: r.handoff,
+      reason: r.reason,
+      topScore: r.topScore,
+      sources: r.sources,
+      latencyMs: r.latencyMs,
+    };
+  });
+
+  // Chatwoot Agent Bot outgoing URL: http://host.docker.internal:8787/webhooks/chatwoot?secret=...
+  app.post('/webhooks/chatwoot', async (req, reply) => {
+    const secret = String((req.query as Record<string, unknown>).secret ?? '');
+    const a = Buffer.from(secret), b = Buffer.from(config.WEBHOOK_SECRET);
+    if (!config.WEBHOOK_SECRET || a.length !== b.length || !timingSafeEqual(a, b)) {
+      return reply.code(401).send({ error: 'bad secret' });
+    }
+    const ev = MessageCreated.safeParse(req.body);
+    if (!ev.success || !shouldAnswer(ev.data)) return reply.code(200).send({ ignored: true });
+
+    // Answer in the background: Chatwoot does not wait for the LLM.
+    handleMessage(deps, ev.data).catch((err) => req.log.error({ err }, 'chatwoot handler failed'));
+    return reply.code(200).send({ accepted: true });
+  });
+
+  return app;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const app = buildServer({ db: pool, llm: createLlm(), embedder: createEmbedder() });
+  await app.listen({ port: config.PORT, host: config.HOST });
+}

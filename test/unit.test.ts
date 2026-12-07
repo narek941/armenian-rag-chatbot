@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { detectLang } from '../src/rag/language.js';
+import { buildMessages, parseOutput, unsupportedNumbers } from '../src/rag/prompt.js';
+import type { Context } from '../src/rag/retrieve.js';
+import { shouldAnswer, type MessageCreated } from '../src/chatwoot/webhook.js';
+import { FakeChat, FakeEmbeddings } from '../src/llm/fake.js';
+
+const ctx = (text: string): Context => ({ kind: 'kb', id: 'x', score: 0.9, text, source: 's', verifiedAt: null });
+
+describe('detectLang', () => {
+  it('detects scripts', () => {
+    expect(detectLang('Քանիսի՞ն եք բացվում')).toBe('hy');
+    expect(detectLang('Сколько стоит пломба?')).toBe('ru');
+    expect(detectLang('Inchqan arzhe?')).toBe('hy-latn');
+  });
+});
+
+describe('parseOutput', () => {
+  it('splits SOURCES line', () => {
+    expect(parseOutput('Բաց ենք 10:00-ից։\nSOURCES: 1, 3')).toEqual({ text: 'Բաց ենք 10:00-ից։', used: [1, 3], handoff: false });
+  });
+  it('detects handoff', () => {
+    expect(parseOutput('[[HANDOFF]]').handoff).toBe(true);
+    expect(parseOutput('').handoff).toBe(true);
+  });
+});
+
+describe('unsupportedNumbers', () => {
+  const c = [ctx('Service: Լցանյութ\nPrice: 18 000 AMD (from)')];
+  it('accepts numbers present in context in any format', () => {
+    expect(unsupportedNumbers('Արժե 18 000 դրամ', c)).toEqual([]);
+    expect(unsupportedNumbers('Стоит 18,000 драм', c)).toEqual([]);
+    expect(unsupportedNumbers('18000 AMD', c)).toEqual([]);
+  });
+  it('flags invented prices', () => {
+    expect(unsupportedNumbers('Արժե 25 000 դրամ', c)).toEqual(['25000']);
+  });
+});
+
+describe('buildMessages', () => {
+  it('numbers the context and asks for the customer language', () => {
+    const m = buildMessages('Biz', 'Сколько?', 'ru', [ctx('Answer: A'), ctx('Answer: B')]);
+    expect(m[0].content).toContain('Reply in Russian');
+    expect(m[1].content).toContain('[1] (source: s)\nAnswer: A');
+    expect(m[1].content).toContain('[2] (source: s)\nAnswer: B');
+  });
+});
+
+describe('shouldAnswer', () => {
+  const base: MessageCreated = {
+    event: 'message_created',
+    message_type: 'incoming',
+    content: 'բարև',
+    account: { id: 1 },
+    conversation: { id: 2, status: 'pending' },
+  };
+  it('answers new customer messages while the bot owns the conversation', () => expect(shouldAnswer(base)).toBe(true));
+  it('ignores outgoing messages', () => expect(shouldAnswer({ ...base, message_type: 'outgoing' })).toBe(false));
+  it('stays quiet after hand-off', () =>
+    expect(shouldAnswer({ ...base, conversation: { id: 2, status: 'open' } })).toBe(false));
+  it('ignores empty content', () => expect(shouldAnswer({ ...base, content: '  ' })).toBe(false));
+});
+
+describe('fake adapters', () => {
+  it('similar texts get closer vectors', async () => {
+    const e = new FakeEmbeddings(256);
+    const [a, b, c] = await e.embed(['ատամների մաքրում', 'ատամների մաքրումը', 'Сколько стоит пломба']);
+    const dot = (x: number[], y: number[]) => x.reduce((s, v, i) => s + v * y[i], 0);
+    expect(dot(a, b)).toBeGreaterThan(dot(a, c));
+  });
+  it('fake chat echoes block 1', async () => {
+    const out = await new FakeChat().chat(buildMessages('B', 'q', 'hy', [ctx('Question: q\nAnswer: Պատասխան')]));
+    expect(out).toBe('Պատասխան\nSOURCES: 1');
+  });
+});

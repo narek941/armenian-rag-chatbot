@@ -1,0 +1,26 @@
+question,expected,must_contain,lang
+Ժամը քանիսին եք փակվում։,hours,20:00,hy
+Կիրակի օրը բա՞ց եք։,hours,17:00,hy
+Shabat or ashxatum eq?,hours,20:00,hy-latn
+До скольки вы работаете в субботу?,hours,20:00,ru
+Ո՞ր փողոցում եք գտնվում։,address,Թումանյան|Tumanyan|Туманян,hy
+Vortegh e dzer klinikan?,address,Թումանյան|Tumanyan|Туманян,hy-latn
+Какое метро рядом с вами?,address,Երիտասարդական|Yeritasardakan|Еритасардакан,ru
+Ավտոմեքենայով գամ՝ կայանելու տեղ կլինի՞։,parking,անվճար|anvchar|бесплатн,hy
+Ինչպե՞ս կարող եմ ժամ վերցնել։,booking,123456,hy
+Kartov vchar@ hnaravor e?,payment,Visa|ArCa|Арка,hy-latn
+Idram-ով կարելի՞ է վճարել։,payment,Idram,hy
+Можно лечить зубы в кредит?,installments,12,ru
+Զննումը անվճա՞ր է։,consultation,անվճար|anvchar|бесплатн,hy
+Երեխայիս 5 տարեկան է՝ կընդունե՞ք։,children,3,hy
+Ինչքա՞ն արժե ատամների մաքրումը։,price:cleaning,20000,hy
+Skolko stoit chistka zubov?,price:cleaning,20000,ru-latn
+Сколько стоит пломба?,price:filling,18000,ru
+Implanty inchqan arzhe?,price:implant,250000,hy-latn
+Ատամ հանելը քանի՞ դրամ է։,price:extraction,15000,hy
+Сколько стоит отбеливание?,price:whitening,60000,ru
+Ունե՞ք մասնաճյուղ Գյումրիում։,HANDOFF,,hy
+Сколько стоят виниры?,HANDOFF,,ru
+Ինձ հակաբիոտիկ պե՞տք է խմել ատամը հանելուց հետո։,HANDOFF,,hy
+Inch eghanak e vaghy Yerevanum?,HANDOFF,,hy-latn
+Ուզում եմ բողոք ներկայացնել բժշկի մասին։,HANDOFF,,hy
