@@ -138,6 +138,18 @@ npm run eval
 
 Чтобы вернуться на Ollama, верните `LLM_PROVIDER=ollama`, `EMBED_PROVIDER=ollama`, `EMBED_DIM=1024` и повторите эти три команды.
 
+## Чат на сайте (виджет)
+
+Одна строка перед `</body>` на любом сайте:
+
+```html
+<script src="https://armenian-rag-chatbot.vercel.app/widget.js" defer></script>
+```
+
+Настройки атрибутами: `data-title`, `data-color="#0f766e"`, `data-greeting`, `data-api`. Демо-страница: <https://armenian-rag-chatbot.vercel.app> (название, цены и вопросы берутся из `data/*.csv`).
+
+**Публичное демо (Vercel)** работает без Postgres: база из `data/*.csv` встраивается в функцию `/api/chat` и ищется в памяти (`src/vercel/chat.ts`, сборка `scripts/build-vercel.mjs`). Настройки — те же переменные, что в `.env`, в Vercel → Project → Settings → Environment Variables. Ограничение: 20 вопросов за 10 минут с одного IP (`RATE_LIMIT_PER_10MIN`), домены сайтов можно ограничить через `ALLOWED_ORIGINS`.
+
 ## Смена модели
 
 ```bash
