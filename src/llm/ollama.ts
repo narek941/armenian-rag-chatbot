@@ -1,4 +1,4 @@
-import type { ChatMessage, EmbeddingAdapter, LlmAdapter } from './types.js';
+import { stripThinking, type ChatMessage, type EmbeddingAdapter, type LlmAdapter } from './types.js';
 
 async function post<T>(url: string, body: unknown, timeoutMs: number): Promise<T> {
   const res = await fetch(url, {
@@ -28,7 +28,7 @@ export class OllamaChat implements LlmAdapter {
       { model: this.model, messages, stream: false, options: { temperature: this.temperature } },
       this.timeoutMs,
     );
-    return r.message.content.trim();
+    return stripThinking(r.message.content);
   }
 }
 

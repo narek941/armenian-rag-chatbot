@@ -1,4 +1,4 @@
-import type { ChatMessage, EmbeddingAdapter, LlmAdapter } from './types.js';
+import { stripThinking, type ChatMessage, type EmbeddingAdapter, type LlmAdapter } from './types.js';
 
 /**
  * Any OpenAI-compatible API: Google AI Studio (Gemma), DeepInfra, OpenRouter, Together, vLLM, ...
@@ -51,7 +51,7 @@ export class OpenAiCompatChat implements LlmAdapter {
       { model: this.model, messages: msgs, temperature: this.temperature },
       this.timeoutMs,
     );
-    return (r.choices[0]?.message.content ?? '').trim();
+    return stripThinking(r.choices[0]?.message.content ?? '');
   }
 }
 

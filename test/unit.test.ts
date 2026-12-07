@@ -73,3 +73,13 @@ describe('fake adapters', () => {
     expect(out).toBe('Պատասխան\nSOURCES: 1');
   });
 });
+
+import { stripThinking } from '../src/llm/types.js';
+describe('stripThinking', () => {
+  it('removes reasoning blocks', () => {
+    expect(stripThinking('<thought>plan…</thought>\nԲարև')).toBe('Բարև');
+    expect(stripThinking('<think>a</think>Ok')).toBe('Ok');
+    expect(stripThinking('<thought>never closed')).toBe('');
+    expect(stripThinking('Plain')).toBe('Plain');
+  });
+});
