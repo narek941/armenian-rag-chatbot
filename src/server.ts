@@ -21,6 +21,17 @@ export function buildServer(deps: Deps) {
 
   // Simple chat used by public/index.html and for manual testing.
   const ChatBody = z.object({ message: z.string().min(1).max(2000), conversationId: z.string().optional() });
+  // Same API as the serverless demo, so public/index.html and widget.js work locally too.
+  app.get('/api/chat', async () => {
+    const prices = deps.db
+      ? (await deps.db.query('SELECT item, price_amd AS "priceAmd", price_note AS note FROM prices ORDER BY item')).rows
+      : [];
+    const questions = deps.db ? (await deps.db.query('SELECT topic, question FROM kb_entries ORDER BY id')).rows : [];
+    return { ok: true, llm: deps.llm.name, embedder: deps.embedder.name, business: config.BUSINESS_NAME, prices, questions };
+  });
+
+  app.post('/api/chat', (req, reply) => app.inject({ method: 'POST', url: '/chat', payload: req.body as object }).then((r) => reply.code(r.statusCode).type('application/json').send(r.body)));
+
   app.post('/chat', async (req, reply) => {
     const body = ChatBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'message is required' });
