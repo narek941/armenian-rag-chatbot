@@ -19,6 +19,8 @@ export function formatPrice(p: { item: string; price_amd: number | null; price_n
   const price =
     p.price_amd == null
       ? 'price is set after a consultation (no fixed price)'
+      : p.price_amd === 0
+      ? `free of charge (0 AMD)${p.price_note ? ` (${p.price_note})` : ''}`
       : `${p.price_amd.toLocaleString('en-US').replaceAll(',', ' ')} AMD${p.price_note ? ` (${p.price_note})` : ''}`;
   return `Service: ${p.item}\nPrice: ${price}`;
 }

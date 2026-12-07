@@ -96,3 +96,11 @@ describe('MemoryRetriever', () => {
     expect(res.length).toBe(4);
   });
 });
+
+import { hasForeignScript } from '../src/rag/prompt.js';
+describe('hasForeignScript', () => {
+  it('flags letters of other alphabets', () => {
+    expect(hasForeignScript('ул. Цिराни 14')).toBe(true);
+    expect(hasForeignScript('Ծիրանի փ. 14, ул. Цирани, Tsirani — 90 000 AMD «ok» 👍')).toBe(false);
+  });
+});

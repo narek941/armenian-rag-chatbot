@@ -2,13 +2,13 @@ import type pg from 'pg';
 import { config } from '../config.js';
 import type { EmbeddingAdapter, LlmAdapter } from '../llm/types.js';
 import { detectLang, TEXTS, type Lang } from './language.js';
-import { buildMessages, parseOutput, unsupportedNumbers } from './prompt.js';
+import { buildMessages, hasForeignScript, parseOutput, unsupportedNumbers } from './prompt.js';
 import type { Context, Retriever } from './retrieve.js';
 
 export type AnswerResult = {
   answer: string;
   handoff: boolean;
-  reason: 'answered' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'error';
+  reason: 'answered' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'error';
   lang: Lang;
   topScore: number | null;
   sources: { id: string; source: string; verifiedAt: string | null }[];
@@ -34,8 +34,13 @@ export async function answerQuestion(deps: Deps, question: string): Promise<Answ
       return done({ answer: t.dontKnow, handoff: true, reason: 'low_score', topScore, sources: [], contexts });
     }
 
-    const raw = await deps.llm.chat(buildMessages(config.BUSINESS_NAME, question, lang, contexts));
-    const out = parseOutput(raw);
+    const messages = buildMessages(config.BUSINESS_NAME, question, lang, contexts);
+    let out = parseOutput(await deps.llm.chat(messages));
+    // Models sometimes slip letters of another alphabet into a word: ask once more, then give up.
+    if (!out.handoff && hasForeignScript(out.text)) out = parseOutput(await deps.llm.chat(messages));
+    if (!out.handoff && hasForeignScript(out.text)) {
+      return done({ answer: t.dontKnow, handoff: true, reason: 'garbled', topScore, sources: [], contexts });
+    }
     if (out.handoff) {
       return done({ answer: t.dontKnow, handoff: true, reason: 'model_unsure', topScore, sources: [], contexts });
     }
@@ -50,7 +55,7 @@ export async function answerQuestion(deps: Deps, question: string): Promise<Answ
       source: c.source,
       verifiedAt: c.verifiedAt,
     }));
-    const footer = `${t.source}${lang === 'hy' ? '՝' : ':'} ${sources.map((s) => s.source).join('; ')}`;
+    const footer = `${t.source}${lang === 'ru' ? ':' : '՝'} ${sources.map((s) => s.source).join('; ')}`;
     return done({ answer: `${out.text}\n\n${footer}`, handoff: false, reason: 'answered', topScore, sources, contexts });
   } catch (err) {
     console.error('answerQuestion failed', err);

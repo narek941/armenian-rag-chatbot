@@ -25,7 +25,7 @@
 | `src/chatwoot/` | webhook Agent Bot, ответ клиенту, передача оператору (`toggle_status → open`) + приватная заметка |
 | `scripts/ingest.ts` | загрузка базы из CSV или Google Sheet |
 | `scripts/eval.ts` | прогон контрольных вопросов и отчёт о точности |
-| `data/` | демо-база: стоматология «Smile Dental» в Ереване (вымышленная) |
+| `data/` | демо-база: бухгалтерская компания «Hashvapah Pro» в Ереване (вымышленная) |
 | `docker-compose.yml` | Postgres (pgvector) + Redis + Chatwoot Community Edition |
 
 ## Запуск на Mac

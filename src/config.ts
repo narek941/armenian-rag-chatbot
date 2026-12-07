@@ -33,7 +33,7 @@ const Env = z.object({
     .transform((s) => s === 'true' || s === '1'),
 
   // Retrieval
-  TOP_K: z.coerce.number().default(4),
+  TOP_K: z.coerce.number().default(6),
   // Cosine similarity (0..1). Below this the bot does not try to answer and hands off.
   MIN_SCORE: z.coerce.number().default(0.55),
 
@@ -43,7 +43,7 @@ const Env = z.object({
   // Shared secret put into the Agent Bot outgoing URL as ?secret=...
   WEBHOOK_SECRET: z.string().default(''),
 
-  BUSINESS_NAME: z.string().default('Smile Dental'),
+  BUSINESS_NAME: z.string().default('Hashvapah Pro'),
 });
 
 export const config = Env.parse(process.env);

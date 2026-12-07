@@ -49,7 +49,7 @@
     var t = document.getElementById('prices');
     d.prices.forEach(function (p) {
       var tr = document.createElement('tr');
-      var price = p.priceAmd == null ? 'խորհրդատվությունից հետո' : p.priceAmd.toLocaleString('ru-RU') + ' ֏';
+      var price = p.priceAmd == null ? 'խորհրդատվությունից հետո' : p.priceAmd === 0 ? 'անվճար' : p.priceAmd.toLocaleString('ru-RU') + ' ֏';
       tr.innerHTML = '<td></td><td></td>';
       tr.children[0].textContent = p.item + (p.note && p.priceAmd != null ? ' — ' + p.note : '');
       tr.children[1].textContent = price;

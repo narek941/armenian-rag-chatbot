@@ -6,7 +6,10 @@ export const HANDOFF = '[[HANDOFF]]';
 
 const LANG_NAME: Record<Lang, string> = {
   hy: 'Armenian (Armenian script)',
-  'hy-latn': 'Armenian written in Latin letters (the way the customer wrote it)',
+  // Customers often write Armenian (or Russian) with Latin letters. Reply in the same LANGUAGE,
+  // but in its proper alphabet: Armenian script for Armenian, Cyrillic for Russian.
+  'hy-latn':
+    'the same language the customer used, written in its own alphabet: if the customer wrote Armenian in Latin letters, reply in Armenian using the Armenian alphabet (never Latin letters); if they wrote Russian in Latin letters, reply in Russian using Cyrillic; if they wrote English, reply in English',
   ru: 'Russian',
 };
 
@@ -47,4 +50,9 @@ export function unsupportedNumbers(answer: string, contexts: Context[]): string[
   const ctxNums = new Set(norm(contexts.map((c) => c.text).join('\n')).match(/\d{3,}/g) ?? []);
   const ansNums = norm(answer).match(/\d{3,}/g) ?? [];
   return ansNums.filter((n) => !ctxNums.has(n));
+}
+
+/** Letters from alphabets other than Armenian, Cyrillic and Latin: a sign of a garbled answer. */
+export function hasForeignScript(text: string): boolean {
+  return /[^\P{L}\p{Script=Armenian}\p{Script=Cyrillic}\p{Script=Latin}]/u.test(text);
 }

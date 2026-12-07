@@ -20,10 +20,11 @@ export const TEXTS: Record<Lang, { dontKnow: string; source: string; error: stri
     source: 'Աղբյուր',
     error: 'Ներեցեք, տեխնիկական խնդիր առաջացավ։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
   },
+  // Latin-script questions get the Armenian-script canned texts (Armenian is by far the most common case).
   'hy-latn': {
-    dontKnow: 'Nerecek, ays harcin chshgrit pataskhan chunem. Hima dzez kmiacnem mer ashkhatakcin, na shutov kpataskhani.',
-    source: 'Aghbyur',
-    error: 'Nerecek, tekhnikakan khndir arajacav. Mer ashkhatakicy shutov kpataskhani dzez.',
+    dontKnow: 'Ներեցեք, այս հարցին ճշգրիտ պատասխան չունեմ։ Հիմա ձեզ կմիացնեմ մեր աշխատակցին, նա շուտով կպատասխանի։',
+    source: 'Աղբյուր',
+    error: 'Ներեցեք, տեխնիկական խնդիր առաջացավ։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
   },
   ru: {
     dontKnow: 'Извините, у меня нет точного ответа на этот вопрос. Сейчас подключу нашего сотрудника, он скоро ответит.',
