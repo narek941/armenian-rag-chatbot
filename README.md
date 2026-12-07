@@ -120,6 +120,24 @@ npm run ingest -- --kb "https://docs.google.com/.../pub?gid=0&output=csv" --pric
 
 **Контрольные вопросы** (`data/eval.csv`): `question, expected, must_contain, lang`. `expected` — id записи, `price:<id>` или `HANDOFF`. Добавляйте сюда реальные вопросы клиентов из таблицы `chat_log` — так набор дорастёт до 100 вопросов из плана.
 
+## Тест через API (без Ollama)
+
+Пока нет мощного Mac или GPU, те же открытые модели можно гонять через API. Никакого ChatGPT/Claude: Gemma 4 остаётся моделью ответа.
+
+**Вариант A: Google AI Studio (бесплатный ключ, проще всего).** Ключ: <https://aistudio.google.com/apikey>. Gemma 4 31B для ответов, `gemini-embedding-001` для поиска (это не BGE-M3, поэтому score и `MIN_SCORE` будут другими).
+
+**Вариант B: DeepInfra (оплата по факту, центы).** Ровно та же связка, что и локально: Gemma 4 + BGE-M3. Ключ: <https://deepinfra.com/dash/api_keys>.
+
+Готовые блоки настроек для обоих вариантов есть в `.env.example`. Раскомментируйте нужный, вставьте ключ в `.env` (файл не попадает в git) и выполните:
+
+```bash
+npm run migrate -- --reset   # размерность эмбеддингов поменялась: пересоздать таблицы базы знаний
+npm run ingest
+npm run eval
+```
+
+Чтобы вернуться на Ollama, верните `LLM_PROVIDER=ollama`, `EMBED_PROVIDER=ollama`, `EMBED_DIM=1024` и повторите эти три команды.
+
 ## Смена модели
 
 ```bash

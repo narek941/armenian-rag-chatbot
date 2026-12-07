@@ -7,16 +7,30 @@ const Env = z.object({
   DATABASE_URL: z.string().default('postgres://postgres:postgres@localhost:5432/rag'),
 
   // LLM (chat) adapter
-  LLM_PROVIDER: z.enum(['ollama', 'fake']).default('ollama'),
+  LLM_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),
   OLLAMA_URL: z.string().default('http://localhost:11434'),
   LLM_MODEL: z.string().default('gemma4:31b'),
   LLM_TEMPERATURE: z.coerce.number().default(0.1),
   LLM_TIMEOUT_MS: z.coerce.number().default(120_000),
 
   // Embedding adapter
-  EMBED_PROVIDER: z.enum(['ollama', 'fake']).default('ollama'),
+  EMBED_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),
   EMBED_MODEL: z.string().default('bge-m3'),
   EMBED_DIM: z.coerce.number().default(1024),
+
+  // OpenAI-compatible API (provider "openai"): Google AI Studio, DeepInfra, OpenRouter, vLLM ...
+  LLM_API_BASE: z.string().default('https://generativelanguage.googleapis.com/v1beta/openai'),
+  LLM_API_KEY: z.string().default(''),
+  LLM_MERGE_SYSTEM: z
+    .string()
+    .default('false')
+    .transform((s) => s === 'true' || s === '1'),
+  EMBED_API_BASE: z.string().default(''), // empty = same as LLM_API_BASE
+  EMBED_API_KEY: z.string().default(''), // empty = same as LLM_API_KEY
+  EMBED_SEND_DIMENSIONS: z
+    .string()
+    .default('false')
+    .transform((s) => s === 'true' || s === '1'),
 
   // Retrieval
   TOP_K: z.coerce.number().default(4),
