@@ -25,7 +25,7 @@ describe('multi-tenant retrieval', () => {
 });
 
 import { directAnswer } from '../src/rag/answer.js';
-import { detectSmallTalk } from '../src/rag/smalltalk.js';
+import { detectSmallTalk, wantsHuman } from '../src/rag/smalltalk.js';
 describe('fast paths', () => {
   const kb = (id: string, vec: number, score = vec) => ({ kind: 'kb' as const, id, score, vecScore: vec, lexScore: 0, text: `Question: q\nAnswer: Աշխատում ենք 09:30–18:30`, source: 'site', verifiedAt: null });
   it('quotes a clear Armenian match without the model', () => {
@@ -74,5 +74,12 @@ describe('router hand-off', () => {
       fastLlm: { name: 'fast', chat: async () => 'TYPE: handoff\n[[HANDOFF]]' },
     }, 'Ինչ-որ բան');
     expect([r.handoff, r.model, mainCalls]).toEqual([true, 'fast', 0]);
+  });
+});
+
+describe('human request', () => {
+  it('detects requests for a person in three languages', () => {
+    for (const q of ['Ուզում եմ խոսել մարդու հետ', 'Can I talk to a real person?', 'Соедините с оператором', 'karox em xosel mardu het?']) expect(wantsHuman(q)).toBe(true);
+    expect(wantsHuman('Ինչքա՞ն արժե ՍՊԸ գրանցումը')).toBe(false);
   });
 });

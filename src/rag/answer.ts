@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import type { EmbeddingAdapter, LlmAdapter } from '../llm/types.js';
 import { detectLang, TEXTS, type Lang } from './language.js';
 import { buildMessages, hasForeignScript, parseOutput, unsupportedNumbers, type Turn } from './prompt.js';
-import { detectSmallTalk, smallTalkReply } from './smalltalk.js';
+import { detectSmallTalk, smallTalkReply, wantsHuman } from './smalltalk.js';
 import type { Context, Retriever } from './retrieve.js';
 import { latinToArmenian } from './lexical.js';
 import { rerank } from './rerank.js';
@@ -11,7 +11,7 @@ import { rerank } from './rerank.js';
 export type AnswerResult = {
   answer: string;
   handoff: boolean;
-  reason: 'answered' | 'direct' | 'smalltalk' | 'clarify' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'error';
+  reason: 'answered' | 'direct' | 'human_request' | 'smalltalk' | 'clarify' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'error';
   lang: Lang;
   topScore: number | null;
   sources: { id: string; source: string; verifiedAt: string | null }[];
@@ -45,6 +45,10 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
   const st = detectSmallTalk(question);
   if (st) {
     return done({ answer: smallTalkReply(st, lang, business), handoff: false, reason: 'smalltalk', topScore: null, sources: [], contexts: [] });
+  }
+
+  if (wantsHuman(question)) {
+    return done({ answer: t.dontKnow, handoff: true, reason: 'human_request', topScore: null, sources: [], contexts: [] });
   }
 
   try {

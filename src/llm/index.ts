@@ -15,6 +15,9 @@ export function createLlm(): LlmAdapter {
       config.LLM_TEMPERATURE,
       config.LLM_TIMEOUT_MS,
       config.LLM_MERGE_SYSTEM,
+      {},
+      // With a fast model in front, the main model is a fallback: don't sit in rate-limit back-off.
+      !!config.LLM_FAST_MODEL,
     );
   }
   return new OllamaChat(config.OLLAMA_URL, config.LLM_MODEL, config.LLM_TEMPERATURE, config.LLM_TIMEOUT_MS);

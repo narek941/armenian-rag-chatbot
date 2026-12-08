@@ -59,3 +59,14 @@ export function smallTalkReply(kind: Kind, lang: Lang, business: string): string
       return ru ? 'До свидания, хорошего дня 👋' : 'Ցտեսություն, լավ օր եմ մաղթում 👋';
   }
 }
+
+/** "I want to talk to a person": hand off at once, without searching or asking a model. */
+const HUMAN = [
+  /մարդու\s+հետ/u, /աշխատակցի\s+հետ/u, /օպերատոր/u, /mardu\s+het/, /ashxatakci\s+het/, /operator/,
+  /оператор/, /(живым|живой|реальным)\s+(человек|сотрудник)/, /с\s+человеком/, /с\s+менеджером/,
+  /real\s+person/, /human\s+(agent|being)?/, /talk\s+to\s+(a\s+)?(person|someone|agent)/,
+];
+export function wantsHuman(text: string): boolean {
+  const n = text.toLowerCase();
+  return n.length <= 120 && HUMAN.some((re) => re.test(n));
+}
