@@ -43,6 +43,23 @@ const getDemoRetriever = () => {
   return demoRetriever;
 };
 
+// Answer cache per serverless instance: the same first question to the same company (and the same
+// version of its knowledge base) is answered instantly. Hand-offs and follow-ups are not cached.
+const answerCache = new Map<string, { at: number; body: ReturnType<typeof reply> }>();
+const CACHE_TTL_MS = 24 * 3600_000;
+const cacheKey = (c: PublicCompany, q: string) =>
+  c.kbVersion ? `${c.id}|${c.kbVersion}|${q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}` : '';
+
+async function logChat(row: Record<string, unknown>, model: string | null) {
+  if (!sb) return;
+  try {
+    await rpc(sb, 'log_chat', { ...row, p_model: model });
+  } catch {
+    // database not migrated yet (no p_model): log without the model
+    await rpc(sb, 'log_chat', row).catch((e) => console.error('log_chat failed', e));
+  }
+}
+
 const allowed = rateLimiter(Number(process.env.RATE_LIMIT_PER_10MIN ?? 20), 600_000);
 const demoOrigins = process.env.ALLOWED_ORIGINS ?? '*';
 const sb = supabaseEnv();
@@ -117,25 +134,37 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
     const message = String(body.message ?? '').trim();
     if (!message || message.length > 1000) return send(res, 400, { error: 'message must be 1-1000 characters' });
+    const history = parseHistory(body.history);
+    const channel = body.channel === 'test' ? 'test' : 'web';
+    const conv = typeof body.conversationId === 'string' ? body.conversationId.slice(0, 100) : null;
+    const logRow = (answer: string, r: { handoff: boolean; reason: string; topScore: number | null; sources: { id: string }[]; latencyMs: number }) => ({
+      p_company: company!.id, p_channel: channel, p_conversation: conv, p_question: message, p_answer: answer,
+      p_handed_off: r.handoff, p_reason: r.reason, p_top: r.topScore, p_sources: r.sources.map((s) => s.id), p_latency: r.latencyMs,
+    });
+
+    const key = history.length ? '' : cacheKey(company, message);
+    const hit = key ? answerCache.get(key) : undefined;
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+      const body2 = { ...hit.body, latencyMs: 0, model: 'cache' };
+      await logChat(logRow(body2.answer, body2), 'cache');
+      return send(res, 200, body2);
+    }
+
     const topics = [...new Set(company.questions.map((q) => q.topic).filter(Boolean))];
     const r = await answerQuestion(
       { retriever: new SupabaseRetriever(sb, company.id, company.name), llm, fastLlm, embedder, topics, business: company.name },
       message,
-      parseHistory(body.history),
+      history,
     );
     const extra = [company.handoffText, company.contactPhone && `☎ ${company.contactPhone}`].filter(Boolean).join('\n');
-    try {
-      const conv = typeof body.conversationId === 'string' ? body.conversationId.slice(0, 100) : null;
-      const channel = body.channel === 'test' ? 'test' : 'web';
-      await rpc(sb, 'log_chat', {
-        p_company: company.id, p_channel: channel, p_conversation: conv, p_question: message, p_answer: r.answer,
-        p_handed_off: r.handoff, p_reason: r.reason, p_top: r.topScore, p_sources: r.sources.map((s) => s.id), p_latency: r.latencyMs,
-      });
-    } catch (e) {
-      console.error('log_chat failed', e);
+    const out = reply(r, extra);
+    if (key && !r.handoff && r.reason !== 'error') {
+      if (answerCache.size > 2000) answerCache.clear();
+      answerCache.set(key, { at: Date.now(), body: out });
     }
+    await logChat(logRow(r.answer, r), r.model ?? null);
     console.log(JSON.stringify({ slug, model: r.model, q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
-    return send(res, 200, reply(r, extra));
+    return send(res, 200, out);
   }
 
   // ----- original CSV demo -----

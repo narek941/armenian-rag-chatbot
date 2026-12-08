@@ -503,7 +503,7 @@ const VIEWS = {
         body: JSON.stringify({ slug: C.slug, message: q, history: hist.slice(-6), channel: 'test' }) });
       const j = await r.json(); wait.remove();
       if (!r.ok) throw new Error(j.error || 'Ошибка');
-      add('bot' + (j.handoff ? ' hand' : ''), j.answer + (j.handoff ? `\n\n[передача: ${j.reason}]` : `\n\n[score ${j.topScore?.toFixed(2) ?? '-'} · ${(j.latencyMs / 1000).toFixed(1)} с]`));
+      add('bot' + (j.handoff ? ' hand' : ''), j.answer + (j.handoff ? `\n\n[передача: ${j.reason}]` : `\n\n[${j.reason} · ${j.model ? j.model.replace(/^api:/, '') : 'без модели'} · ${(j.latencyMs / 1000).toFixed(1)} с]`));
       hist.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
     }) }, 'Спросить');
     input.onkeydown = (e) => { if (e.key === 'Enter') ask.click(); };
@@ -556,9 +556,18 @@ const VIEWS = {
       let q = sb.from('chat_log').select('*').eq('company_id', C.id).order('created_at', { ascending: false }).limit(100);
       if (onlyHand.checked) q = q.eq('handed_off', true);
       const rows = check(await q);
-      box.replaceChildren(h('table', {}, h('thead', {}, h('tr', {}, ['Время', 'Канал', 'Вопрос', 'Ответ', ''].map((x) => h('th', {}, x)))),
+      const modelName = (m) => (m == null ? 'мгновенно' : m === 'cache' ? 'кэш' : m.replace(/^api:/, ''));
+      // Router summary: who answered and how fast.
+      const groups = {};
+      for (const r of rows) { const g = (groups[modelName(r.model)] ??= { n: 0, ms: 0 }); g.n++; g.ms += r.latency_ms || 0; }
+      const total = rows.length || 1;
+      const stats = h('div', { class: 'row', style: 'margin-bottom:10px' }, Object.entries(groups).sort((a, b) => b[1].n - a[1].n).map(([k, g]) =>
+        h('div', { class: 'card', style: 'margin:0;padding:10px' }, h('div', { class: 'muted' }, k),
+          h('b', {}, `${Math.round((100 * g.n) / total)}%`), h('span', { class: 'muted' }, ` · ${g.n} · ср. ${(g.ms / g.n / 1000).toFixed(1)} с`))));
+      box.replaceChildren(rows.length ? stats : '', h('table', {}, h('thead', {}, h('tr', {}, ['Время', 'Канал', 'Вопрос', 'Ответ', 'Кто ответил', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { class: 'muted', style: 'white-space:nowrap' }, new Date(r.created_at).toLocaleString('ru-RU')),
           h('td', {}, r.channel), h('td', {}, r.question), h('td', { style: 'white-space:pre-wrap' }, r.answer),
+          h('td', { class: 'muted', style: 'white-space:nowrap' }, modelName(r.model), h('br'), ((r.latency_ms || 0) / 1000).toFixed(1) + ' с'),
           h('td', {}, r.handed_off ? h('span', { class: 'tag w' }, 'передан · ' + (r.reason || '')) : h('span', { class: 'tag' }, r.reason || 'ответ')))))));
       if (!rows.length) box.replaceChildren(h('div', { class: 'muted' }, 'Пока нет разговоров.'));
     };

@@ -12,6 +12,8 @@ export type PublicCompany = {
   contactPhone: string;
   contactEmail: string;
   allowedOrigins: string;
+  /** Changes when the KB, prices or name change (older databases: undefined). */
+  kbVersion?: string;
   prices: { item: string; priceAmd: number | null; note: string }[];
   questions: { topic: string; question: string }[];
 };
