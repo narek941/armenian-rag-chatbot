@@ -45,7 +45,7 @@ describe('fast paths', () => {
 
 import { answerQuestion } from '../src/rag/answer.js';
 describe('model router', () => {
-  const ctx = { kind: 'kb' as const, id: 'pay', score: 0.7, vecScore: 0.7, lexScore: 0, text: 'Question: payment\nAnswer: Կարող եք վճարել քարտով', source: 'site', verifiedAt: null };
+  const ctx = { kind: 'kb' as const, id: 'pay', score: 0.8, vecScore: 0.8, lexScore: 0, text: 'Question: payment\nAnswer: Կարող եք վճարել քարտով', source: 'site', verifiedAt: null };
   const deps = (fast: string | Error, main: string) => ({
     retriever: { search: async () => [ctx] },
     embedder: { name: 'e', embed: async (t: string[]) => t.map(() => [1]) },
@@ -60,5 +60,19 @@ describe('model router', () => {
   it('falls back to the main model when the fast one gives up or fails', async () => {
     expect((await answerQuestion(deps('TYPE: handoff\n[[HANDOFF]]', good), 'Ինչպե՞ս վճարել')).model).toBe('main');
     expect((await answerQuestion(deps(new Error('429'), good), 'Ինչպե՞ս վճարել')).model).toBe('main');
+  });
+});
+
+describe('router hand-off', () => {
+  it('keeps the fast hand-off when nothing strongly matches (no slow second call)', async () => {
+    const weak = { kind: 'kb' as const, id: 'x', score: 0.62, vecScore: 0.62, lexScore: 0, text: 'Question: q\nAnswer: Ա', source: 's', verifiedAt: null };
+    let mainCalls = 0;
+    const r = await answerQuestion({
+      retriever: { search: async () => [weak] },
+      embedder: { name: 'e', embed: async (t: string[]) => t.map(() => [1]) },
+      llm: { name: 'main', chat: async () => { mainCalls++; return 'TYPE: answer\nԱ\nSOURCES: 1'; } },
+      fastLlm: { name: 'fast', chat: async () => 'TYPE: handoff\n[[HANDOFF]]' },
+    }, 'Ինչ-որ բան');
+    expect([r.handoff, r.model, mainCalls]).toEqual([true, 'fast', 0]);
   });
 });

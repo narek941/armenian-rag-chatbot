@@ -16,6 +16,9 @@ const Env = z.object({
   LLM_FAST_MODEL: z.string().default(''),
   LLM_FAST_REASONING: z.string().default(''), // sent as reasoning_effort, e.g. "low"; empty = not sent
   LLM_FAST_TIMEOUT_MS: z.coerce.number().default(20_000),
+  // When the fast model gives up, ask the main model only if the base has a strong match (cosine).
+  // Below it the hand-off stands: most such questions really are not in the base.
+  ESCALATE_MIN: z.coerce.number().default(0.75),
 
   // Embedding adapter
   EMBED_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),

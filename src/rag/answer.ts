@@ -106,7 +106,9 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
       } catch (e) {
         console.error('fast model failed, using the main model', (e as Error).message.slice(0, 200));
       }
-      if (r && !(r.handoff && contexts.length > 0)) return done({ ...r, model: deps.fastLlm.name });
+      const strong = contexts.some((c) => c.vecScore >= config.ESCALATE_MIN);
+      // Accept the fast answer, or its hand-off when nothing in the base strongly matches.
+      if (r && (!r.handoff || !strong || r.reason === 'low_score')) return done({ ...r, model: deps.fastLlm.name });
     }
     return done({ ...(await generate(deps.llm)), model: deps.llm.name });
   } catch (err) {
