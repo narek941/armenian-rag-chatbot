@@ -1,7 +1,10 @@
 /*
  * Embeddable chat widget. Add one line before </body> on any website:
  *   <script src="https://YOUR-DEPLOYMENT/widget.js" defer></script>
+ * Company bot (settings from the admin page):
+ *   <script src="https://YOUR-DEPLOYMENT/widget.js" data-slug="your-company" defer></script>
  * Optional attributes: data-title="..." data-color="#0f766e" data-greeting="..." data-api="https://.../api/chat"
+ * data-open="true" opens the chat right away (used on the company's own bot page).
  */
 (function () {
   if (window.__ragChatLoaded) return;
@@ -10,12 +13,23 @@
   var script = document.currentScript || document.querySelector('script[src*="widget.js"]');
   var base = new URL(script.src, location.href).origin;
   var API = script.dataset.api || base + '/api/chat';
-  var COLOR = script.dataset.color || '#0f766e';
-  var TITLE = script.dataset.title || 'Օնլայն օգնական';
-  var GREETING =
-    script.dataset.greeting ||
-    'Բարև ձեզ 👋 Ես վիրտուալ օգնականն եմ։ Գրեք ձեր հարցը հայերեն, լատինատառ կամ ռուսերեն։';
-  var KEY = 'rag-chat-history';
+  var SLUG = (script.dataset.slug || '').toLowerCase();
+  var DEFAULT_GREETING = 'Բարև ձեզ 👋 Ես վիրտուալ օգնականն եմ։ Գրեք ձեր հարցը հայերեն, լատինատառ կամ ռուսերեն։';
+
+  if (!SLUG) return start({});
+  // Company settings (name, color, greeting) come from the admin page.
+  fetch(API + '?slug=' + encodeURIComponent(SLUG))
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .catch(function () { return {}; })
+    .then(start);
+
+  function start(info) {
+  var COLOR = script.dataset.color || info.color || '#0f766e';
+  var TITLE = script.dataset.title || info.business || 'Օնլայն օգնական';
+  var GREETING = script.dataset.greeting || info.greeting || DEFAULT_GREETING;
+  var KEY = 'rag-chat-history' + (SLUG ? ':' + SLUG : '');
+  var CONV = sessionStorage.getItem(KEY + ':id') || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+  sessionStorage.setItem(KEY + ':id', CONV);
 
   var css =
     '.rc-btn{position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2147483000;display:flex;align-items:center;justify-content:center}' +
@@ -53,7 +67,7 @@
     '<div class="rc-head"><div><span class="rc-title"></span><small>Պատասխանում է ԱԲ-ն · հարկ եղած դեպքում՝ աշխատակիցը</small></div><button class="rc-x" aria-label="close">×</button></div>' +
     '<div class="rc-log"></div>' +
     '<form class="rc-form"><input class="rc-in" maxlength="1000" placeholder="Գրեք ձեր հարցը…" autocomplete="off"><button class="rc-send">➤</button></form>' +
-    '<div class="rc-foot">Դեմո · ответы только из базы знаний</div>';
+    '<div class="rc-foot">' + (SLUG ? 'Պատասխանները՝ միայն ընկերության գիտելիքների բազայից' : 'Դեմո · ответы только из базы знаний') + '</div>';
   panel.querySelector('.rc-head').style.background = COLOR;
   panel.querySelector('.rc-send').style.background = COLOR;
   panel.querySelector('.rc-title').textContent = TITLE;
@@ -99,7 +113,7 @@
     var past = history.slice(0, -1).slice(-6).map(function (m) {
       return { role: m.me ? 'user' : 'assistant', content: m.text.replace(/\n\n(Աղբյուր|Aghbyur|Источник)[\s\S]*$/, '') };
     });
-    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: q, history: past }) })
+    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: q, history: past, slug: SLUG || undefined, conversationId: CONV }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         typing.remove();
@@ -109,4 +123,6 @@
       .catch(function () { typing.remove(); add({ text: 'Կապի խնդիր։ Փորձեք կրկին։', handoff: true }); })
       .finally(function () { send.disabled = false; input.focus(); });
   };
+  if (script.dataset.open === 'true') { panel.classList.add('open'); }
+  }
 })();

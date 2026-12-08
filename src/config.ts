@@ -12,6 +12,13 @@ const Env = z.object({
   LLM_MODEL: z.string().default('gemma4:31b'),
   LLM_TEMPERATURE: z.coerce.number().default(0.1),
   LLM_TIMEOUT_MS: z.coerce.number().default(120_000),
+  // Optional fast model (same OpenAI-compatible API) tried first; the main model is the fallback.
+  LLM_FAST_MODEL: z.string().default(''),
+  LLM_FAST_REASONING: z.string().default(''), // sent as reasoning_effort, e.g. "low"; empty = not sent
+  LLM_FAST_TIMEOUT_MS: z.coerce.number().default(20_000),
+  // When the fast model gives up, ask the main model only if the base has a strong match (cosine).
+  // Below it the hand-off stands: most such questions really are not in the base.
+  ESCALATE_MIN: z.coerce.number().default(0.75),
 
   // Embedding adapter
   EMBED_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),
@@ -44,6 +51,10 @@ const Env = z.object({
     .default('false')
     .transform((s) => s === 'true' || s === '1'),
   RERANK_CANDIDATES: z.coerce.number().default(10),
+  // Instant answer without the LLM: an Armenian (or Latin-script Armenian) question that matches one
+  // knowledge-base entry this closely gets that entry's answer word for word. 0 = always use the LLM.
+  DIRECT_MIN: z.coerce.number().default(0.9),
+  DIRECT_MARGIN: z.coerce.number().default(0.04),
 
   // Chatwoot
   CHATWOOT_URL: z.string().default('http://localhost:3000'),

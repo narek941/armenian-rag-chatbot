@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI chat</title>
+<style>
+  :root { --c: #0f766e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: #1d1d1b; background: #fafaf9; }
+  header { background: var(--c); color: #fff; padding: 48px 20px 60px; text-align: center; }
+  header h1 { margin: 0 0 8px; font-size: 36px; }
+  header p { margin: 0 auto; max-width: 600px; opacity: .92; }
+  .contacts { margin-top: 10px; font-size: 15px; opacity: .95; }
+  .contacts a { color: #fff; }
+  main { max-width: 960px; margin: -32px auto 40px; padding: 0 16px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  section { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+  h2 { margin: 0 0 12px; font-size: 20px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 7px 0; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; white-space: nowrap; font-weight: 600; padding-left: 12px; }
+  ul { margin: 0; padding-left: 18px; } li { margin: 4px 0; }
+  .empty { color: #888; }
+  footer { text-align: center; color: #888; font-size: 13px; padding: 20px; }
+  .nf { max-width: 520px; margin: 80px auto; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<footer>AI chat · ответы только из базы знаний компании</footer>
+<script>
+(function () {
+  var slug = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  var app = document.getElementById('app');
+  function el(tag, text) { var e = document.createElement(tag); if (text != null) e.textContent = text; return e; }
+
+  fetch('/api/chat?slug=' + encodeURIComponent(slug))
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      if (!x.ok) {
+        app.innerHTML = '<div class="nf"><h1>404</h1><p>Ընկերությունը չի գտնվել · Компания не найдена</p></div>';
+        return;
+      }
+      var d = x.j;
+      document.title = d.business + ' · AI chat';
+      document.documentElement.style.setProperty('--c', d.color || '#0f766e');
+      var h = el('header');
+      h.appendChild(el('h1', d.business));
+      h.appendChild(el('p', d.about || 'Հարցեր ունե՞ք։ Գրեք չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։ · Есть вопросы? Напишите в чат.'));
+      if (d.contactPhone || d.contactEmail) {
+        var c = el('div'); c.className = 'contacts';
+        if (d.contactPhone) { var a = el('a', '☎ ' + d.contactPhone); a.href = 'tel:' + d.contactPhone.replace(/[^+\d]/g, ''); c.appendChild(a); }
+        if (d.contactPhone && d.contactEmail) c.appendChild(document.createTextNode('  ·  '));
+        if (d.contactEmail) { var m = el('a', '✉ ' + d.contactEmail); m.href = 'mailto:' + d.contactEmail; c.appendChild(m); }
+        h.appendChild(c);
+      }
+      app.appendChild(h);
+      var main = el('main');
+      var s1 = el('section'); s1.appendChild(el('h2', 'Ծառայություններ և գներ'));
+      var t = el('table');
+      (d.prices || []).forEach(function (p) {
+        var tr = el('tr');
+        var price = p.priceAmd == null ? 'խորհրդատվությունից հետո' : p.priceAmd === 0 ? 'անվճար' : p.priceAmd.toLocaleString('ru-RU') + ' ֏';
+        tr.appendChild(el('td', p.item + (p.note && p.priceAmd != null ? ' — ' + p.note : '')));
+        tr.appendChild(el('td', price));
+        t.appendChild(tr);
+      });
+      if (!(d.prices || []).length) s1.appendChild(el('p', '—')).className = 'empty'; else s1.appendChild(t);
+      var s2 = el('section'); s2.appendChild(el('h2', 'Հաճախ տրվող հարցեր'));
+      var ul = el('ul');
+      (d.questions || []).slice(0, 12).forEach(function (q) { ul.appendChild(el('li', q.question)); });
+      if (!(d.questions || []).length) s2.appendChild(el('p', '—')).className = 'empty'; else s2.appendChild(ul);
+      main.appendChild(s1); main.appendChild(s2);
+      app.appendChild(main);
+
+      var w = document.createElement('script');
+      w.src = '/widget.js'; w.defer = true;
+      w.dataset.slug = slug; w.dataset.open = 'true';
+      document.body.appendChild(w);
+    })
+    .catch(function () { app.innerHTML = '<div class="nf"><p>Կապի խնդիր · Ошибка соединения</p></div>'; });
+})();
+</script>
+</body>
+</html>

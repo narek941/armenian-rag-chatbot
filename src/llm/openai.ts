@@ -4,7 +4,7 @@ import { stripThinking, type ChatMessage, type EmbeddingAdapter, type LlmAdapter
  * Any OpenAI-compatible API: Google AI Studio (Gemma), DeepInfra, OpenRouter, Together, vLLM, ...
  * Used for testing with hosted open models before the local GPU / Ollama setup.
  */
-async function post<T>(baseUrl: string, apiKey: string, path: string, body: unknown, timeoutMs: number): Promise<T> {
+async function post<T>(baseUrl: string, apiKey: string, path: string, body: unknown, timeoutMs: number, retries = 4): Promise<T> {
   const url = `${baseUrl.replace(/\/+$/, '')}${path}`;
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, {
@@ -14,7 +14,7 @@ async function post<T>(baseUrl: string, apiKey: string, path: string, body: unkn
       signal: AbortSignal.timeout(timeoutMs),
     });
     // Free tiers rate-limit hard: back off and retry a few times.
-    if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+    if ((res.status === 429 || res.status >= 500) && attempt < retries) {
       const wait = Number(res.headers.get('retry-after')) * 1000 || 2000 * 2 ** attempt;
       await new Promise((r) => setTimeout(r, wait));
       continue;
@@ -33,6 +33,10 @@ export class OpenAiCompatChat implements LlmAdapter {
     private timeoutMs: number,
     /** Some hosted Gemma endpoints reject the "system" role: fold it into the first user message. */
     private mergeSystem: boolean,
+    /** Extra request fields, e.g. { reasoning_effort: 'low' }. */
+    private extra: Record<string, unknown> = {},
+    /** Fail fast on rate limits instead of waiting (a fallback model is ready). */
+    private noRetry = false,
   ) {}
   get name() {
     return `api:${this.model}`;
@@ -48,8 +52,9 @@ export class OpenAiCompatChat implements LlmAdapter {
       this.baseUrl,
       this.apiKey,
       '/chat/completions',
-      { model: this.model, messages: msgs, temperature: this.temperature },
+      { model: this.model, messages: msgs, temperature: this.temperature, ...this.extra },
       this.timeoutMs,
+      this.noRetry ? 0 : 4,
     );
     return stripThinking(r.choices[0]?.message.content ?? '');
   }
