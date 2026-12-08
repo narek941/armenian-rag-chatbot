@@ -44,6 +44,10 @@ const Env = z.object({
     .default('false')
     .transform((s) => s === 'true' || s === '1'),
   RERANK_CANDIDATES: z.coerce.number().default(10),
+  // Instant answer without the LLM: an Armenian (or Latin-script Armenian) question that matches one
+  // knowledge-base entry this closely gets that entry's answer word for word. 0 = always use the LLM.
+  DIRECT_MIN: z.coerce.number().default(0.9),
+  DIRECT_MARGIN: z.coerce.number().default(0.04),
 
   // Chatwoot
   CHATWOOT_URL: z.string().default('http://localhost:3000'),

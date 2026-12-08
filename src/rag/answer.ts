@@ -11,7 +11,7 @@ import { rerank } from './rerank.js';
 export type AnswerResult = {
   answer: string;
   handoff: boolean;
-  reason: 'answered' | 'smalltalk' | 'clarify' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'error';
+  reason: 'answered' | 'direct' | 'smalltalk' | 'clarify' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'error';
   lang: Lang;
   topScore: number | null;
   sources: { id: string; source: string; verifiedAt: string | null }[];
@@ -45,6 +45,13 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
 
   try {
     const { contexts, topScore } = await findContexts(deps, question, history);
+
+    // Fast path: a clear match with one Armenian entry is answered from the base, no model call.
+    const direct = directAnswer(question, lang, contexts, history);
+    if (direct) {
+      const src = { id: direct.id, source: direct.source, verifiedAt: direct.verifiedAt };
+      return done({ answer: `${direct.answer}\n\n${t.source}՝ ${direct.source}`, handoff: false, reason: 'direct', topScore, sources: [src], contexts });
+    }
 
     // Even with nothing in the base we ask the model: the message may be small talk or need a clarifying question.
     const messages = buildMessages(business, question, lang, contexts, { history, topics: deps.topics });
@@ -122,4 +129,21 @@ export async function findContexts(
   const found = await deps.retriever.search({ texts, vecs }, config.TOP_K);
   const contexts = found.filter((c) => c.vecScore >= config.MIN_SCORE || c.lexScore >= config.LEX_MIN);
   return { contexts, topScore: contexts[0]?.score ?? found[0]?.score ?? null };
+}
+
+/**
+ * Returns the entry to quote word for word, or null when the model should write the answer.
+ * Only for Armenian / Latin-script Armenian questions (the base answers are in Armenian), only for
+ * knowledge-base entries (prices need the model to pick the right row), and only when the best entry
+ * is clearly ahead of the next one. Short follow-ups ("and for an LLC?") always go to the model.
+ */
+export function directAnswer(question: string, lang: string, contexts: Context[], history: Turn[] = []) {
+  if (!(config.DIRECT_MIN > 0) || (lang !== 'hy' && lang !== 'hy-latn')) return null;
+  if (history.length && question.trim().split(/\s+/).length <= 5) return null;
+  const [top, next] = contexts;
+  if (!top || top.kind !== 'kb' || top.vecScore < config.DIRECT_MIN) return null;
+  if (next && next.score > top.score - config.DIRECT_MARGIN) return null;
+  const answer = top.text.split('\nAnswer: ')[1]?.trim();
+  if (!answer || !/\p{Script=Armenian}/u.test(answer)) return null;
+  return { id: top.id, answer, source: top.source, verifiedAt: top.verifiedAt };
 }

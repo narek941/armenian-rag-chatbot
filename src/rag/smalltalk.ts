@@ -4,7 +4,7 @@ import type { Lang } from './language.js';
  * Instant replies to messages that are ONLY a greeting / thanks / goodbye, so "barev" never waits
  * 15 seconds for the model or reaches the hand-off. Anything longer goes through the model.
  */
-type Kind = 'greet' | 'thanks' | 'bye';
+type Kind = 'greet' | 'thanks' | 'bye' | 'howareyou';
 
 const PATTERNS: Record<Kind, string[]> = {
   greet: [
@@ -17,6 +17,11 @@ const PATTERNS: Record<Kind, string[]> = {
     'շնորհակալություն', 'շնորհակալ եմ', 'մերսի', 'շատ շնորհակալ եմ', 'մեծ մերսի',
     'shnorhakalutyun', 'shnorakalutyun', 'shnorhakal em', 'merci', 'mersi', 'mec merci', 'mets mersi',
     'спасибо', 'спасибо большое', 'благодарю', 'thanks', 'thank you', 'thx',
+  ],
+  howareyou: [
+    'ինչպես եք', 'ինչպե՞ս եք', 'ոնց եք', 'ինչ կա', 'ոնց ես', 'ինչպես ես',
+    'vonc eq', 'vonts eq', 'inchpes eq', 'inch ka', 'vonc es', 'inchpes es', 'barev vonc eq', 'barev inchpes eq',
+    'как дела', 'как вы', 'как ты', 'привет как дела', 'how are you',
   ],
   bye: [
     'ցտեսություն', 'հաջող', 'հաջողություն', 'ctesutyun', 'tstesutyun', 'hajox', 'hajogh', 'hajoxutyun',
@@ -44,6 +49,10 @@ export function smallTalkReply(kind: Kind, lang: Lang, business: string): string
       return ru
         ? `Здравствуйте 😊 Я виртуальный помощник ${business}. Подскажу по услугам, ценам, графику работы и адресу. Чем могу помочь?`
         : `Բարև ձեզ 😊 Ես ${business}-ի վիրտուալ օգնականն եմ։ Կարող եմ պատմել մեր ծառայությունների, գների, աշխատանքային ժամերի և հասցեի մասին։ Ինչո՞վ կարող եմ օգնել։`;
+    case 'howareyou':
+      return ru
+        ? `Спасибо, всё хорошо 😊 Я виртуальный помощник ${business}. Чем могу помочь?`
+        : `Շնորհակալություն, լավ եմ 😊 Ես ${business}-ի վիրտուալ օգնականն եմ։ Ինչո՞վ կարող եմ օգնել։`;
     case 'thanks':
       return ru ? 'Пожалуйста 😊 Если появятся вопросы, пишите.' : 'Խնդրեմ 😊 Եթե այլ հարցեր ունենաք, գրեք։';
     case 'bye':

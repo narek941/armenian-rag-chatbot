@@ -23,3 +23,22 @@ describe('multi-tenant retrieval', () => {
     expect(SLUG_RE.test('Bad')).toBe(false);
   });
 });
+
+import { directAnswer } from '../src/rag/answer.js';
+import { detectSmallTalk } from '../src/rag/smalltalk.js';
+describe('fast paths', () => {
+  const kb = (id: string, vec: number, score = vec) => ({ kind: 'kb' as const, id, score, vecScore: vec, lexScore: 0, text: `Question: q\nAnswer: Աշխատում ենք 09:30–18:30`, source: 'site', verifiedAt: null });
+  it('quotes a clear Armenian match without the model', () => {
+    expect(directAnswer('jamy qanisin eq bacvum', 'hy-latn', [kb('hours', 0.95), kb('x', 0.7)])?.id).toBe('hours');
+  });
+  it('leaves close calls, Russian and weak matches to the model', () => {
+    expect(directAnswer('q', 'hy', [kb('a', 0.95), kb('b', 0.94)])).toBeNull();
+    expect(directAnswer('Какой график?', 'ru', [kb('hours', 0.97)])).toBeNull();
+    expect(directAnswer('q', 'hy', [kb('hours', 0.8)])).toBeNull();
+    expect(directAnswer('իսկ ՍՊԸ-ի՞ համար', 'hy', [kb('hours', 0.97)], [{ role: 'user', content: 'x' }])).toBeNull();
+  });
+  it('answers "how are you" instantly', () => {
+    expect(detectSmallTalk('vonc eq?')).toBe('howareyou');
+    expect(detectSmallTalk('Как дела?')).toBe('howareyou');
+  });
+});

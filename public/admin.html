@@ -178,7 +178,7 @@ function renderAuth() {
   pass.onkeydown = (e) => { if (e.key === 'Enter') login.click(); };
   app.replaceChildren(h('div', { class: 'auth card' },
     h('h1', {}, 'Вход для компаний'),
-    h('div', { class: 'muted' }, 'Каждая компания настраивает своего бота: база знаний, цены, приветствие, передача оператору.'),
+    h('div', { class: 'muted' }, 'Каждая компания настраивает своего бота: база знаний, цены, приветствие, контакты.'),
     field('E-mail', email), field('Пароль', pass),
     h('div', { class: 'actions' }, login, signup, reset), msg));
 }
@@ -225,7 +225,7 @@ const roleName = (r) => ({ owner: 'владелец', admin: 'админ', staff
 let C = null; // current company row + role
 const TABS = [
   ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true],
-  ['questionnaire', 'Анкета', false], ['review', 'Проверка', true], ['handoff', 'Передача оператору', true],
+  ['questionnaire', 'Анкета', false], ['review', 'Проверка', true], ['handoff', 'Если бот не знает', true],
   ['widget', 'Виджет и тест', false], ['team', 'Команда', true], ['log', 'Журнал', true],
 ];
 
@@ -468,38 +468,24 @@ const VIEWS = {
         h('div', { class: 'actions' }, ok, no));
     });
     pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, `Проверка · ${rows.length}`),
-      h('div', { class: 'muted' }, 'Ответы из анкеты и ответы операторов после передачи. Одобренное сразу попадает в базу знаний бота.')),
+      h('div', { class: 'muted' }, 'Ответы сотрудников из анкеты. Одобренное сразу попадает в базу знаний бота.')),
       ...(cards.length ? cards : [h('div', { class: 'card muted' }, 'Очередь пуста.')]));
   },
 
   // ----- hand-off settings -----
   async handoff(pane) {
-    const sec = check(await sb.from('company_secrets').select('*').eq('company_id', C.id).maybeSingle()) || { chatwoot_url: '', chatwoot_bot_token: '', webhook_secret: '' };
     const f = { handoff_text: h('textarea', { value: C.handoff_text, placeholder: 'Например: Позвоните нам: +374 ... или оставьте номер, мы перезвоним.' }),
-      allowed: h('input', { value: C.allowed_origins }),
-      url: h('input', { value: sec.chatwoot_url, placeholder: 'https://chat.your-company.am' }),
-      token: h('input', { type: 'password', value: sec.chatwoot_bot_token, placeholder: 'Access token агент-бота' }) };
-    const hook = location.origin + '/api/chatwoot?slug=' + C.slug + '&secret=' + sec.webhook_secret;
+      allowed: h('input', { value: C.allowed_origins }) };
     const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
       check(await sb.from('companies').update({ handoff_text: f.handoff_text.value.trim(), allowed_origins: f.allowed.value.trim() || '*' }).eq('id', C.id));
-      check(await sb.from('company_secrets').update({ chatwoot_url: f.url.value.trim().replace(/\/+$/, ''), chatwoot_bot_token: f.token.value.trim() }).eq('company_id', C.id));
       C.handoff_text = f.handoff_text.value.trim(); C.allowed_origins = f.allowed.value.trim() || '*'; toast('Сохранено');
     }) }, 'Сохранить');
-    const rotate = h('button', { class: 'btn s', onclick: () => run(rotate, async () => {
-      if (!confirm('Сменить секрет? Старый URL вебхука перестанет работать.')) return;
-      const s = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-      check(await sb.from('company_secrets').update({ webhook_secret: s }).eq('company_id', C.id)); await VIEWS.handoff(pane);
-    }) }, 'Сменить секрет');
     pane.replaceChildren(
       h('div', { class: 'card' }, h('h2', {}, 'Когда бот не знает ответа'),
-        h('div', { class: 'muted' }, 'Бот не угадывает: если ответа нет в базе, он извиняется и передаёт разговор человеку. Этот текст добавляется к такому ответу в виджете.'),
+        h('div', { class: 'muted' }, 'Бот не угадывает: если ответа нет в базе, он извиняется и даёт клиенту этот текст и телефон компании. Такие вопросы видны в «Журнале»: по ним удобно пополнять базу знаний.'),
         field('Текст при передаче', f.handoff_text),
-        field('Сайты, где можно встроить виджет (через запятую, * = любые)', f.allowed)),
-      h('div', { class: 'card' }, h('h2', {}, 'Chatwoot (необязательно)'),
-        h('div', { class: 'muted' }, 'Если вы ведёте чаты в Chatwoot: создайте Agent Bot, вставьте сюда его токен и укажите URL вебхука ниже. Бот отвечает первым, при передаче чат уходит операторам, а ответ оператора попадает в «Проверку».'),
-        h('div', { class: 'row' }, field('URL Chatwoot', f.url), field('Токен агент-бота', f.token)),
-        field('URL вебхука для Agent Bot', h('pre', { class: 'code' }, hook)), h('div', { class: 'actions' }, rotate)),
-      h('div', { class: 'actions' }, save));
+        field('Сайты, где можно встроить виджет (через запятую, * = любые)', f.allowed),
+        h('div', { class: 'actions' }, save)));
   },
 
   // ----- widget + test chat -----
