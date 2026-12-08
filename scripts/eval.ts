@@ -7,7 +7,8 @@
  *
  * eval.csv columns:
  *   question     - what the customer writes
- *   expected     - KB entry id, "price:<id>", or HANDOFF when the bot must pass to a human
+ *   expected     - KB entry id, "price:<id>", HANDOFF when the bot must pass to a human,
+ *                  or BOT when the bot must reply itself without facts (greeting, thanks, clarifying question)
  *   must_contain - optional; the answer must contain one of these "|"-separated strings
  *   lang         - informative: hy / hy-latn / ru
  */
@@ -31,6 +32,7 @@ const retrievalOnly = values['retrieval-only']!;
 type Row = { question: string; expected: string; must_contain?: string; lang?: string };
 const rows = (await readCsv(values.file!)) as Row[];
 const llm = createLlm();
+const topics = (await pool.query('SELECT DISTINCT topic FROM kb_entries')).rows.map((r) => r.topic as string);
 const embedder = createEmbedder();
 
 type Verdict = 'correct' | 'wrong' | 'missed_handoff' | 'unneeded_handoff' | 'correct_handoff';
@@ -38,6 +40,8 @@ const results: { row: Row; verdict: Verdict; top: string; score: number | null; 
 
 for (const row of rows) {
   const mustHandoff = row.expected.toUpperCase() === 'HANDOFF';
+  const botOnly = row.expected.toUpperCase() === 'BOT';
+  if (retrievalOnly && botOnly) continue; // small talk is not a retrieval question
   if (retrievalOnly) {
     const t0 = Date.now();
     const [v] = await embedder.embed([row.question]);
@@ -48,7 +52,7 @@ for (const row of rows) {
       : ctx.length === 0 ? 'unneeded_handoff' : top === row.expected ? 'correct' : 'wrong';
     results.push({ row, verdict, top, score: ctx[0]?.score ?? null, answer: '', ms: Date.now() - t0 });
   } else {
-    const r = await answerQuestion({ db: pool, retriever: new PgRetriever(pool), llm, embedder }, row.question);
+    const r = await answerQuestion({ db: pool, retriever: new PgRetriever(pool), llm, embedder, topics }, row.question);
     await logAnswer(pool, 'eval', null, row.question, r);
     const alts = (row.must_contain ?? '').split('|').map((s) => s.trim()).filter(Boolean);
     const norm = (s: string) => s.toLowerCase().replace(/(?<=\d)[\s,. ](?=\d{3}\b)/g, '');
@@ -56,7 +60,9 @@ for (const row of rows) {
     const usedExpected = r.sources.some((s) => s.id === row.expected) || r.contexts[0]?.id === row.expected;
     const verdict: Verdict = mustHandoff
       ? r.handoff ? 'correct_handoff' : 'missed_handoff'
-      : r.handoff ? 'unneeded_handoff' : containsOk && usedExpected ? 'correct' : 'wrong';
+      : r.handoff ? 'unneeded_handoff'
+      : botOnly ? (r.reason === 'smalltalk' || r.reason === 'clarify') && containsOk ? 'correct' : 'wrong'
+      : containsOk && usedExpected ? 'correct' : 'wrong';
     results.push({ row, verdict, top: r.contexts[0]?.id ?? '-', score: r.topScore, answer: r.answer, ms: r.latencyMs });
   }
   const last = results.at(-1)!;

@@ -8,6 +8,7 @@ import kbCsv from '../../data/kb.csv';
 import pricesCsv from '../../data/prices.csv';
 import { createEmbedder, createLlm } from '../llm/index.js';
 import { answerQuestion } from '../rag/answer.js';
+import type { Turn } from '../rag/prompt.js';
 import { MemoryRetriever } from '../rag/memory.js';
 import { config } from '../config.js';
 import { parse } from 'csv-parse/sync';
@@ -65,6 +66,8 @@ async function readBody(req: IncomingMessage): Promise<string> {
   return data;
 }
 
+const topics = [...new Set(site.questions.map((q) => q.topic))];
+
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   const origin = String(req.headers.origin ?? '');
   if (allowedOrigins.includes('*')) res.setHeader('access-control-allow-origin', '*');
@@ -82,15 +85,23 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (!allowed(ip)) return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
 
   let message = '';
+  let history: Turn[] = [];
   try {
-    message = String(JSON.parse(await readBody(req)).message ?? '').trim();
+    const body = JSON.parse(await readBody(req));
+    message = String(body.message ?? '').trim();
+    if (Array.isArray(body.history)) {
+      history = body.history
+        .filter((t: any) => (t?.role === 'user' || t?.role === 'assistant') && typeof t.content === 'string')
+        .slice(-6)
+        .map((t: any) => ({ role: t.role, content: String(t.content).slice(0, 1000) }));
+    }
   } catch {
     return send(res, 400, { error: 'bad JSON' });
   }
   if (!message || message.length > 1000) return send(res, 400, { error: 'message must be 1-1000 characters' });
 
   try {
-    const r = await answerQuestion({ retriever: await getRetriever(), llm, embedder }, message);
+    const r = await answerQuestion({ retriever: await getRetriever(), llm, embedder, topics }, message, history);
     console.log(JSON.stringify({ q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
     return send(res, 200, {
       answer: r.answer,

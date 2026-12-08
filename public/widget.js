@@ -95,7 +95,11 @@
     add({ me: true, text: q });
     var typing = render({ text: 'Մտածում եմ…', typing: true });
     send.disabled = true;
-    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: q }) })
+    // Last turns (without the source line) so the bot understands follow-up questions.
+    var past = history.slice(0, -1).slice(-6).map(function (m) {
+      return { role: m.me ? 'user' : 'assistant', content: m.text.replace(/\n\n(Աղբյուր|Aghbyur|Источник)[\s\S]*$/, '') };
+    });
+    fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: q, history: past }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         typing.remove();

@@ -29,6 +29,7 @@
 <script>
   const log = document.getElementById('log'), q = document.getElementById('q');
   const conv = 'web-' + Math.random().toString(36).slice(2);
+  const past = [];
   function add(text, cls, meta) {
     const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
     if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
@@ -38,9 +39,10 @@
     add(text, 'me');
     const wait = add('…', 'bot');
     try {
-      const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: text, conversationId: conv }) });
+      const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: text, conversationId: conv, history: past.slice(-6) }) });
       const j = await r.json();
       wait.remove();
+      past.push({ role: 'user', content: text }, { role: 'assistant', content: j.answer });
       add(j.answer, 'bot' + (j.handoff ? ' handoff' : ''), `${j.handoff ? '→ human (' + j.reason + ')' : 'answered'} · score ${j.topScore?.toFixed(2) ?? '-'} · ${j.latencyMs} ms`);
     } catch (e) { wait.textContent = 'Error: ' + e.message; }
   }

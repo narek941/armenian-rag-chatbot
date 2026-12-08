@@ -13,32 +13,64 @@ const LANG_NAME: Record<Lang, string> = {
   ru: 'Russian',
 };
 
-export function buildMessages(business: string, question: string, lang: Lang, contexts: Context[]): ChatMessage[] {
-  const system = `You are the customer-support assistant of "${business}", a business in Yerevan, Armenia.
-You answer customers' questions using ONLY the numbered CONTEXT blocks you are given.
+export type Turn = { role: 'user' | 'assistant'; content: string };
+export type ReplyType = 'answer' | 'smalltalk' | 'clarify' | 'handoff';
 
-Rules:
-1. Use only facts that are written in the CONTEXT. Never use outside knowledge, never guess.
-2. Prices, phone numbers, addresses, dates and hours must be copied exactly as written in the CONTEXT. Never calculate, round, estimate or invent a number.
-3. If the CONTEXT does not contain the answer, or you are not sure, reply with exactly ${HANDOFF} and nothing else.
-4. If the customer asks for something only a human can do (complaint, medical advice about their own case, booking a specific time that is not described in the CONTEXT), reply with exactly ${HANDOFF}.
-5. Reply in ${LANG_NAME[lang]}. Be short and polite: 1-3 sentences. No markdown headings.
-6. On the last line write the numbers of the CONTEXT blocks you used, like: SOURCES: 1,2`;
+export function buildMessages(
+  business: string,
+  question: string,
+  lang: Lang,
+  contexts: Context[],
+  opts: { history?: Turn[]; topics?: string[] } = {},
+): ChatMessage[] {
+  const topics = (opts.topics ?? []).slice(0, 12).join(', ');
+  const system = `You are the friendly customer-support assistant of "${business}", a business in Yerevan, Armenia.
+You talk with customers in a website chat. Facts may come ONLY from the numbered CONTEXT blocks.
 
+First decide what the customer's last message is, and write it on the first line as TYPE: <type>.
+- TYPE: smalltalk — a greeting, thanks, goodbye, "how are you", "who are you", or a message with no question in it.
+  Reply warmly in 1-2 sentences: greet back or answer politely, say you are the virtual assistant of ${business}${topics ? `, and offer help with 2-3 of these topics: ${topics}` : ''}. Use no facts, numbers or prices.
+- TYPE: clarify — a real question that is too vague to answer (e.g. "how much?", "what documents?" without saying for what), and the CONTEXT has several possible answers.
+  Ask ONE short clarifying question, mentioning the options from the CONTEXT. Use no numbers.
+- TYPE: answer — a question the CONTEXT answers. Answer in 1-3 sentences using only facts from the CONTEXT.
+- TYPE: handoff — a question the CONTEXT does not answer, anything you are not sure about, a complaint, advice about the customer's own personal case, a request to book a specific time, or a request to talk to a human. Then write only ${HANDOFF} on the second line.
+
+Rules for answers:
+1. Use only facts written in the CONTEXT. Never use outside knowledge, never guess.
+2. Prices, phone numbers, addresses, dates and hours must be copied exactly as written. Never calculate, round, estimate or invent a number.
+3. Use the CONVERSATION SO FAR to understand follow-up questions ("and for an LLC?", "how much is it?"), but facts still come only from the CONTEXT.
+4. Reply in ${LANG_NAME[lang]}. Be short, warm and polite. No markdown headings.
+5. On the last line write the numbers of the CONTEXT blocks you used, like: SOURCES: 1,2 — or SOURCES: - if you used none.`;
+
+  const history = (opts.history ?? [])
+    .slice(-6)
+    .map((t) => `${t.role === 'user' ? 'Customer' : 'Assistant'}: ${t.content.replace(/\s+/g, ' ').slice(0, 300)}`)
+    .join('\n');
   const ctx = contexts.map((c, i) => `[${i + 1}] (source: ${c.source})\n${c.text}`).join('\n\n');
-  const user = `CONTEXT:\n${ctx || '(empty)'}\n\nCUSTOMER QUESTION:\n${question}`;
+  const user =
+    `CONTEXT:\n${ctx || '(empty: nothing in the knowledge base matches this message)'}\n\n` +
+    (history ? `CONVERSATION SO FAR:\n${history}\n\n` : '') +
+    `CUSTOMER'S LAST MESSAGE:\n${question}`;
   return [
     { role: 'system', content: system },
     { role: 'user', content: user },
   ];
 }
 
-/** Splits the model output into the answer and the context numbers it says it used. */
-export function parseOutput(raw: string): { text: string; used: number[]; handoff: boolean } {
-  const m = raw.match(/\n?\s*SOURCES?\s*:\s*([\d,\s]*)\s*$/i);
-  const used = m ? m[1].split(/[,\s]+/).filter(Boolean).map(Number).filter((n) => n > 0) : [];
-  const text = (m ? raw.slice(0, m.index) : raw).trim();
-  return { text, used, handoff: text.includes(HANDOFF) || text.length === 0 };
+/** Splits the model output into its type, the reply text and the context numbers it says it used. */
+export function parseOutput(raw: string): { type: ReplyType; text: string; used: number[]; handoff: boolean } {
+  let body = raw.trim();
+  let type: ReplyType | null = null;
+  const tm = body.match(/^\s*TYPE\s*:\s*(answer|smalltalk|clarify|handoff)\b[^\n]*\n?/i);
+  if (tm) {
+    type = tm[1].toLowerCase() as ReplyType;
+    body = body.slice(tm[0].length);
+  }
+  const m = body.match(/\n?\s*SOURCES?\s*:\s*([\d,\s-]*)\s*$/i);
+  const used = m ? m[1].split(/[,\s]+/).filter((x) => /^\d+$/.test(x)).map(Number).filter((n) => n > 0) : [];
+  const text = (m ? body.slice(0, m.index) : body).trim();
+  const handoff = type === 'handoff' || text.includes(HANDOFF) || text.length === 0;
+  return { type: handoff ? 'handoff' : (type ?? 'answer'), text, used, handoff };
 }
 
 /**

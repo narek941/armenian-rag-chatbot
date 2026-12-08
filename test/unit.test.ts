@@ -17,7 +17,11 @@ describe('detectLang', () => {
 
 describe('parseOutput', () => {
   it('splits SOURCES line', () => {
-    expect(parseOutput('Բաց ենք 10:00-ից։\nSOURCES: 1, 3')).toEqual({ text: 'Բաց ենք 10:00-ից։', used: [1, 3], handoff: false });
+    expect(parseOutput('Բաց ենք 10:00-ից։\nSOURCES: 1, 3')).toEqual({ type: 'answer', text: 'Բաց ենք 10:00-ից։', used: [1, 3], handoff: false });
+  });
+  it('reads the TYPE line', () => {
+    expect(parseOutput('TYPE: smalltalk\nԲարև ձեզ 😊\nSOURCES: -')).toEqual({ type: 'smalltalk', text: 'Բարև ձեզ 😊', used: [], handoff: false });
+    expect(parseOutput('TYPE: handoff\n[[HANDOFF]]').handoff).toBe(true);
   });
   it('detects handoff', () => {
     expect(parseOutput('[[HANDOFF]]').handoff).toBe(true);
@@ -102,5 +106,21 @@ describe('hasForeignScript', () => {
   it('flags letters of other alphabets', () => {
     expect(hasForeignScript('ул. Цिराни 14')).toBe(true);
     expect(hasForeignScript('Ծիրանի փ. 14, ул. Цирани, Tsirani — 90 000 AMD «ok» 👍')).toBe(false);
+  });
+});
+
+import { detectSmallTalk } from '../src/rag/smalltalk.js';
+describe('detectSmallTalk', () => {
+  it('catches bare greetings / thanks / bye in all scripts', () => {
+    expect(detectSmallTalk('barev')).toBe('greet');
+    expect(detectSmallTalk('Բարև ձեզ!')).toBe('greet');
+    expect(detectSmallTalk('Привет 👋')).toBe('greet');
+    expect(detectSmallTalk('shnorhakalutyun')).toBe('thanks');
+    expect(detectSmallTalk('Спасибо большое!')).toBe('thanks');
+    expect(detectSmallTalk('ctesutyun')).toBe('bye');
+  });
+  it('leaves real questions to the model', () => {
+    expect(detectSmallTalk('barev, inchqan e arzhe SPY grancely?')).toBeNull();
+    expect(detectSmallTalk('Сколько стоит?')).toBeNull();
   });
 });

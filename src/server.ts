@@ -20,7 +20,12 @@ export function buildServer(deps: Deps) {
   });
 
   // Simple chat used by public/index.html and for manual testing.
-  const ChatBody = z.object({ message: z.string().min(1).max(2000), conversationId: z.string().optional() });
+  const Turn = z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(2000) });
+  const ChatBody = z.object({
+    message: z.string().min(1).max(2000),
+    conversationId: z.string().optional(),
+    history: z.array(Turn).max(20).optional(),
+  });
   // Same API as the serverless demo, so public/index.html and widget.js work locally too.
   app.get('/api/chat', async () => {
     const prices = deps.db
@@ -35,7 +40,7 @@ export function buildServer(deps: Deps) {
   app.post('/chat', async (req, reply) => {
     const body = ChatBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'message is required' });
-    const r = await answerQuestion(deps, body.data.message);
+    const r = await answerQuestion(deps, body.data.message, body.data.history ?? []);
     if (deps.db) await logAnswer(deps.db, 'web', body.data.conversationId ?? null, body.data.message, r);
     return {
       answer: r.answer,
@@ -66,6 +71,7 @@ export function buildServer(deps: Deps) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const app = buildServer({ db: pool, retriever: new PgRetriever(pool), llm: createLlm(), embedder: createEmbedder() });
+  const topics = (await pool.query('SELECT DISTINCT topic FROM kb_entries')).rows.map((r) => r.topic as string);
+  const app = buildServer({ db: pool, retriever: new PgRetriever(pool), llm: createLlm(), embedder: createEmbedder(), topics });
   await app.listen({ port: config.PORT, host: config.HOST });
 }

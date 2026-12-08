@@ -1,0 +1,52 @@
+import type { Lang } from './language.js';
+
+/**
+ * Instant replies to messages that are ONLY a greeting / thanks / goodbye, so "barev" never waits
+ * 15 seconds for the model or reaches the hand-off. Anything longer goes through the model.
+ */
+type Kind = 'greet' | 'thanks' | 'bye';
+
+const PATTERNS: Record<Kind, string[]> = {
+  greet: [
+    'բարև', 'բարեւ', 'բարև ձեզ', 'բարեւ ձեզ', 'բարի օր', 'բարի երեկո', 'ողջույն', 'ողջույն ձեզ',
+    'barev', 'barev dzez', 'barew', 'bari or', 'bari ereko', 'voxjuyn', 'vogjuyn', 'voghjuyn',
+    'привет', 'здравствуйте', 'здраствуйте', 'добрый день', 'добрый вечер', 'доброе утро', 'салют',
+    'hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening',
+  ],
+  thanks: [
+    'շնորհակալություն', 'շնորհակալ եմ', 'մերսի', 'շատ շնորհակալ եմ', 'մեծ մերսի',
+    'shnorhakalutyun', 'shnorakalutyun', 'shnorhakal em', 'merci', 'mersi', 'mec merci', 'mets mersi',
+    'спасибо', 'спасибо большое', 'благодарю', 'thanks', 'thank you', 'thx',
+  ],
+  bye: [
+    'ցտեսություն', 'հաջող', 'հաջողություն', 'ctesutyun', 'tstesutyun', 'hajox', 'hajogh', 'hajoxutyun',
+    'пока', 'до свидания', 'всего доброго', 'bye', 'goodbye', 'see you',
+  ],
+};
+
+export function normalize(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function detectSmallTalk(text: string): Kind | null {
+  const n = normalize(text);
+  if (!n || n.split(' ').length > 4) return null;
+  for (const kind of Object.keys(PATTERNS) as Kind[]) {
+    if (PATTERNS[kind].includes(n)) return kind;
+  }
+  return null;
+}
+
+export function smallTalkReply(kind: Kind, lang: Lang, business: string): string {
+  const ru = lang === 'ru';
+  switch (kind) {
+    case 'greet':
+      return ru
+        ? `Здравствуйте 😊 Я виртуальный помощник ${business}. Подскажу по услугам, ценам, графику работы и адресу. Чем могу помочь?`
+        : `Բարև ձեզ 😊 Ես ${business}-ի վիրտուալ օգնականն եմ։ Կարող եմ պատմել մեր ծառայությունների, գների, աշխատանքային ժամերի և հասցեի մասին։ Ինչո՞վ կարող եմ օգնել։`;
+    case 'thanks':
+      return ru ? 'Пожалуйста 😊 Если появятся вопросы, пишите.' : 'Խնդրեմ 😊 Եթե այլ հարցեր ունենաք, գրեք։';
+    case 'bye':
+      return ru ? 'До свидания, хорошего дня 👋' : 'Ցտեսություն, լավ օր եմ մաղթում 👋';
+  }
+}
