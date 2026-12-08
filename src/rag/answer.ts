@@ -113,6 +113,15 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
       const strong = contexts.some((c) => c.vecScore >= config.ESCALATE_MIN);
       // Accept the fast answer, or its hand-off when nothing in the base strongly matches.
       if (r && (!r.handoff || !strong || r.reason === 'low_score')) return done({ ...r, model: deps.fastLlm.name });
+      // Second opinion from the main model; if it is slow or fails, the fast model's hand-off stands.
+      if (r) {
+        try {
+          return done({ ...(await generate(deps.llm)), model: deps.llm.name });
+        } catch (e) {
+          console.error('main model failed, keeping the hand-off', (e as Error).message.slice(0, 200));
+          return done({ ...r, model: deps.fastLlm.name });
+        }
+      }
     }
     return done({ ...(await generate(deps.llm)), model: deps.llm.name });
   } catch (err) {
