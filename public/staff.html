@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff · knowledge base</title>
+<style>
+  body { font: 15px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; background: #f6f6f4; color: #1d1d1b; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .muted { color: #6b7280; font-size: 13px; }
+  nav { display: flex; gap: 8px; margin: 16px 0; }
+  nav button { border: 1px solid #ccc; background: #fff; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+  nav button.on { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .card { background: #fff; border: 1px solid #e3e5e8; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .q { font-weight: 600; }
+  .ru { color: #6b7280; font-size: 13px; margin-bottom: 8px; }
+  textarea, input { width: 100%; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; font: inherit; }
+  textarea { min-height: 70px; }
+  label { display: block; font-size: 12px; color: #6b7280; margin-top: 8px; }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; }
+  .btn { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; }
+  .ok { background: #0f766e; color: #fff; } .no { background: #fee2e2; color: #991b1b; }
+  .bar { position: sticky; bottom: 0; background: #f6f6f4; padding: 10px 0; display: flex; gap: 8px; align-items: center; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: #e0f2f1; color: #0f766e; margin-left: 6px; }
+  #msg { font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Գիտելիքների բազա · Анкета и проверка</h1>
+<div class="muted">Для сотрудников. Ответы попадают в очередь на проверку, в базу бота — только после одобрения.</div>
+<div style="margin-top:12px" class="row">
+  <input id="token" type="password" placeholder="Staff token (STAFF_TOKEN из .env)">
+  <input id="author" placeholder="Ваше имя / Ձեր անունը">
+</div>
+<nav><button id="t1" class="on">1. Анкета</button><button id="t2">2. Проверка</button></nav>
+<div id="pane"></div>
+<div class="bar"><span id="msg"></span></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const tok = $('token'), author = $('author');
+tok.value = localStorage.getItem('staffToken') || ''; author.value = localStorage.getItem('staffAuthor') || '';
+tok.onchange = () => { localStorage.setItem('staffToken', tok.value); show(current); };
+author.onchange = () => localStorage.setItem('staffAuthor', author.value);
+const api = (path, body) => fetch(path, {
+  method: body ? 'POST' : 'GET',
+  headers: { 'content-type': 'application/json', 'x-staff-token': tok.value },
+  body: body ? JSON.stringify(body) : undefined,
+}).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; });
+const msg = (t, bad) => { $('msg').textContent = t; $('msg').style.color = bad ? '#b91c1c' : '#0f766e'; };
+const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); Object.assign(e, attrs); if (text != null) e.textContent = text; return e; };
+let current = 'q';
+
+async function questionnaire() {
+  const pane = $('pane'); pane.innerHTML = '';
+  const qs = await api('/api/staff/questions');
+  pane.appendChild(el('p', { className: 'muted' }, 'Ответьте своими словами, как ответили бы клиенту (лучше по-армянски). Можно отвечать не на все вопросы. Не пишите цены и сроки, в которых не уверены.'));
+  qs.forEach((q) => {
+    const c = el('div', { className: 'card' });
+    const h = el('div', { className: 'q' }, q.question);
+    if (q.answers) h.appendChild(el('span', { className: 'tag' }, 'ответов: ' + q.answers));
+    c.append(h, el('div', { className: 'ru' }, q.question_ru), el('textarea', { name: q.id, placeholder: 'Ձեր պատասխանը…' }));
+    pane.appendChild(c);
+  });
+  const send = el('button', { className: 'btn ok' }, 'Отправить ответы');
+  send.onclick = async () => {
+    const answers = [...pane.querySelectorAll('textarea')].filter((t) => t.value.trim()).map((t) => ({ id: t.name, answer: t.value }));
+    if (!author.value.trim()) return msg('Укажите имя', true);
+    if (!answers.length) return msg('Нет ни одного ответа', true);
+    try { const r = await api('/api/staff/answers', { author: author.value, answers }); msg('Сохранено ответов: ' + r.saved + '. Спасибо!'); questionnaire(); }
+    catch (e) { msg(e.message, true); }
+  };
+  pane.appendChild(send);
+}
+
+async function review() {
+  const pane = $('pane'); pane.innerHTML = '';
+  const list = await api('/api/staff/candidates');
+  if (!list.length) { pane.appendChild(el('p', { className: 'muted' }, 'Очередь пуста.')); return; }
+  pane.appendChild(el('p', { className: 'muted' }, 'Проверьте и при необходимости исправьте ответ. «Одобрить» добавит строку в data/kb.csv и контрольный вопрос в data/eval.csv. Потом выполните: npm run kb:update'));
+  list.forEach((c) => {
+    const card = el('div', { className: 'card' });
+    const origin = c.origin === 'operator' ? 'ответ оператора в чате' : 'анкета';
+    card.appendChild(el('div', { className: 'muted' }, `#${c.id} · ${origin} · ${c.author || '—'} · ${String(c.created_at).slice(0, 10)}`));
+    const f = {};
+    const field = (key, label, value, area) => { card.appendChild(el('label', {}, label)); f[key] = el(area ? 'textarea' : 'input', { value }); card.appendChild(f[key]); };
+    field('kbId', 'id (латиница, a-z 0-9 _)', c.ref && c.origin === 'questionnaire' ? c.ref : '');
+    field('topic', 'Тема', c.topic);
+    field('question', 'Вопрос (армянский)', c.question);
+    field('phrasings', 'Другие формулировки через | (армянский, латиница, русский)', c.alt_question);
+    field('answer', 'Ответ (только проверенные факты)', c.answer, true);
+    field('source', 'Источник', `${c.origin === 'operator' ? 'Օպերատոր' : 'Աշխատակից'} ${c.author}`.trim());
+    field('mustContain', 'Для контрольного вопроса: что обязательно должно быть в ответе (необязательно)', '');
+    const row = el('div', { className: 'row' }); row.style.marginTop = '10px';
+    const ok = el('button', { className: 'btn ok' }, 'Одобрить'), no = el('button', { className: 'btn no' }, 'Отклонить');
+    ok.onclick = async () => {
+      const body = Object.fromEntries(Object.entries(f).map(([k, e]) => [k, e.value.trim()]));
+      try { await api(`/api/staff/candidates/${c.id}/approve`, body); msg(`#${c.id} добавлен. Не забудьте: npm run kb:update`); card.remove(); }
+      catch (e) { msg(e.message, true); }
+    };
+    no.onclick = async () => { try { await api(`/api/staff/candidates/${c.id}/reject`, {}); card.remove(); msg(`#${c.id} отклонён`); } catch (e) { msg(e.message, true); } };
+    row.append(ok, no); card.appendChild(row); pane.appendChild(card);
+  });
+}
+
+function show(which) {
+  current = which;
+  $('t1').className = which === 'q' ? 'on' : ''; $('t2').className = which === 'r' ? 'on' : '';
+  if (!tok.value) { $('pane').innerHTML = ''; return msg('Введите staff token', true); }
+  msg('');
+  (which === 'q' ? questionnaire() : review()).catch((e) => msg(e.message, true));
+}
+$('t1').onclick = () => show('q'); $('t2').onclick = () => show('r');
+show('q');
+</script>
+</body>
+</html>

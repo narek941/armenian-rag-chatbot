@@ -5,7 +5,7 @@ import type { Context } from '../src/rag/retrieve.js';
 import { shouldAnswer, type MessageCreated } from '../src/chatwoot/webhook.js';
 import { FakeChat, FakeEmbeddings } from '../src/llm/fake.js';
 
-const ctx = (text: string): Context => ({ kind: 'kb', id: 'x', score: 0.9, text, source: 's', verifiedAt: null });
+const ctx = (text: string): Context => ({ kind: 'kb', id: 'x', score: 0.9, vecScore: 0.9, lexScore: 0, text, source: 's', verifiedAt: null });
 
 describe('detectLang', () => {
   it('detects scripts', () => {
@@ -95,7 +95,7 @@ describe('MemoryRetriever', () => {
     const e = new FakeEmbeddings(256);
     const m = await MemoryRetriever.fromCsv(readFileSync('data/kb.csv', 'utf8'), readFileSync('data/prices.csv', 'utf8'), e);
     const [q] = await e.embed(['Կիրակի աշխատու՞մ եք']);
-    const res = await m.search(q, 4);
+    const res = await m.search({ texts: ['Կիրակի աշխատու՞մ եք'], vecs: [q] }, 4);
     expect(res[0].id).toBe('hours');
     expect(res.length).toBe(4);
   });
@@ -122,5 +122,18 @@ describe('detectSmallTalk', () => {
   it('leaves real questions to the model', () => {
     expect(detectSmallTalk('barev, inchqan e arzhe SPY grancely?')).toBeNull();
     expect(detectSmallTalk('Сколько стоит?')).toBeNull();
+  });
+});
+
+import { latinToArmenian, lexScore, trigrams } from '../src/rag/lexical.js';
+describe('lexical', () => {
+  it('transliterates Latin-script Armenian', () => {
+    expect(latinToArmenian('hashvapah')).toBe('հաշվապահ');
+    expect(latinToArmenian('grancum')).toBe('գրանցում');
+  });
+  it('scores shared words, tolerant to endings', () => {
+    const t = trigrams('Շենքի բակում կա անվճար կայանատեղի');
+    expect(lexScore(trigrams('կայանատեղի կա՞'), t)).toBeGreaterThan(0.8);
+    expect(lexScore(trigrams('աշխատավարձ'), t)).toBeLessThan(0.2);
   });
 });

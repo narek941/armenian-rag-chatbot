@@ -5,6 +5,8 @@ import { detectLang, TEXTS, type Lang } from './language.js';
 import { buildMessages, hasForeignScript, parseOutput, unsupportedNumbers, type Turn } from './prompt.js';
 import { detectSmallTalk, smallTalkReply } from './smalltalk.js';
 import type { Context, Retriever } from './retrieve.js';
+import { latinToArmenian } from './lexical.js';
+import { rerank } from './rerank.js';
 
 export type AnswerResult = {
   answer: string;
@@ -39,12 +41,7 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
   }
 
   try {
-    // A short follow-up ("and for LLC?") is searched together with the previous customer message.
-    const prevUser = [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
-    const query = prevUser && question.trim().split(/\s+/).length <= 5 ? `${prevUser}\n${question}` : question;
-    const [qv] = await deps.embedder.embed([query]);
-    const contexts = (await deps.retriever.search(qv, config.TOP_K)).filter((c) => c.score >= config.MIN_SCORE);
-    const topScore = contexts[0]?.score ?? null;
+    const { contexts, topScore } = await findContexts(deps, question, history);
 
     // Even with nothing in the base we ask the model: the message may be small talk or need a clarifying question.
     const messages = buildMessages(config.BUSINESS_NAME, question, lang, contexts, { history, topics: deps.topics });
@@ -94,4 +91,32 @@ export async function logAnswer(db: pg.Pool, channel: string, conversationId: st
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [channel, conversationId, q, r.answer, r.handoff, r.topScore, r.sources.map((s) => s.id), r.latencyMs],
   );
+}
+
+/**
+ * Hybrid retrieval: the question (plus the previous one for short follow-ups, plus an
+ * Armenian-script transliteration for Latin input) is searched by meaning and by words.
+ * A candidate counts if it is close in meaning OR shares most of the question's words.
+ */
+export async function findContexts(
+  deps: Deps,
+  question: string,
+  history: Turn[] = [],
+): Promise<{ contexts: Context[]; topScore: number | null }> {
+  const prevUser = [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
+  const base = prevUser && question.trim().split(/\s+/).length <= 5 ? `${prevUser}\n${question}` : question;
+  const texts = [base];
+  if (detectLang(question) === 'hy-latn') texts.push(latinToArmenian(base));
+  const vecs = await deps.embedder.embed(texts);
+
+  if (config.RERANK) {
+    // Wider net, then the model picks what actually answers the question.
+    const wide = await deps.retriever.search({ texts, vecs }, config.RERANK_CANDIDATES);
+    const picked = await rerank(deps.llm, question, wide, config.TOP_K);
+    return { contexts: picked, topScore: wide[0]?.score ?? null };
+  }
+
+  const found = await deps.retriever.search({ texts, vecs }, config.TOP_K);
+  const contexts = found.filter((c) => c.vecScore >= config.MIN_SCORE || c.lexScore >= config.LEX_MIN);
+  return { contexts, topScore: contexts[0]?.score ?? found[0]?.score ?? null };
 }

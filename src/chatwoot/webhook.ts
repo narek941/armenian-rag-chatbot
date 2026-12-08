@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { answerQuestion, logAnswer, type Deps } from '../rag/answer.js';
 import { handOff, sendPrivateNote, sendReply } from './client.js';
+import { recordOperatorReply } from '../learning/candidates.js';
 
 // Only the fields we use from Chatwoot's Agent Bot "message_created" event.
 export const MessageCreated = z.object({
@@ -10,6 +11,8 @@ export const MessageCreated = z.object({
   private: z.boolean().optional(),
   account: z.object({ id: z.number() }),
   conversation: z.object({ id: z.number(), status: z.string().optional() }),
+  // "contact" = customer, "user" = human operator, "agent_bot" = this bot.
+  sender: z.object({ type: z.string().optional(), name: z.string().optional() }).passthrough().optional(),
 });
 export type MessageCreated = z.infer<typeof MessageCreated>;
 
@@ -36,4 +39,14 @@ export async function handleMessage(deps: Deps, ev: MessageCreated) {
     await handOff(ev.account.id, ev.conversation.id);
   }
   if (deps.db) await logAnswer(deps.db, 'chatwoot', String(ev.conversation.id), q, r);
+}
+
+/** A human operator's public reply: the learning loop pairs it with the question the bot could not answer. */
+export function isOperatorReply(ev: MessageCreated): boolean {
+  return ev.message_type === 'outgoing' && !ev.private && ev.sender?.type === 'user' && !!ev.content?.trim();
+}
+
+export async function handleOperatorReply(deps: Deps, ev: MessageCreated) {
+  if (!deps.db) return;
+  await recordOperatorReply(deps.db, String(ev.conversation.id), ev.content!.trim(), ev.sender?.name ?? '');
 }

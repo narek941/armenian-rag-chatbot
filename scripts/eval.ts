@@ -18,8 +18,8 @@ import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 import { readCsv } from '../src/kb/load.js';
 import { createEmbedder, createLlm } from '../src/llm/index.js';
-import { answerQuestion, logAnswer } from '../src/rag/answer.js';
-import { PgRetriever, retrieve } from '../src/rag/retrieve.js';
+import { answerQuestion, findContexts, logAnswer } from '../src/rag/answer.js';
+import { PgRetriever } from '../src/rag/retrieve.js';
 
 const { values } = parseArgs({
   options: {
@@ -44,13 +44,12 @@ for (const row of rows) {
   if (retrievalOnly && botOnly) continue; // small talk is not a retrieval question
   if (retrievalOnly) {
     const t0 = Date.now();
-    const [v] = await embedder.embed([row.question]);
-    const ctx = (await retrieve(pool, v, config.TOP_K)).filter((c) => c.score >= config.MIN_SCORE);
+    const { contexts: ctx } = await findContexts({ retriever: new PgRetriever(pool), llm, embedder }, row.question);
     const top = ctx[0]?.id ?? '-';
     const verdict: Verdict = mustHandoff
       ? ctx.length === 0 ? 'correct_handoff' : 'missed_handoff'
       : ctx.length === 0 ? 'unneeded_handoff' : top === row.expected ? 'correct' : 'wrong';
-    results.push({ row, verdict, top, score: ctx[0]?.score ?? null, answer: '', ms: Date.now() - t0 });
+    results.push({ row, verdict, top, score: ctx[0]?.score ?? null, answer: ctx.map((c) => c.id).join(', '), ms: Date.now() - t0 });
   } else {
     const r = await answerQuestion({ db: pool, retriever: new PgRetriever(pool), llm, embedder, topics }, row.question);
     await logAnswer(pool, 'eval', null, row.question, r);
@@ -78,7 +77,7 @@ const avgMs = Math.round(results.reduce((s, r) => s + r.ms, 0) / (results.length
 const summary = [
   `# Eval report — ${new Date().toISOString().slice(0, 16)}`,
   '',
-  `Mode: ${retrievalOnly ? 'retrieval only' : 'full pipeline'} · LLM: ${retrievalOnly ? '-' : llm.name} · embeddings: ${embedder.name} · MIN_SCORE=${config.MIN_SCORE} · TOP_K=${config.TOP_K}`,
+  `Mode: ${retrievalOnly ? 'retrieval only' : 'full pipeline'} · LLM: ${retrievalOnly && !config.RERANK ? '-' : llm.name} · rerank: ${config.RERANK} · embeddings: ${embedder.name} · MIN_SCORE=${config.MIN_SCORE} · TOP_K=${config.TOP_K}`,
   '',
   `| Metric | Value |`,
   `|---|---|`,

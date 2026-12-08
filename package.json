@@ -13,13 +13,16 @@
     "migrate": "tsx scripts/migrate.ts",
     "ingest": "tsx scripts/ingest.ts",
     "eval": "tsx scripts/eval.ts",
+    "kb:update": "tsx scripts/ingest.ts && tsx scripts/eval.ts",
     "ask": "tsx scripts/ask.ts",
+    "recall": "tsx scripts/recall.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
     "pg": "^8.23.1",

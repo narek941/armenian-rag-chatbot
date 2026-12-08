@@ -23,7 +23,8 @@ const kb = validateRows(KbRow, await readCsv(values.kb!), values.kb!);
 const prices = validateRows(PriceRow, await readCsv(values.prices!), values.prices!);
 
 // Each entry: canonical question + all phrasings get their own vector.
-const phrasings = kb.flatMap((r) => [r.question, ...splitPhrasings(r.phrasings)].map((text) => ({ id: r.id, text })));
+// The answer is indexed too, so a question can match words that only appear in the answer.
+const phrasings = kb.flatMap((r) => [r.question, ...splitPhrasings(r.phrasings), r.answer].map((text) => ({ id: r.id, text })));
 // Price words in all three scripts help "how much is X" questions land on the price row.
 const priceTexts = prices.map((p) => [p.item, ...splitPhrasings(p.aliases), 'գին', 'gin', 'цена'].join(' | '));
 

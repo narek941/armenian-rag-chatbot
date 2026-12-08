@@ -36,6 +36,14 @@ const Env = z.object({
   TOP_K: z.coerce.number().default(6),
   // Cosine similarity (0..1). Below this the bot does not try to answer and hands off.
   MIN_SCORE: z.coerce.number().default(0.55),
+  // Keyword side of the hybrid search: share of the question's trigrams found in a phrasing.
+  LEX_MIN: z.coerce.number().default(0.6),
+  // Optional second pass: the LLM picks the relevant ones among RERANK_CANDIDATES (adds one model call).
+  RERANK: z
+    .string()
+    .default('false')
+    .transform((s) => s === 'true' || s === '1'),
+  RERANK_CANDIDATES: z.coerce.number().default(10),
 
   // Chatwoot
   CHATWOOT_URL: z.string().default('http://localhost:3000'),
@@ -43,6 +51,8 @@ const Env = z.object({
   // Shared secret put into the Agent Bot outgoing URL as ?secret=...
   WEBHOOK_SECRET: z.string().default(''),
 
+  // Password for the staff pages (questionnaire and review). Empty = staff pages disabled.
+  STAFF_TOKEN: z.string().default(''),
   BUSINESS_NAME: z.string().default('Hashvapah Pro'),
 });
 

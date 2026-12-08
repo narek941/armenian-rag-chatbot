@@ -1,9 +1,9 @@
 import { parse } from 'csv-parse/sync';
 import type { EmbeddingAdapter } from '../llm/types.js';
 import { KbRow, PriceRow, splitPhrasings, validateRows } from '../kb/load.js';
-import { formatPrice, type Context, type Retriever } from './retrieve.js';
+import { formatPrice, rank, type Candidate, type Query, type Retriever } from './retrieve.js';
 
-type Item = { vec: number[]; ctx: Omit<Context, 'score'> };
+type Item = { vec: number[]; text: string; ctx: Candidate['ctx'] };
 
 /**
  * In-memory retriever for small knowledge bases (a few hundred rows) and serverless demos:
@@ -26,7 +26,8 @@ export class MemoryRetriever implements Retriever {
         source: r.source,
         verifiedAt: r.verified_at,
       };
-      for (const text of [r.question, ...splitPhrasings(r.phrasings)]) entries.push({ text, ctx });
+      // The answer is searchable too: "parking ka?" finds the entry whose answer mentions parking.
+      for (const text of [r.question, ...splitPhrasings(r.phrasings), r.answer]) entries.push({ text, ctx });
     }
     for (const p of prices) {
       entries.push({
@@ -36,28 +37,17 @@ export class MemoryRetriever implements Retriever {
     }
     const vecs = await embedder.embed(entries.map((e) => e.text));
     const m = new MemoryRetriever();
-    m.items = entries.map((e, i) => ({ vec: vecs[i], ctx: e.ctx }));
+    m.items = entries.map((e, i) => ({ vec: vecs[i], text: e.text, ctx: e.ctx }));
     return m;
   }
 
-  async search(queryVec: number[], k: number): Promise<Context[]> {
-    const best = new Map<string, Context>();
-    for (const it of this.items) {
-      const score = cosine(queryVec, it.vec);
-      const prev = best.get(it.ctx.id);
-      if (!prev || score > prev.score) best.set(it.ctx.id, { ...it.ctx, score });
-    }
-    const all = [...best.values()].sort((a, b) => b.score - a.score);
-    // Same mix as Postgres: top-k overall, at most 3 price rows.
-    const out: Context[] = [];
-    let priceCount = 0;
-    for (const c of all) {
-      if (c.kind === 'price' && priceCount >= Math.min(k, 3)) continue;
-      if (c.kind === 'price') priceCount++;
-      out.push(c);
-      if (out.length === k) break;
-    }
-    return out;
+  async search(q: Query, k: number) {
+    const cands = this.items.map((it) => ({
+      ctx: it.ctx,
+      text: it.text,
+      vec: Math.max(...q.vecs.map((v) => cosine(v, it.vec))),
+    }));
+    return rank(cands, q, k);
   }
 }
 

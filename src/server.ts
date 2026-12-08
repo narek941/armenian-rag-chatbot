@@ -8,7 +8,8 @@ import { pool } from './db.js';
 import { createEmbedder, createLlm } from './llm/index.js';
 import { answerQuestion, logAnswer, type Deps } from './rag/answer.js';
 import { PgRetriever } from './rag/retrieve.js';
-import { handleMessage, MessageCreated, shouldAnswer } from './chatwoot/webhook.js';
+import { handleMessage, handleOperatorReply, isOperatorReply, MessageCreated, shouldAnswer } from './chatwoot/webhook.js';
+import { registerStaffRoutes } from './learning/routes.js';
 
 export function buildServer(deps: Deps) {
   const app = Fastify({ logger: { level: 'info' } });
@@ -60,6 +61,10 @@ export function buildServer(deps: Deps) {
       return reply.code(401).send({ error: 'bad secret' });
     }
     const ev = MessageCreated.safeParse(req.body);
+    if (ev.success && isOperatorReply(ev.data)) {
+      handleOperatorReply(deps, ev.data).catch((err) => req.log.error({ err }, 'operator reply logging failed'));
+      return reply.code(200).send({ learned: true });
+    }
     if (!ev.success || !shouldAnswer(ev.data)) return reply.code(200).send({ ignored: true });
 
     // Answer in the background: Chatwoot does not wait for the LLM.
@@ -67,6 +72,7 @@ export function buildServer(deps: Deps) {
     return reply.code(200).send({ accepted: true });
   });
 
+  if (deps.db) registerStaffRoutes(app, deps.db);
   return app;
 }
 
