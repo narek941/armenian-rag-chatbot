@@ -12,6 +12,10 @@ const Env = z.object({
   LLM_MODEL: z.string().default('gemma4:31b'),
   LLM_TEMPERATURE: z.coerce.number().default(0.1),
   LLM_TIMEOUT_MS: z.coerce.number().default(120_000),
+  // Optional fast model (same OpenAI-compatible API) tried first; the main model is the fallback.
+  LLM_FAST_MODEL: z.string().default(''),
+  LLM_FAST_REASONING: z.string().default(''), // sent as reasoning_effort, e.g. "low"; empty = not sent
+  LLM_FAST_TIMEOUT_MS: z.coerce.number().default(20_000),
 
   // Embedding adapter
   EMBED_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),

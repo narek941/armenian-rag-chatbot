@@ -7,7 +7,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import kbCsv from '../../data/kb.csv';
 import pricesCsv from '../../data/prices.csv';
-import { createEmbedder, createLlm } from '../llm/index.js';
+import { createEmbedder, createFastLlm, createLlm } from '../llm/index.js';
 import { answerQuestion, type AnswerResult } from '../rag/answer.js';
 import type { Turn } from '../rag/prompt.js';
 import { MemoryRetriever } from '../rag/memory.js';
@@ -32,6 +32,7 @@ const site = {
 const demoTopics = [...new Set(site.questions.map((q) => q.topic))];
 
 const llm = createLlm();
+const fastLlm = createFastLlm();
 const embedder = createEmbedder();
 let demoRetriever: Promise<MemoryRetriever> | null = null;
 const getDemoRetriever = () => {
@@ -77,6 +78,7 @@ function reply(r: AnswerResult, extra = '') {
     topScore: r.topScore,
     sources: r.sources,
     latencyMs: r.latencyMs,
+    model: r.model ?? null,
   };
 }
 
@@ -117,7 +119,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (!message || message.length > 1000) return send(res, 400, { error: 'message must be 1-1000 characters' });
     const topics = [...new Set(company.questions.map((q) => q.topic).filter(Boolean))];
     const r = await answerQuestion(
-      { retriever: new SupabaseRetriever(sb, company.id, company.name), llm, embedder, topics, business: company.name },
+      { retriever: new SupabaseRetriever(sb, company.id, company.name), llm, fastLlm, embedder, topics, business: company.name },
       message,
       parseHistory(body.history),
     );
@@ -132,7 +134,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     } catch (e) {
       console.error('log_chat failed', e);
     }
-    console.log(JSON.stringify({ slug, q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
+    console.log(JSON.stringify({ slug, model: r.model, q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
     return send(res, 200, reply(r, extra));
   }
 
@@ -146,7 +148,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const message = String(body.message ?? '').trim();
   if (!message || message.length > 1000) return send(res, 400, { error: 'message must be 1-1000 characters' });
   try {
-    const r = await answerQuestion({ retriever: await getDemoRetriever(), llm, embedder, topics: demoTopics }, message, parseHistory(body.history));
+    const r = await answerQuestion({ retriever: await getDemoRetriever(), llm, fastLlm, embedder, topics: demoTopics }, message, parseHistory(body.history));
     console.log(JSON.stringify({ q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
     return send(res, 200, reply(r));
   } catch (e) {

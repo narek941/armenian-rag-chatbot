@@ -42,3 +42,23 @@ describe('fast paths', () => {
     expect(detectSmallTalk('Как дела?')).toBe('howareyou');
   });
 });
+
+import { answerQuestion } from '../src/rag/answer.js';
+describe('model router', () => {
+  const ctx = { kind: 'kb' as const, id: 'pay', score: 0.7, vecScore: 0.7, lexScore: 0, text: 'Question: payment\nAnswer: Կարող եք վճարել քարտով', source: 'site', verifiedAt: null };
+  const deps = (fast: string | Error, main: string) => ({
+    retriever: { search: async () => [ctx] },
+    embedder: { name: 'e', embed: async (t: string[]) => t.map(() => [1]) },
+    llm: { name: 'main', chat: async () => main },
+    fastLlm: { name: 'fast', chat: async () => { if (fast instanceof Error) throw fast; return fast; } },
+  });
+  const good = 'TYPE: answer\nԿարող եք վճարել քարտով։\nSOURCES: 1';
+  it('uses the fast model when it answers', async () => {
+    const r = await answerQuestion(deps(good, 'TYPE: handoff\n[[HANDOFF]]'), 'Ինչպե՞ս վճարել');
+    expect([r.model, r.handoff]).toEqual(['fast', false]);
+  });
+  it('falls back to the main model when the fast one gives up or fails', async () => {
+    expect((await answerQuestion(deps('TYPE: handoff\n[[HANDOFF]]', good), 'Ինչպե՞ս վճարել')).model).toBe('main');
+    expect((await answerQuestion(deps(new Error('429'), good), 'Ինչպե՞ս վճարել')).model).toBe('main');
+  });
+});

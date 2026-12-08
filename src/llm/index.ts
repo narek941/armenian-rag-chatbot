@@ -20,6 +20,21 @@ export function createLlm(): LlmAdapter {
   return new OllamaChat(config.OLLAMA_URL, config.LLM_MODEL, config.LLM_TEMPERATURE, config.LLM_TIMEOUT_MS);
 }
 
+/** The fast first-try model, or null when LLM_FAST_MODEL is not set (only for the OpenAI-compatible API). */
+export function createFastLlm(): LlmAdapter | null {
+  if (!config.LLM_FAST_MODEL || config.LLM_PROVIDER !== 'openai' || !config.LLM_API_KEY) return null;
+  return new OpenAiCompatChat(
+    config.LLM_API_BASE,
+    config.LLM_API_KEY,
+    config.LLM_FAST_MODEL,
+    config.LLM_TEMPERATURE,
+    config.LLM_FAST_TIMEOUT_MS,
+    false,
+    config.LLM_FAST_REASONING ? { reasoning_effort: config.LLM_FAST_REASONING } : {},
+    true,
+  );
+}
+
 export function createEmbedder(): EmbeddingAdapter {
   if (config.EMBED_PROVIDER === 'fake') return new FakeEmbeddings(config.EMBED_DIM);
   if (config.EMBED_PROVIDER === 'openai') {
