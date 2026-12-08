@@ -1,0 +1,60 @@
+/**
+ * Serverless /api/admin: work that needs the LLM key and so cannot run in the browser.
+ *   POST {action: "reindex", companyId}  with "Authorization: Bearer <Supabase access token>"
+ * Embeds the company's new or changed phrasings and prices and saves the vectors. Runs as the
+ * signed-in user: the database functions check that the user is an owner/admin of that company.
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createEmbedder } from '../llm/index.js';
+import { config } from '../config.js';
+import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
+import { readJson, send } from './http.js';
+
+const embedder = createEmbedder();
+const sb = supabaseEnv();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+  if (!sb) return send(res, 503, { error: 'Supabase is not configured on the server' });
+  const jwt = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+  const user = await getUser(sb, jwt);
+  if (!user) return send(res, 401, { error: 'sign in again' });
+
+  let body: any;
+  try {
+    body = await readJson(req);
+  } catch {
+    return send(res, 400, { error: 'bad JSON' });
+  }
+  const companyId = String(body.companyId ?? '');
+  if (!UUID.test(companyId)) return send(res, 400, { error: 'companyId required' });
+
+  if (body.action === 'reindex') {
+    const started = Date.now();
+    let done = 0;
+    try {
+      // Batches until nothing is left or time runs short (the function has 60 s).
+      while (Date.now() - started < 40_000) {
+        const items = await rpc<{ kind: string; id: string; text: string }[]>(sb, 'pending_embeddings', { p_company: companyId, p_limit: 100 }, jwt);
+        if (!items.length) break;
+        const vecs = await embedder.embed(items.map((i) => i.text));
+        if (vecs[0] && vecs[0].length !== config.EMBED_DIM) throw new Error(`embedding has ${vecs[0].length} dims, expected ${config.EMBED_DIM}`);
+        done += await rpc<number>(
+          sb,
+          'save_embeddings',
+          { p_company: companyId, p_items: items.map((it, i) => ({ kind: it.kind, id: it.id, e: `[${vecs[i].join(',')}]` })) },
+          jwt,
+        );
+        if (items.length < 100) break;
+      }
+      const left = await rpc<unknown[]>(sb, 'pending_embeddings', { p_company: companyId, p_limit: 500 }, jwt);
+      return send(res, 200, { ok: true, embedded: done, pending: left.length, ms: Date.now() - started });
+    } catch (e) {
+      console.error(e);
+      const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      return send(res, status, { error: (e as Error).message.slice(0, 300) });
+    }
+  }
+  return send(res, 400, { error: 'unknown action' });
+}

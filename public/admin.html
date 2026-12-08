@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка бота</title>
+<style>
+  :root { --c: #0f766e; --bg: #f6f6f4; --line: #e3e5e8; --muted: #6b7280; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: #1d1d1b; }
+  .top { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
+  .top b { font-size: 16px; }
+  .top .sp { flex: 1; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+  nav.tabs button { border: 1px solid #d1d5db; background: #fff; padding: 7px 13px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; }
+  nav.tabs button.on { background: var(--c); color: #fff; border-color: var(--c); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 3px; }
+  input, textarea, select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font: inherit; background: #fff; }
+  textarea { min-height: 80px; resize: vertical; }
+  input[type=color] { padding: 2px; height: 38px; width: 70px; }
+  input[type=checkbox] { width: auto; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; } .row > * { flex: 1; min-width: 160px; }
+  .btn { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; background: #e5e7eb; color: #111; }
+  .btn.p { background: var(--c); color: #fff; }
+  .btn.d { background: #fee2e2; color: #991b1b; }
+  .btn.s { padding: 4px 10px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  td input { padding: 5px 7px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: #e0f2f1; color: var(--c); }
+  .tag.w { background: #fff7ed; color: #9a3412; }
+  .list .item { border-bottom: 1px solid #f0f0f0; padding: 10px 0; display: flex; gap: 10px; align-items: flex-start; }
+  .list .item .grow { flex: 1; min-width: 0; }
+  .list .item .q { font-weight: 600; }
+  .list .item .a { color: #374151; white-space: pre-wrap; font-size: 14px; }
+  pre.code { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 10; max-width: 90vw; }
+  #toast.err { background: #991b1b; }
+  .auth { max-width: 380px; margin: 60px auto; }
+  .chat { border: 1px solid var(--line); border-radius: 10px; height: 340px; overflow-y: auto; padding: 10px; background: #f9fafb; display: flex; flex-direction: column; gap: 6px; }
+  .chat .m { max-width: 85%; padding: 7px 11px; border-radius: 12px; white-space: pre-wrap; font-size: 14px; }
+  .chat .me { align-self: flex-end; background: var(--c); color: #fff; }
+  .chat .bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
+  .chat .hand { background: #fff8ea; border-color: #f3d28b; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .company-link { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; background: #fff; margin-bottom: 8px; }
+  .company-link:hover { border-color: var(--c); }
+</style>
+</head>
+<body>
+<div class="top"><b>🤖 Бот-админка</b><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Выйти</button></div>
+<div class="wrap" id="app"></div>
+<div id="toast"></div>
+<script src="/config.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const cfg = window.APP_CONFIG || {};
+const app = document.getElementById('app');
+if (!cfg.supabaseUrl) { app.textContent = 'Supabase не настроен на сервере (SUPABASE_URL).'; throw new Error('no supabase'); }
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
+
+// ---------- tiny DOM helpers (textContent only: user data is never parsed as HTML) ----------
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else if (k === 'checked') e.checked = !!v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const field = (label, input) => h('div', {}, h('label', {}, label), input);
+let toastTimer;
+function toast(msg, err) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = 'none'), err ? 6000 : 2500);
+}
+function check(res) { if (res.error) { throw new Error(res.error.message || String(res.error)); } return res.data; }
+async function run(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); toast(e.message, true); } finally { if (btn) btn.disabled = false; }
+}
+const today = () => new Date().toISOString().slice(0, 10);
+const splitLines = (s) => s.split(/\n|\|/).map((x) => x.trim()).filter(Boolean);
+const fmtPrice = (n) => (n == null ? 'после консультации' : n === 0 ? 'бесплатно' : n.toLocaleString('ru-RU') + ' ֏');
+
+// Minimal CSV parser (quotes, commas, newlines in quotes) for imports.
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const clean = rows.filter((r) => r.some((x) => x.trim()));
+  const head = (clean.shift() || []).map((x) => x.trim().toLowerCase());
+  return clean.map((r) => Object.fromEntries(head.map((k, i) => [k, (r[i] ?? '').trim()])));
+}
+function pickFile(accept) {
+  return new Promise((resolve) => {
+    const i = h('input', { type: 'file', accept });
+    i.onchange = () => { const f = i.files[0]; if (!f) return resolve(null); f.text().then(resolve); };
+    i.click();
+  });
+}
+
+// ---------- session & routing ----------
+let session = null;
+async function api(action, body) {
+  const r = await fetch('/api/admin', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token },
+    body: JSON.stringify({ action, ...body }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Ошибка ' + r.status);
+  return j;
+}
+function slugFromPath() { const m = location.pathname.match(/^\/admin\/([a-z0-9-]+)/); return m ? m[1] : ''; }
+function go(path) { history.pushState({}, '', path); route(); }
+window.addEventListener('popstate', () => route());
+
+sb.auth.onAuthStateChange((ev, s) => {
+  if (ev === 'INITIAL_SESSION') return; // handled at the bottom of the script
+  const changed = (s?.user?.id || null) !== (session?.user?.id || null);
+  session = s;
+  document.getElementById('who').textContent = s?.user?.email || '';
+  document.getElementById('logout').style.display = s ? '' : 'none';
+  if (changed) setTimeout(route, 0);
+});
+document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); go('/admin'); };
+
+async function route() {
+  if (!session) return renderAuth();
+  await sb.rpc('accept_invites');
+  const slug = slugFromPath();
+  if (!slug) return renderCompanies();
+  return renderCompany(slug);
+}
+
+// ---------- auth ----------
+function renderAuth() {
+  const email = h('input', { type: 'email', placeholder: 'email@company.am', autocomplete: 'email' });
+  const pass = h('input', { type: 'password', placeholder: 'Пароль (мин. 8 символов)', autocomplete: 'current-password' });
+  const msg = h('div', { class: 'muted', style: 'margin-top:10px' });
+  const login = h('button', { class: 'btn p', onclick: () => run(login, async () => {
+    check(await sb.auth.signInWithPassword({ email: email.value.trim(), password: pass.value }));
+  }) }, 'Войти');
+  const signup = h('button', { class: 'btn', onclick: () => run(signup, async () => {
+    if (pass.value.length < 8) throw new Error('Пароль должен быть не короче 8 символов');
+    const d = check(await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { emailRedirectTo: location.origin + location.pathname } }));
+    msg.textContent = d.session ? '' : 'Готово. Подтвердите e-mail по ссылке из письма, затем войдите.';
+  }) }, 'Регистрация');
+  const reset = h('button', { class: 'btn s', onclick: () => run(reset, async () => {
+    if (!email.value.trim()) throw new Error('Введите e-mail');
+    check(await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + '/admin' }));
+    msg.textContent = 'Письмо для смены пароля отправлено.';
+  }) }, 'Забыли пароль?');
+  pass.onkeydown = (e) => { if (e.key === 'Enter') login.click(); };
+  app.replaceChildren(h('div', { class: 'auth card' },
+    h('h1', {}, 'Вход для компаний'),
+    h('div', { class: 'muted' }, 'Каждая компания настраивает своего бота: база знаний, цены, приветствие, передача оператору.'),
+    field('E-mail', email), field('Пароль', pass),
+    h('div', { class: 'actions' }, login, signup, reset), msg));
+}
+
+// Password recovery link lands here with a recovery session: ask for the new password.
+sb.auth.onAuthStateChange(async (ev) => {
+  if (ev !== 'PASSWORD_RECOVERY') return;
+  const p = prompt('Новый пароль (мин. 8 символов)');
+  if (p && p.length >= 8) { const r = await sb.auth.updateUser({ password: p }); toast(r.error ? r.error.message : 'Пароль изменён', !!r.error); }
+});
+
+// ---------- company list ----------
+async function myCompanies() {
+  const rows = check(await sb.from('company_members').select('role, companies(id, slug, name)').eq('user_id', session.user.id));
+  return rows.filter((r) => r.companies).map((r) => ({ ...r.companies, role: r.role }));
+}
+
+async function renderCompanies() {
+  const list = await myCompanies().catch((e) => { toast(e.message, true); return []; });
+  if (list.length === 1 && !sessionStorage.getItem('stay-list')) { sessionStorage.setItem('stay-list', '1'); return go('/admin/' + list[0].slug); }
+  const name = h('input', { placeholder: 'Например: Hashvapah Pro' });
+  const slug = h('input', { placeholder: 'hashvapah-pro' });
+  name.oninput = () => { if (!slug.dataset.touched) slug.value = name.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); };
+  slug.oninput = () => { slug.dataset.touched = '1'; };
+  const create = h('button', { class: 'btn p', onclick: () => run(create, async () => {
+    const s = slug.value.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)) throw new Error('Slug: латинские буквы, цифры и дефис, 2–40 символов');
+    check(await sb.rpc('create_company', { p_slug: s, p_name: name.value.trim() || s }));
+    go('/admin/' + s);
+  }) }, 'Создать компанию');
+  app.replaceChildren(
+    h('h1', {}, 'Мои компании'),
+    h('div', { class: 'card' },
+      list.length ? list.map((c) => h('a', { class: 'company-link', href: '/admin/' + c.slug, onclick: (e) => { e.preventDefault(); go('/admin/' + c.slug); } },
+        h('b', {}, c.name), ' ', h('span', { class: 'muted' }, '/' + c.slug), ' ', h('span', { class: 'tag' }, roleName(c.role))))
+        : h('div', { class: 'muted' }, 'Пока нет компаний. Создайте свою или попросите владельца пригласить вас по e-mail.')),
+    h('div', { class: 'card' }, h('h2', {}, 'Новая компания'),
+      h('div', { class: 'row' }, field('Название', name), field('Адрес (slug): бот будет по ссылке /slug', slug)),
+      h('div', { class: 'actions' }, create)));
+}
+const roleName = (r) => ({ owner: 'владелец', admin: 'админ', staff: 'сотрудник' }[r] || r);
+
+// ---------- company console ----------
+let C = null; // current company row + role
+const TABS = [
+  ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true],
+  ['questionnaire', 'Анкета', false], ['review', 'Проверка', true], ['handoff', 'Передача оператору', true],
+  ['widget', 'Виджет и тест', false], ['team', 'Команда', true], ['log', 'Журнал', true],
+];
+
+async function renderCompany(slug) {
+  const company = check(await sb.from('companies').select('*').eq('slug', slug).maybeSingle());
+  if (!company) {
+    app.replaceChildren(h('div', { class: 'card' }, h('h1', {}, 'Нет доступа'),
+      h('p', {}, `Компания /${slug} не найдена или вы не её участник.`),
+      h('button', { class: 'btn', onclick: () => go('/admin') }, '← Мои компании')));
+    return;
+  }
+  const me = check(await sb.from('company_members').select('role').eq('company_id', company.id).eq('user_id', session.user.id).single());
+  C = { ...company, role: me.role, admin: me.role !== 'staff' };
+  document.documentElement.style.setProperty('--c', C.color || '#0f766e');
+  document.title = C.name + ' · админка';
+  const tabs = TABS.filter(([, , adminOnly]) => C.admin || !adminOnly);
+  const pane = h('div');
+  const status = h('span', { class: 'muted' });
+  const nav = h('nav', { class: 'tabs' }, tabs.map(([id, label]) => h('button', { 'data-t': id, onclick: () => show(id) }, label)));
+  async function show(id) {
+    nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === id));
+    location.hash = id;
+    pane.replaceChildren(h('div', { class: 'muted' }, 'Загрузка…'));
+    try { await VIEWS[id](pane); } catch (e) { console.error(e); pane.replaceChildren(h('div', { class: 'card' }, 'Ошибка: ' + e.message)); }
+  }
+  app.replaceChildren(
+    h('div', { class: 'row', style: 'align-items:center' },
+      h('div', {}, h('h1', {}, C.name), h('div', { class: 'muted' }, 'Бот: ', h('a', { href: '/' + C.slug, target: '_blank' }, location.origin + '/' + C.slug), ' · ', roleName(C.role))),
+      h('div', { style: 'text-align:right;flex:0 0 auto' }, status, ' ', C.admin ? h('button', { class: 'btn s', onclick: (e) => run(e.target, () => reindex(true)) }, 'Обновить индекс') : null,
+        ' ', h('button', { class: 'btn s', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, 'Все компании'))),
+    nav, pane);
+  indexStatus = status;
+  const start = (location.hash || '').slice(1);
+  show(tabs.some(([id]) => id === start) ? start : tabs[0][0]);
+  if (C.admin) reindex(false);
+}
+
+// Embeddings for new/changed entries are computed on the server (needs the LLM key).
+let indexStatus = null;
+async function reindex(loud) {
+  if (!C?.admin) return;
+  const pending = check(await sb.rpc('pending_embeddings', { p_company: C.id, p_limit: 500 }));
+  if (!pending.length) { if (indexStatus) indexStatus.textContent = '✓ индекс актуален'; if (loud) toast('Индекс актуален'); return; }
+  if (indexStatus) indexStatus.textContent = `⏳ индексирую ${pending.length}…`;
+  try {
+    const r = await api('reindex', { companyId: C.id });
+    if (indexStatus) indexStatus.textContent = r.pending ? `⏳ осталось ${r.pending}` : '✓ индекс актуален';
+    if (r.pending) setTimeout(() => reindex(false), 500);
+    else if (loud) toast(`Проиндексировано: ${r.embedded}`);
+  } catch (e) {
+    if (indexStatus) indexStatus.textContent = '⚠ индекс не обновлён';
+    toast('Индекс: ' + e.message, true);
+  }
+}
+
+const VIEWS = {
+  // ----- company info -----
+  async settings(pane) {
+    const f = {
+      name: h('input', { value: C.name }), about: h('textarea', { value: C.about }),
+      greeting: h('textarea', { value: C.greeting, placeholder: 'Բարև ձեզ 👋 Ես ... վիրտուալ օգնականն եմ։' }),
+      color: h('input', { type: 'color', value: C.color }),
+      contact_phone: h('input', { value: C.contact_phone, placeholder: '+374 ...' }), contact_email: h('input', { value: C.contact_email }),
+      active: h('input', { type: 'checkbox', checked: C.active }),
+    };
+    const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
+      const patch = { name: f.name.value.trim(), about: f.about.value.trim(), greeting: f.greeting.value.trim(), color: f.color.value,
+        contact_phone: f.contact_phone.value.trim(), contact_email: f.contact_email.value.trim(), active: f.active.checked };
+      check(await sb.from('companies').update(patch).eq('id', C.id));
+      Object.assign(C, patch); toast('Сохранено');
+    }) }, 'Сохранить');
+    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'О компании'),
+      h('div', { class: 'row' }, field('Название (бот так представляется)', f.name), field('Цвет виджета', f.color)),
+      field('Коротко о компании (на странице бота)', f.about),
+      field('Приветствие в чате (пусто = стандартное)', f.greeting),
+      h('div', { class: 'row' }, field('Телефон', f.contact_phone), field('E-mail', f.contact_email)),
+      h('label', {}, f.active, ' Бот включён'),
+      h('div', { class: 'actions' }, save),
+      h('p', { class: 'muted' }, 'Факты (часы, адрес, услуги) добавляйте во вкладку «База знаний»: бот отвечает только по ней.')));
+  },
+
+  // ----- knowledge base -----
+  async kb(pane) {
+    const rows = check(await sb.from('kb_entries').select('*').eq('company_id', C.id).order('topic').order('question'));
+    const filter = h('input', { placeholder: 'Поиск…' });
+    const list = h('div', { class: 'list' });
+    const editor = h('div');
+    const draw = () => {
+      const q = filter.value.toLowerCase();
+      list.replaceChildren(...rows.filter((r) => !q || (r.question + r.answer + r.topic + r.phrasings).toLowerCase().includes(q)).map((r) =>
+        h('div', { class: 'item' },
+          h('div', { class: 'grow' }, h('div', {}, r.topic ? h('span', { class: 'tag' }, r.topic) : null), h('div', { class: 'q' }, r.question), h('div', { class: 'a' }, r.answer),
+            h('div', { class: 'muted' }, (r.source || '') + (r.verified_at ? ' · проверено ' + r.verified_at : ''))),
+          h('button', { class: 'btn s', onclick: () => edit(r) }, 'Изменить'))));
+      if (!list.children.length) list.append(h('div', { class: 'muted' }, 'Пусто. Добавьте первый вопрос-ответ или импортируйте CSV.'));
+    };
+    const edit = (r) => {
+      r = r || { topic: '', question: '', phrasings: '', answer: '', source: '', verified_at: today() };
+      const f = { topic: h('input', { value: r.topic }), question: h('input', { value: r.question }),
+        phrasings: h('textarea', { value: splitLines(r.phrasings || '').join('\n'), placeholder: 'По одной на строку: армянский, латиница, русский…\nKaneq asel inch jamov eq ashxatum?\nКакой у вас график?' }),
+        answer: h('textarea', { value: r.answer }), source: h('input', { value: r.source, placeholder: 'Сайт, прайс, сотрудник…' }), verified_at: h('input', { type: 'date', value: r.verified_at || '' }) };
+      const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
+        const row = { company_id: C.id, topic: f.topic.value.trim(), question: f.question.value.trim(), phrasings: splitLines(f.phrasings.value).join(' | '),
+          answer: f.answer.value.trim(), source: f.source.value.trim(), verified_at: f.verified_at.value || null };
+        if (!row.question || !row.answer) throw new Error('Нужны вопрос и ответ');
+        if (r.id) check(await sb.from('kb_entries').update(row).eq('id', r.id));
+        else check(await sb.from('kb_entries').insert(row));
+        toast('Сохранено'); await VIEWS.kb(pane); reindex(false);
+      }) }, 'Сохранить');
+      const del = r.id ? h('button', { class: 'btn d', onclick: () => run(del, async () => {
+        if (!confirm('Удалить этот вопрос-ответ?')) return;
+        check(await sb.from('kb_entries').delete().eq('id', r.id)); toast('Удалено'); await VIEWS.kb(pane);
+      }) }, 'Удалить') : null;
+      editor.replaceChildren(h('div', { class: 'card' }, h('h2', {}, r.id ? 'Изменить' : 'Новый вопрос-ответ'),
+        h('div', { class: 'row' }, field('Тема', f.topic), field('Источник', f.source), field('Проверено', f.verified_at)),
+        field('Вопрос (как обычно спрашивают)', f.question), field('Другие формулировки', f.phrasings),
+        field('Ответ (только проверенные факты, цены и номера точно как есть)', f.answer),
+        h('div', { class: 'actions' }, save, del, h('button', { class: 'btn', onclick: () => editor.replaceChildren() }, 'Отмена'))));
+      editor.scrollIntoView({ behavior: 'smooth' });
+    };
+    const imp = h('button', { class: 'btn', onclick: () => run(imp, async () => {
+      const text = await pickFile('.csv,text/csv'); if (!text) return;
+      const data = parseCsv(text).filter((r) => r.question && r.answer).map((r) => ({ company_id: C.id, topic: r.topic || '', question: r.question,
+        phrasings: r.phrasings || '', answer: r.answer, source: r.source || '', verified_at: /^\d{4}-\d{2}-\d{2}$/.test(r.verified_at || '') ? r.verified_at : null }));
+      if (!data.length) throw new Error('В CSV нет строк с колонками question и answer');
+      if (!confirm(`Добавить ${data.length} вопросов-ответов?`)) return;
+      check(await sb.from('kb_entries').insert(data)); toast(`Импортировано: ${data.length}`); await VIEWS.kb(pane); reindex(true);
+    }) }, 'Импорт CSV');
+    filter.oninput = draw;
+    pane.replaceChildren(editor, h('div', { class: 'card' },
+      h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `База знаний · ${rows.length}`), filter,
+        h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => edit(null) }, '+ Добавить'), ' ', imp)),
+      h('div', { class: 'muted', style: 'margin-top:6px' }, 'CSV: колонки topic, question, phrasings (через |), answer, source, verified_at'), list));
+    draw();
+  },
+
+  // ----- prices -----
+  async prices(pane) {
+    const rows = check(await sb.from('prices').select('id,item,aliases,price_amd,price_note,source,verified_at').eq('company_id', C.id).order('item'));
+    const body = h('tbody');
+    const line = (r) => {
+      const f = { item: h('input', { value: r.item }), aliases: h('input', { value: r.aliases, placeholder: 'другие названия через |' }),
+        price: h('input', { value: r.price_amd ?? '', placeholder: 'пусто = после консультации', inputmode: 'numeric' }),
+        note: h('input', { value: r.price_note, placeholder: 'от, за час…' }), source: h('input', { value: r.source }) };
+      const save = h('button', { class: 'btn s p', onclick: () => run(save, async () => {
+        const p = f.price.value.replace(/[\s,]/g, '');
+        if (p && !/^\d+$/.test(p)) throw new Error('Цена: только число в драмах');
+        const row = { company_id: C.id, item: f.item.value.trim(), aliases: f.aliases.value.trim(), price_amd: p ? Number(p) : null,
+          price_note: f.note.value.trim(), source: f.source.value.trim(), verified_at: today() };
+        if (!row.item) throw new Error('Нужна услуга');
+        if (r.id) check(await sb.from('prices').update(row).eq('id', r.id));
+        else { const ins = check(await sb.from('prices').insert(row).select('id').single()); r.id = ins.id; }
+        toast('Сохранено'); reindex(false);
+      }) }, '✓');
+      const del = h('button', { class: 'btn s d', onclick: () => run(del, async () => {
+        if (r.id) { if (!confirm('Удалить цену?')) return; check(await sb.from('prices').delete().eq('id', r.id)); }
+        tr.remove();
+      }) }, '✕');
+      const tr = h('tr', {}, h('td', {}, f.item), h('td', {}, f.aliases), h('td', { style: 'width:130px' }, f.price), h('td', {}, f.note), h('td', {}, f.source), h('td', { style: 'white-space:nowrap' }, save, ' ', del));
+      return tr;
+    };
+    rows.forEach((r) => body.append(line(r)));
+    const imp = h('button', { class: 'btn', onclick: () => run(imp, async () => {
+      const text = await pickFile('.csv,text/csv'); if (!text) return;
+      const data = parseCsv(text).filter((r) => r.item).map((r) => { const n = (r.price_amd || '').replace(/[\s,]/g, '');
+        return { company_id: C.id, item: r.item, aliases: r.aliases || '', price_amd: /^\d+$/.test(n) ? Number(n) : null, price_note: r.price_note || '', source: r.source || '',
+          verified_at: /^\d{4}-\d{2}-\d{2}$/.test(r.verified_at || '') ? r.verified_at : null }; });
+      if (!data.length) throw new Error('В CSV нет колонки item');
+      if (!confirm(`Добавить ${data.length} цен?`)) return;
+      check(await sb.from('prices').insert(data)); toast(`Импортировано: ${data.length}`); await VIEWS.prices(pane); reindex(true);
+    }) }, 'Импорт CSV');
+    pane.replaceChildren(h('div', { class: 'card' },
+      h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, 'Цены (бот называет их дословно, ничего не считает)'),
+        h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => { const tr = line({ item: '', aliases: '', price_amd: null, price_note: '', source: '' }); body.prepend(tr); tr.querySelector('input').focus(); } }, '+ Добавить'), ' ', imp)),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Услуга', 'Другие названия', 'Цена, ֏', 'Примечание', 'Источник', ''].map((x) => h('th', {}, x)))), body),
+      h('div', { class: 'muted', style: 'margin-top:8px' }, 'CSV: item, aliases, price_amd, price_note, source, verified_at. Нажмите ✓, чтобы сохранить строку.')));
+  },
+
+  // ----- staff questionnaire -----
+  async questionnaire(pane) {
+    const qs = check(await sb.from('questionnaire').select('*').eq('company_id', C.id).order('sort'));
+    const mine = check(await sb.from('kb_candidates').select('ref').eq('company_id', C.id).eq('origin', 'questionnaire').eq('created_by', session.user.id));
+    const done = new Set(mine.map((m) => m.ref));
+    const author = h('input', { placeholder: 'Ваше имя / Ձեր անունը', value: localStorage.getItem('author') || '' });
+    const inputs = [];
+    const cards = qs.map((q) => {
+      const ta = h('textarea', { placeholder: 'Ответьте своими словами, как клиенту. Пропустите, если не знаете.' });
+      inputs.push([q, ta]);
+      const del = C.admin ? h('button', { class: 'btn s d', onclick: () => run(del, async () => {
+        if (!confirm('Убрать вопрос из анкеты?')) return; check(await sb.from('questionnaire').delete().eq('id', q.id)); await VIEWS.questionnaire(pane);
+      }) }, '✕') : null;
+      return h('div', { class: 'card' }, h('div', { class: 'row', style: 'align-items:flex-start' },
+        h('div', {}, q.topic ? h('span', { class: 'tag' }, q.topic) : null, done.has(q.id) ? h('span', { class: 'tag w', style: 'margin-left:6px' }, 'вы уже отвечали') : null,
+          h('div', { style: 'font-weight:600' }, q.question), h('div', { class: 'muted' }, q.question_ru)), h('div', { style: 'flex:0 0 auto' }, del)), ta);
+    });
+    const send = h('button', { class: 'btn p', onclick: () => run(send, async () => {
+      if (!author.value.trim()) throw new Error('Укажите имя');
+      localStorage.setItem('author', author.value.trim());
+      const rows = inputs.filter(([, ta]) => ta.value.trim()).map(([q, ta]) => ({ company_id: C.id, origin: 'questionnaire', question: q.question, alt_question: q.question_ru,
+        answer: ta.value.trim(), author: author.value.trim(), topic: q.topic, ref: q.id, created_by: session.user.id }));
+      if (!rows.length) throw new Error('Нет ни одного ответа');
+      check(await sb.from('kb_candidates').insert(rows)); toast(`Отправлено на проверку: ${rows.length}`); await VIEWS.questionnaire(pane);
+    }) }, 'Отправить ответы');
+    let addBox = null;
+    if (C.admin) {
+      const t = h('input', { placeholder: 'Тема' }), q = h('input', { placeholder: 'Вопрос (армянский)' }), ru = h('input', { placeholder: 'Вопрос (русский)' });
+      const add = h('button', { class: 'btn', onclick: () => run(add, async () => {
+        if (!q.value.trim()) throw new Error('Введите вопрос');
+        check(await sb.from('questionnaire').insert({ company_id: C.id, topic: t.value.trim(), question: q.value.trim(), question_ru: ru.value.trim(), sort: (qs.at(-1)?.sort ?? 0) + 1 }));
+        await VIEWS.questionnaire(pane);
+      }) }, '+ Вопрос в анкету');
+      addBox = h('div', { class: 'card' }, h('h2', {}, 'Добавить вопрос в анкету'), h('div', { class: 'row' }, t, q, ru), h('div', { class: 'actions' }, add));
+    }
+    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Анкета для сотрудников'),
+      h('div', { class: 'muted' }, 'Сотрудники отвечают на типичные вопросы клиентов. Ответы попадают в «Проверку», в базу бота только после одобрения. Пригласите сотрудников во вкладке «Команда».'),
+      field('Имя', author)), ...cards, h('div', { class: 'actions' }, send), addBox);
+  },
+
+  // ----- review queue -----
+  async review(pane) {
+    const rows = check(await sb.from('kb_candidates').select('*').eq('company_id', C.id).eq('status', 'pending').order('created_at'));
+    const cards = rows.map((c) => {
+      const f = { topic: h('input', { value: c.topic }), question: h('input', { value: c.question }),
+        phrasings: h('textarea', { value: [c.alt_question].filter(Boolean).join('\n'), placeholder: 'Другие формулировки, по одной на строку' }),
+        answer: h('textarea', { value: c.answer }), source: h('input', { value: c.origin === 'operator' ? `Оператор: ${c.author}` : `Анкета: ${c.author}` }) };
+      const ok = h('button', { class: 'btn p', onclick: () => run(ok, async () => {
+        const entry = check(await sb.from('kb_entries').insert({ company_id: C.id, topic: f.topic.value.trim(), question: f.question.value.trim(),
+          phrasings: splitLines(f.phrasings.value).join(' | '), answer: f.answer.value.trim(), source: f.source.value.trim(), verified_at: today() }).select('id').single());
+        check(await sb.from('kb_candidates').update({ status: 'approved', kb_entry_id: entry.id, reviewed_at: new Date().toISOString() }).eq('id', c.id));
+        toast('Добавлено в базу знаний'); await VIEWS.review(pane); reindex(false);
+      }) }, 'Одобрить → в базу');
+      const no = h('button', { class: 'btn d', onclick: () => run(no, async () => {
+        check(await sb.from('kb_candidates').update({ status: 'rejected', reviewed_at: new Date().toISOString() }).eq('id', c.id));
+        await VIEWS.review(pane);
+      }) }, 'Отклонить');
+      return h('div', { class: 'card' },
+        h('div', { class: 'muted' }, h('span', { class: 'tag' }, c.origin === 'operator' ? 'ответ оператора' : 'анкета'), ' ', c.author, ' · ', new Date(c.created_at).toLocaleString('ru-RU')),
+        h('div', { class: 'row' }, field('Тема', f.topic), field('Источник', f.source)),
+        field('Вопрос', f.question), field('Другие формулировки', f.phrasings), field('Ответ (отредактируйте при необходимости)', f.answer),
+        h('div', { class: 'actions' }, ok, no));
+    });
+    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, `Проверка · ${rows.length}`),
+      h('div', { class: 'muted' }, 'Ответы из анкеты и ответы операторов после передачи. Одобренное сразу попадает в базу знаний бота.')),
+      ...(cards.length ? cards : [h('div', { class: 'card muted' }, 'Очередь пуста.')]));
+  },
+
+  // ----- hand-off settings -----
+  async handoff(pane) {
+    const sec = check(await sb.from('company_secrets').select('*').eq('company_id', C.id).maybeSingle()) || { chatwoot_url: '', chatwoot_bot_token: '', webhook_secret: '' };
+    const f = { handoff_text: h('textarea', { value: C.handoff_text, placeholder: 'Например: Позвоните нам: +374 ... или оставьте номер, мы перезвоним.' }),
+      allowed: h('input', { value: C.allowed_origins }),
+      url: h('input', { value: sec.chatwoot_url, placeholder: 'https://chat.your-company.am' }),
+      token: h('input', { type: 'password', value: sec.chatwoot_bot_token, placeholder: 'Access token агент-бота' }) };
+    const hook = location.origin + '/api/chatwoot?slug=' + C.slug + '&secret=' + sec.webhook_secret;
+    const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
+      check(await sb.from('companies').update({ handoff_text: f.handoff_text.value.trim(), allowed_origins: f.allowed.value.trim() || '*' }).eq('id', C.id));
+      check(await sb.from('company_secrets').update({ chatwoot_url: f.url.value.trim().replace(/\/+$/, ''), chatwoot_bot_token: f.token.value.trim() }).eq('company_id', C.id));
+      C.handoff_text = f.handoff_text.value.trim(); C.allowed_origins = f.allowed.value.trim() || '*'; toast('Сохранено');
+    }) }, 'Сохранить');
+    const rotate = h('button', { class: 'btn s', onclick: () => run(rotate, async () => {
+      if (!confirm('Сменить секрет? Старый URL вебхука перестанет работать.')) return;
+      const s = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      check(await sb.from('company_secrets').update({ webhook_secret: s }).eq('company_id', C.id)); await VIEWS.handoff(pane);
+    }) }, 'Сменить секрет');
+    pane.replaceChildren(
+      h('div', { class: 'card' }, h('h2', {}, 'Когда бот не знает ответа'),
+        h('div', { class: 'muted' }, 'Бот не угадывает: если ответа нет в базе, он извиняется и передаёт разговор человеку. Этот текст добавляется к такому ответу в виджете.'),
+        field('Текст при передаче', f.handoff_text),
+        field('Сайты, где можно встроить виджет (через запятую, * = любые)', f.allowed)),
+      h('div', { class: 'card' }, h('h2', {}, 'Chatwoot (необязательно)'),
+        h('div', { class: 'muted' }, 'Если вы ведёте чаты в Chatwoot: создайте Agent Bot, вставьте сюда его токен и укажите URL вебхука ниже. Бот отвечает первым, при передаче чат уходит операторам, а ответ оператора попадает в «Проверку».'),
+        h('div', { class: 'row' }, field('URL Chatwoot', f.url), field('Токен агент-бота', f.token)),
+        field('URL вебхука для Agent Bot', h('pre', { class: 'code' }, hook)), h('div', { class: 'actions' }, rotate)),
+      h('div', { class: 'actions' }, save));
+  },
+
+  // ----- widget + test chat -----
+  async widget(pane) {
+    const code = `<script src="${location.origin}/widget.js" data-slug="${C.slug}" defer></` + 'script>';
+    const copy = h('button', { class: 'btn s', onclick: () => navigator.clipboard.writeText(code).then(() => toast('Скопировано')) }, 'Копировать');
+    const log = h('div', { class: 'chat' });
+    const input = h('input', { placeholder: 'Спросите бота так, как спросил бы клиент…' });
+    const hist = [];
+    const add = (cls, text) => { const m = h('div', { class: 'm ' + cls }, text); log.append(m); log.scrollTop = log.scrollHeight; return m; };
+    const ask = h('button', { class: 'btn p', onclick: () => run(ask, async () => {
+      const q = input.value.trim(); if (!q) return; input.value = '';
+      add('me', q); const wait = add('bot', '…');
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: C.slug, message: q, history: hist.slice(-6), channel: 'test' }) });
+      const j = await r.json(); wait.remove();
+      if (!r.ok) throw new Error(j.error || 'Ошибка');
+      add('bot' + (j.handoff ? ' hand' : ''), j.answer + (j.handoff ? `\n\n[передача: ${j.reason}]` : `\n\n[score ${j.topScore?.toFixed(2) ?? '-'} · ${(j.latencyMs / 1000).toFixed(1)} с]`));
+      hist.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
+    }) }, 'Спросить');
+    input.onkeydown = (e) => { if (e.key === 'Enter') ask.click(); };
+    pane.replaceChildren(h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('h2', {}, 'Код для сайта'),
+        h('div', { class: 'muted' }, 'Вставьте одну строку перед </body> на своём сайте. Название, цвет и приветствие берутся из настроек.'),
+        h('pre', { class: 'code' }, code), copy,
+        h('h2', { style: 'margin-top:16px' }, 'Страница бота'),
+        h('div', {}, h('a', { href: '/' + C.slug, target: '_blank' }, location.origin + '/' + C.slug)),
+        h('div', { class: 'muted' }, 'Готовая страница с чатом, ценами и частыми вопросами: можно дать ссылку в Instagram или Google Maps.')),
+      h('div', { class: 'card' }, h('h2', {}, 'Тест бота'), log, h('div', { class: 'actions' }, input, ask))));
+  },
+
+  // ----- team -----
+  async team(pane) {
+    const members = check(await sb.rpc('list_members', { p_company: C.id }));
+    const invites = check(await sb.from('company_invites').select('*').eq('company_id', C.id).order('created_at'));
+    const email = h('input', { type: 'email', placeholder: 'email сотрудника' });
+    const role = h('select', {}, h('option', { value: 'staff' }, 'сотрудник (анкета, тест)'), h('option', { value: 'admin' }, 'админ (всё, кроме владельца)'));
+    const inv = h('button', { class: 'btn p', onclick: () => run(inv, async () => {
+      const e = email.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error('Неверный e-mail');
+      check(await sb.from('company_invites').upsert({ company_id: C.id, email: e, role: role.value }));
+      toast('Приглашение сохранено'); await VIEWS.team(pane);
+    }) }, 'Пригласить');
+    pane.replaceChildren(
+      h('div', { class: 'card' }, h('h2', {}, 'Участники'),
+        h('table', {}, h('tbody', {}, members.map((m) => {
+          const rm = m.user_id !== session.user.id && m.role !== 'owner' ? h('button', { class: 'btn s d', onclick: () => run(rm, async () => {
+            if (!confirm('Убрать ' + m.email + '?')) return;
+            check(await sb.from('company_members').delete().eq('company_id', C.id).eq('user_id', m.user_id)); await VIEWS.team(pane);
+          }) }, 'Убрать') : null;
+          return h('tr', {}, h('td', {}, m.email), h('td', {}, h('span', { class: 'tag' }, roleName(m.role))), h('td', { style: 'text-align:right' }, rm));
+        })))),
+      h('div', { class: 'card' }, h('h2', {}, 'Пригласить'),
+        h('div', { class: 'muted' }, 'Человек регистрируется на ' + location.origin + '/admin с этим e-mail и сразу получает доступ к компании.'),
+        h('div', { class: 'row' }, email, role, h('div', { style: 'flex:0 0 auto' }, inv)),
+        invites.length ? h('table', { style: 'margin-top:10px' }, h('tbody', {}, invites.map((i) => {
+          const rm = h('button', { class: 'btn s d', onclick: () => run(rm, async () => {
+            check(await sb.from('company_invites').delete().eq('company_id', C.id).eq('email', i.email)); await VIEWS.team(pane);
+          }) }, 'Отменить');
+          return h('tr', {}, h('td', {}, i.email), h('td', {}, h('span', { class: 'tag w' }, 'ждёт регистрации · ' + roleName(i.role))), h('td', { style: 'text-align:right' }, rm));
+        }))) : null));
+  },
+
+  // ----- chat log -----
+  async log(pane) {
+    const onlyHand = h('input', { type: 'checkbox' });
+    const box = h('div');
+    const load = async () => {
+      let q = sb.from('chat_log').select('*').eq('company_id', C.id).order('created_at', { ascending: false }).limit(100);
+      if (onlyHand.checked) q = q.eq('handed_off', true);
+      const rows = check(await q);
+      box.replaceChildren(h('table', {}, h('thead', {}, h('tr', {}, ['Время', 'Канал', 'Вопрос', 'Ответ', ''].map((x) => h('th', {}, x)))),
+        h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { class: 'muted', style: 'white-space:nowrap' }, new Date(r.created_at).toLocaleString('ru-RU')),
+          h('td', {}, r.channel), h('td', {}, r.question), h('td', { style: 'white-space:pre-wrap' }, r.answer),
+          h('td', {}, r.handed_off ? h('span', { class: 'tag w' }, 'передан · ' + (r.reason || '')) : h('span', { class: 'tag' }, r.reason || 'ответ')))))));
+      if (!rows.length) box.replaceChildren(h('div', { class: 'muted' }, 'Пока нет разговоров.'));
+    };
+    onlyHand.onchange = () => run(null, load);
+    pane.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, 'Последние 100 вопросов'),
+      h('label', { style: 'flex:0 0 auto;margin:0' }, onlyHand, ' только переданные оператору')),
+      h('div', { class: 'muted', style: 'margin:6px 0 10px' }, 'Переданные вопросы подскажут, что добавить в базу знаний.'), box));
+    await load();
+  },
+};
+
+// initial render
+const { data } = await sb.auth.getSession();
+session = data.session;
+document.getElementById('who').textContent = session?.user?.email || '';
+document.getElementById('logout').style.display = session ? '' : 'none';
+route();
+</script>
+</body>
+</html>

@@ -26,25 +26,28 @@ export type Deps = {
   db?: pg.Pool;
   /** Knowledge-base topics, offered to the customer in greetings. */
   topics?: string[];
+  /** Business name used in the prompt and canned replies (default: BUSINESS_NAME). */
+  business?: string;
 };
 
 export async function answerQuestion(deps: Deps, question: string, history: Turn[] = []): Promise<AnswerResult> {
   const t0 = Date.now();
   const lang = detectLang(question);
   const t = TEXTS[lang];
+  const business = deps.business || config.BUSINESS_NAME;
   const done = (r: Omit<AnswerResult, 'lang' | 'latencyMs'>): AnswerResult => ({ ...r, lang, latencyMs: Date.now() - t0 });
 
   // "barev", "спасибо", "bye": instant friendly reply, no model, no hand-off.
   const st = detectSmallTalk(question);
   if (st) {
-    return done({ answer: smallTalkReply(st, lang, config.BUSINESS_NAME), handoff: false, reason: 'smalltalk', topScore: null, sources: [], contexts: [] });
+    return done({ answer: smallTalkReply(st, lang, business), handoff: false, reason: 'smalltalk', topScore: null, sources: [], contexts: [] });
   }
 
   try {
     const { contexts, topScore } = await findContexts(deps, question, history);
 
     // Even with nothing in the base we ask the model: the message may be small talk or need a clarifying question.
-    const messages = buildMessages(config.BUSINESS_NAME, question, lang, contexts, { history, topics: deps.topics });
+    const messages = buildMessages(business, question, lang, contexts, { history, topics: deps.topics });
     let out = parseOutput(await deps.llm.chat(messages));
     // Models sometimes slip letters of another alphabet into a word: ask once more, then give up.
     if (!out.handoff && hasForeignScript(out.text)) out = parseOutput(await deps.llm.chat(messages));

@@ -1,27 +1,53 @@
-// Builds the public demo in Vercel's Build Output API format (.vercel/output):
-//   static/            <- public/ (demo site, widget.js, test chat)
-//   functions/api/chat.func  <- src/vercel/chat.ts bundled with esbuild (CSV data inlined)
+// Builds the Vercel deployment in the Build Output API format (.vercel/output):
+//   static/                    <- public/ (demo site, admin, company bot page, widget.js) + config.js
+//   functions/api/<name>.func  <- src/vercel/<name>.ts bundled with esbuild (CSV data inlined)
+// Routes: /admin, /admin/<slug> -> admin.html; /<slug> -> bot.html (the company's bot page).
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const out = '.vercel/output';
 rmSync(out, { recursive: true, force: true });
-mkdirSync(`${out}/functions/api/chat.func`, { recursive: true });
 cpSync('public', `${out}/static`, { recursive: true });
 
-await build({
-  entryPoints: ['src/vercel/chat.ts'],
-  bundle: true,
-  platform: 'node',
-  target: 'node22',
-  format: 'esm',
-  outfile: `${out}/functions/api/chat.func/index.mjs`,
-  loader: { '.csv': 'text' },
-  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-});
+// Public Supabase settings for the browser (URL + publishable key are meant to be public).
+const pub = {
+  supabaseUrl: process.env.SUPABASE_URL ?? '',
+  supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY ?? '',
+};
+writeFileSync(`${out}/static/config.js`, `window.APP_CONFIG = ${JSON.stringify(pub)};\n`);
+
+for (const name of ['chat', 'admin', 'chatwoot']) {
+  const dir = `${out}/functions/api/${name}.func`;
+  mkdirSync(dir, { recursive: true });
+  await build({
+    entryPoints: [`src/vercel/${name}.ts`],
+    bundle: true,
+    platform: 'node',
+    target: 'node22',
+    format: 'esm',
+    outfile: `${dir}/index.mjs`,
+    loader: { '.csv': 'text' },
+    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  });
+  writeFileSync(
+    `${dir}/.vc-config.json`,
+    JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 60 }, null, 2),
+  );
+}
+
 writeFileSync(
-  `${out}/functions/api/chat.func/.vc-config.json`,
-  JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 60 }, null, 2),
+  `${out}/config.json`,
+  JSON.stringify(
+    {
+      version: 3,
+      routes: [
+        { handle: 'filesystem' },
+        { src: '^/admin(?:/[a-z0-9-]*)?/?$', dest: '/admin.html' },
+        { src: '^/([a-z0-9][a-z0-9-]{1,39})/?$', dest: '/bot.html' },
+      ],
+    },
+    null,
+    2,
+  ),
 );
-writeFileSync(`${out}/config.json`, JSON.stringify({ version: 3, routes: [{ handle: 'filesystem' }] }, null, 2));
-console.log('built .vercel/output');
+console.log('built .vercel/output', pub.supabaseUrl ? '(Supabase configured)' : '(no SUPABASE_URL: company pages disabled)');
