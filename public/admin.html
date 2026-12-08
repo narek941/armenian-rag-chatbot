@@ -53,6 +53,18 @@
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
   .company-link { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; background: #fff; margin-bottom: 8px; }
   .company-link:hover { border-color: var(--c); }
+  .dlg { display: grid; grid-template-columns: minmax(240px, 330px) 1fr; gap: 14px; }
+  @media (max-width: 760px) { .dlg { grid-template-columns: 1fr; } }
+  .dlg-list { max-height: 640px; overflow-y: auto; padding: 0; }
+  .dlg-item { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .dlg-item:hover { background: #f9fafb; } .dlg-item.on { background: #ecfdf5; }
+  .dlg-item .t { font-size: 14px; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dlg .chat { height: 440px; }
+  .chat .op { align-self: flex-end; background: #eef6ff; border: 1px solid #bfdcff; color: #111; }
+  .chat .sys { align-self: center; font-size: 12px; color: var(--muted); background: none; }
+  .chat .who { display: block; font-size: 11px; color: var(--muted); }
+  .tag.r { background: #fee2e2; color: #991b1b; }
+  .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 </style>
 </head>
 <body>
@@ -224,7 +236,7 @@ const roleName = (r) => ({ owner: 'владелец', admin: 'админ', staff
 // ---------- company console ----------
 let C = null; // current company row + role
 const TABS = [
-  ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true],
+  ['dialogs', 'Диалоги', false], ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true],
   ['questionnaire', 'Анкета', false], ['review', 'Проверка', true], ['handoff', 'Если бот не знает', true],
   ['widget', 'Виджет и тест', false], ['team', 'Команда', true], ['log', 'Журнал', true],
 ];
@@ -247,7 +259,8 @@ async function renderCompany(slug) {
   const nav = h('nav', { class: 'tabs' }, tabs.map(([id, label]) => h('button', { 'data-t': id, onclick: () => show(id) }, label)));
   async function show(id) {
     nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === id));
-    location.hash = id;
+    currentTab = id;
+    if (!(id === 'dialogs' && location.hash.startsWith('#dialogs/'))) location.hash = id;
     pane.replaceChildren(h('div', { class: 'muted' }, 'Загрузка…'));
     try { await VIEWS[id](pane); } catch (e) { console.error(e); pane.replaceChildren(h('div', { class: 'card' }, 'Ошибка: ' + e.message)); }
   }
@@ -258,9 +271,56 @@ async function renderCompany(slug) {
         ' ', h('button', { class: 'btn s', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, 'Все компании'))),
     nav, pane);
   indexStatus = status;
-  const start = (location.hash || '').slice(1);
+  const start = (location.hash || '').slice(1).split('/')[0];
   show(tabs.some(([id]) => id === start) ? start : tabs[0][0]);
   if (C.admin) reindex(false);
+  dialogBadge(nav);
+}
+
+// Red counter on the «Диалоги» tab: dialogs waiting for an operator.
+let currentTab = null, badgeTimer = null;
+async function dialogBadge(nav) {
+  clearTimeout(badgeTimer);
+  const companyId = C?.id;
+  const r = await sb.from('conversations').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'waiting');
+  const btn = nav.querySelector('button[data-t=dialogs]');
+  if (!btn || !nav.isConnected || C?.id !== companyId) return;
+  btn.querySelector('.badge')?.remove();
+  if (r.count) btn.append(h('span', { class: 'badge' }, r.count));
+  badgeTimer = setTimeout(() => dialogBadge(nav), 20000);
+}
+
+
+// Telegram notifications for operators (handoff tab).
+async function telegramCard() {
+  const box = h('div', { class: 'card' });
+  async function draw() {
+    const chats = check(await sb.from('company_telegram').select('chat_id, name, created_at').eq('company_id', C.id).order('created_at'));
+    const linkOut = h('div');
+    const linkBtn = h('button', { class: 'btn p', onclick: () => run(linkBtn, async () => {
+      const r = await api('telegram_link', { companyId: C.id });
+      linkOut.replaceChildren(h('div', { style: 'margin-top:10px' }, 'Откройте ссылку в телефоне с Telegram и нажмите «Start»: ',
+        h('a', { href: r.url, target: '_blank' }, r.url)),
+        h('div', { class: 'muted' }, 'Ссылка действует 24 часа, её можно переслать нескольким операторам.'));
+    }) }, 'Подключить Telegram');
+    const testBtn = h('button', { class: 'btn', onclick: () => run(testBtn, async () => {
+      const r = await api('telegram_test', { companyId: C.id });
+      toast(r.sent ? `Отправлено в ${r.sent} чат(а)` : 'Не отправлено: нет подключённых чатов', !r.sent);
+    }) }, 'Тестовое уведомление');
+    const refreshBtn = h('button', { class: 'btn s', onclick: () => draw() }, 'Обновить список');
+    box.replaceChildren(h('h2', {}, 'Уведомления в Telegram'),
+      h('div', { class: 'muted' }, 'Когда бот передаёт клиента человеку, операторы получают сообщение в Telegram с вопросом клиента, его контактом и ссылкой на диалог. Отвечать клиенту — во вкладке «Диалоги».'),
+      chats.length ? h('table', { style: 'margin-top:10px' }, h('tr', {}, h('th', {}, 'Оператор'), h('th', {}, 'Подключён'), h('th', {})),
+        chats.map((c) => h('tr', {}, h('td', {}, c.name || String(c.chat_id)), h('td', {}, new Date(c.created_at).toLocaleDateString('ru-RU')),
+          h('td', {}, h('button', { class: 'btn d s', onclick: (e) => run(e.target, async () => {
+            check(await sb.from('company_telegram').delete().eq('company_id', C.id).eq('chat_id', c.chat_id)); draw();
+          }) }, 'Отключить')))))
+        : h('div', { style: 'margin-top:10px' }, 'Пока никто не подключён.'),
+      h('div', { class: 'actions' }, linkBtn, chats.length ? testBtn : null, refreshBtn), linkOut);
+  }
+  await draw().catch((e) => box.replaceChildren(h('h2', {}, 'Уведомления в Telegram'),
+    h('div', { class: 'muted' }, 'Недоступно: в базе нет таблиц диалогов. Выполните supabase/migrations/20261208_004_dialogs.sql. (' + e.message + ')')));
+  return box;
 }
 
 // Embeddings for new/changed entries are computed on the server (needs the LLM key).
@@ -282,6 +342,91 @@ async function reindex(loud) {
 }
 
 const VIEWS = {
+  // ----- dialogs: conversations handed off to a person -----
+  async dialogs(pane) {
+    const STATUS = { waiting: ['ждёт оператора', 'tag r'], operator: ['у оператора', 'tag w'], bot: ['бот', 'tag'] };
+    const filter = h('select', {}, h('option', { value: 'open' }, 'Ждут и в работе'), h('option', { value: 'all' }, 'Все диалоги'));
+    const listBox = h('div', { class: 'card dlg-list' });
+    const view = h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Выберите диалог слева.'));
+    let selected = (location.hash.match(/^#dialogs\/([0-9a-f-]{36})/) || [])[1] || null;
+    let lastMsgId = 0, timer = null;
+    const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+    async function loadList() {
+      let q = sb.from('conversations').select('id, status, customer_name, customer_contact, last_question, last_message_at, channel')
+        .eq('company_id', C.id).order('last_message_at', { ascending: false }).limit(100);
+      if (filter.value === 'open') q = q.in('status', ['waiting', 'operator']);
+      const rows = check(await q);
+      rows.sort((a, b) => (b.status === 'waiting') - (a.status === 'waiting')); // waiting first, then most recent
+      listBox.replaceChildren(...(rows.length ? rows.map((c) => h('div', { class: 'dlg-item' + (c.id === selected ? ' on' : ''), onclick: () => open(c.id) },
+        h('div', {}, h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]), ' ',
+          h('b', {}, c.customer_name || c.customer_contact || 'Клиент'), ' ', h('span', { class: 'muted' }, fmt(c.last_message_at))),
+        h('div', { class: 't' }, c.last_question || '…')))
+        : [h('div', { class: 'muted', style: 'padding:12px' }, filter.value === 'open'
+            ? 'Сейчас никто не ждёт оператора. Когда бот передаст клиента человеку, диалог появится здесь (и придёт уведомление в Telegram, если он подключён).'
+            : 'Диалогов пока нет.')]));
+    }
+
+    async function open(id) {
+      selected = id; lastMsgId = 0;
+      history.replaceState({}, '', location.pathname + '#dialogs/' + id);
+      listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.remove('on'));
+      const conv = check(await sb.from('conversations').select('*').eq('id', id).maybeSingle());
+      if (!conv) { view.replaceChildren(h('div', { class: 'muted' }, 'Диалог не найден.')); return; }
+      const chat = h('div', { class: 'chat' });
+      const input = h('textarea', { placeholder: 'Ответ клиенту… (Enter — отправить, Shift+Enter — новая строка)', style: 'min-height:60px' });
+      const sendBtn = h('button', { class: 'btn p', onclick: () => run(sendBtn, async () => {
+        const text = input.value.trim(); if (!text) return;
+        check(await sb.rpc('operator_reply', { p_conversation: id, p_text: text }));
+        input.value = ''; await refresh(); loadList();
+      }) }, 'Отправить');
+      input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); } };
+      const backBtn = h('button', { class: 'btn', onclick: () => run(backBtn, async () => {
+        check(await sb.rpc('conversation_set_status', { p_conversation: id, p_status: 'bot' }));
+        toast('Диалог возвращён боту'); await refresh(); loadList();
+      }) }, 'Вернуть боту');
+      const head = h('div', { class: 'muted' });
+      view.replaceChildren(head, chat, input, h('div', { class: 'actions' }, sendBtn, backBtn,
+        h('span', { class: 'muted' }, 'Пока вы ведёте диалог, бот молчит. «Вернуть боту» — бот снова отвечает сам.')));
+
+      async function refresh() {
+        const c = check(await sb.from('conversations').select('status, customer_name, customer_contact, created_at').eq('id', id).single());
+        head.replaceChildren(h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]), ' ',
+          c.customer_name ? h('b', {}, c.customer_name + ' ') : null,
+          c.customer_contact ? h('span', {}, '📞 ' + c.customer_contact) : h('span', {}, 'контакт не оставлен'),
+          ' · начат ' + fmt(c.created_at));
+        backBtn.style.display = c.status === 'bot' ? 'none' : '';
+        const msgs = check(await sb.from('conversation_messages').select('id, role, body, author_name, created_at')
+          .eq('conversation_id', id).gt('id', lastMsgId).order('id').limit(500));
+        for (const m of msgs) {
+          lastMsgId = m.id;
+          const cls = { customer: 'm bot', bot: 'm bot hand', operator: 'm op', system: 'm sys' }[m.role];
+          const who = { customer: 'Клиент', bot: '🤖 Бот', operator: '👤 ' + (m.author_name || 'Оператор'), system: '' }[m.role];
+          chat.append(h('div', { class: cls, style: m.role === 'customer' ? 'align-self:flex-start' : m.role === 'bot' ? 'align-self:flex-start;background:#f3f4f6;border-color:#e5e7eb' : '' },
+            who ? h('span', { class: 'who' }, who + ' · ' + fmt(m.created_at)) : null, m.body));
+        }
+        if (msgs.length) chat.scrollTop = chat.scrollHeight;
+      }
+      await refresh();
+      input.focus();
+      view.refresh = refresh;
+    }
+
+    filter.onchange = () => loadList();
+    pane.replaceChildren(
+      h('div', { class: 'row', style: 'align-items:center;margin-bottom:10px' },
+        h('div', { class: 'muted' }, 'Здесь диалоги, которые бот передал человеку. Ответ оператора сразу появляется у клиента в чате на сайте.'),
+        h('div', { style: 'flex:0 0 200px' }, filter)),
+      h('div', { class: 'dlg' }, listBox, view));
+    await loadList();
+    if (selected) await open(selected);
+    const tick = async () => {
+      if (!pane.isConnected || currentTab !== 'dialogs') return;
+      try { await loadList(); if (view.refresh) await view.refresh(); } catch (e) { console.error(e); }
+      timer = setTimeout(tick, 6000);
+    };
+    timer = setTimeout(tick, 6000);
+  },
   // ----- company info -----
   async settings(pane) {
     const f = {
@@ -482,10 +627,11 @@ const VIEWS = {
     }) }, 'Сохранить');
     pane.replaceChildren(
       h('div', { class: 'card' }, h('h2', {}, 'Когда бот не знает ответа'),
-        h('div', { class: 'muted' }, 'Бот не угадывает: если ответа нет в базе, он извиняется и даёт клиенту этот текст и телефон компании. Такие вопросы видны в «Журнале»: по ним удобно пополнять базу знаний.'),
+        h('div', { class: 'muted' }, 'Бот не угадывает: если ответа нет в базе, он извиняется, даёт клиенту этот текст и телефон компании и предлагает оставить контакт. Диалог попадает во вкладку «Диалоги», где оператор может ответить клиенту прямо в чат. Такие вопросы видны и в «Журнале»: по ним удобно пополнять базу знаний.'),
         field('Текст при передаче', f.handoff_text),
         field('Сайты, где можно встроить виджет (через запятую, * = любые)', f.allowed),
-        h('div', { class: 'actions' }, save)));
+        h('div', { class: 'actions' }, save)),
+      await telegramCard());
   },
 
   // ----- widget + test chat -----

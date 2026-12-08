@@ -17,6 +17,7 @@ import { KbRow, PriceRow, validateRows } from '../kb/load.js';
 import { clientIp, cors, query, rateLimiter, readJson, send } from './http.js';
 import { supabaseEnv, rpc } from '../saas/supabase.js';
 import { loadCompany, SupabaseRetriever, type PublicCompany } from '../saas/company.js';
+import { findContact, notifyAll } from '../saas/telegram.js';
 
 // Public info for the demo page (business name, price list, FAQ topics), straight from the CSVs.
 const csvOpts = { columns: (h: string[]) => h.map((x) => x.trim().toLowerCase()), skip_empty_lines: true, trim: true, bom: true };
@@ -59,6 +60,25 @@ async function logChat(row: Record<string, unknown>, model: string | null) {
     await rpc(sb, 'log_chat', row).catch((e) => console.error('log_chat failed', e));
   }
 }
+
+/** Logs the turn into the dialog (migration 004); falls back to the plain log on an older database. */
+async function recordTurn(row: Record<string, unknown>, model: string | null, contact: string): Promise<{ handoff?: boolean; conversation?: string; notify?: number[] }> {
+  if (!sb) return {};
+  try {
+    return await rpc(sb, 'record_turn', { ...row, p_key: row.p_conversation, p_conversation: undefined, p_model: model, p_contact: contact });
+  } catch (e) {
+    console.error('record_turn failed, using log_chat', (e as Error).message);
+    await logChat(row, model);
+    return {};
+  }
+}
+
+const siteUrl = (req: IncomingMessage) =>
+  (process.env.PUBLIC_URL ?? `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`).replace(/\/+$/, '');
+const dialogLink = (req: IncomingMessage, c: PublicCompany, conversation?: string) => ({
+  text: 'Открыть диалог',
+  url: `${siteUrl(req)}/admin/${c.slug}#dialogs${conversation ? `/${conversation}` : ''}`,
+});
 
 const allowed = rateLimiter(Number(process.env.RATE_LIMIT_PER_10MIN ?? 20), 600_000);
 const demoOrigins = process.env.ALLOWED_ORIGINS ?? '*';
@@ -128,8 +148,34 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     cors(req, res, company?.allowedOrigins ?? '*');
     if (req.method === 'OPTIONS') return send(res, 204, {});
     if (!company) return send(res, 404, { error: 'company not found' });
+    const q = query(req);
+    if (req.method === 'GET' && q.get('conversationId')) {
+      // The widget polls for operator replies while a person handles the dialog.
+      try {
+        const u = await rpc(sb, 'conversation_updates', {
+          p_company: company.id, p_key: q.get('conversationId')!.slice(0, 100), p_after: Number(q.get('after') ?? 0) || 0,
+        });
+        return send(res, 200, u);
+      } catch {
+        return send(res, 200, { status: 'bot', messages: [] });
+      }
+    }
     if (req.method === 'GET') return send(res, 200, publicInfo(company));
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+
+    if (body.action === 'contact') {
+      // The customer left a phone or email after a hand-off.
+      const contact = String(body.contact ?? '').trim().slice(0, 200);
+      const name = String(body.name ?? '').trim().slice(0, 100);
+      const key = typeof body.conversationId === 'string' ? body.conversationId.slice(0, 100) : '';
+      if (!contact || !key) return send(res, 400, { error: 'contact and conversationId required' });
+      if (!allowed(`${slug}:${clientIp(req)}`)) return send(res, 429, { error: 'Too many requests' });
+      const r = await rpc<{ ok: boolean; conversation?: string; notify?: number[] }>(sb, 'conversation_contact', {
+        p_company: company.id, p_key: key, p_name: name, p_contact: contact,
+      }).catch(() => ({ ok: false }) as { ok: boolean; conversation?: string; notify?: number[] });
+      if (r.ok) await notifyAll(r.notify, `📞 ${company.name}: клиент оставил контакт\n${name ? name + ', ' : ''}${contact}`, dialogLink(req, company, r.conversation));
+      return send(res, r.ok ? 200 : 404, { ok: r.ok });
+    }
     if (!allowed(`${slug}:${clientIp(req)}`)) return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
 
     const message = String(body.message ?? '').trim();
@@ -142,11 +188,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       p_handed_off: r.handoff, p_reason: r.reason, p_top: r.topScore, p_sources: r.sources.map((s) => s.id), p_latency: r.latencyMs,
     });
 
+    const contact = findContact(message);
+
+    // An operator is handling this dialog: store the message for them, the bot stays silent.
+    if (conv) {
+      const st = await rpc<{ status: string; conversation?: string; notify?: number[] }>(sb, 'conversation_inbound', {
+        p_company: company.id, p_key: conv, p_text: message, p_contact: contact,
+      }).catch(() => ({ status: 'bot' }) as { status: string; conversation?: string; notify?: number[] });
+      if (st.status === 'operator') {
+        await notifyAll(st.notify, `💬 ${company.name}: новое сообщение клиента\n«${message.slice(0, 500)}»`, dialogLink(req, company, st.conversation));
+        return send(res, 200, { answer: null, operator: true, status: 'operator', handoff: false, reason: 'operator', sources: [], latencyMs: 0, model: null });
+      }
+    }
+
     const key = history.length ? '' : cacheKey(company, message);
     const hit = key ? answerCache.get(key) : undefined;
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
       const body2 = { ...hit.body, latencyMs: 0, model: 'cache' };
-      await logChat(logRow(body2.answer, body2), 'cache');
+      await recordTurn(logRow(body2.answer, body2), 'cache', contact);
       return send(res, 200, body2);
     }
 
@@ -162,9 +221,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (answerCache.size > 2000) answerCache.clear();
       answerCache.set(key, { at: Date.now(), body: out });
     }
-    await logChat(logRow(r.answer, r), r.model ?? null);
+    const t = await recordTurn(logRow(r.answer, r), r.model ?? null, contact);
+    if (t.handoff) {
+      await notifyAll(
+        t.notify,
+        `🙋 ${company.name}: бот передал клиента оператору\nВопрос: «${message.slice(0, 500)}»${contact ? `\nКонтакт: ${contact}` : ''}`,
+        dialogLink(req, company, t.conversation),
+      );
+    }
     console.log(JSON.stringify({ slug, model: r.model, q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
-    return send(res, 200, out);
+    return send(res, 200, { ...out, status: t.handoff ? 'waiting' : undefined });
   }
 
   // ----- original CSV demo -----

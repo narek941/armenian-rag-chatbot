@@ -1,6 +1,8 @@
 /**
  * Serverless /api/admin: work that needs the LLM key and so cannot run in the browser.
  *   POST {action: "reindex", companyId}  with "Authorization: Bearer <Supabase access token>"
+ *   POST {action: "telegram_link", companyId}  -> t.me link that subscribes an operator's chat
+ *   POST {action: "telegram_test", companyId}  -> test notification to the linked chats
  * Embeds the company's new or changed phrasings and prices and saves the vectors. Runs as the
  * signed-in user: the database functions check that the user is an owner/admin of that company.
  */
@@ -9,6 +11,7 @@ import { createEmbedder } from '../llm/index.js';
 import { config } from '../config.js';
 import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
 import { readJson, send } from './http.js';
+import { botUsername, ensureWebhook, notifyAll, telegramToken } from '../saas/telegram.js';
 
 const embedder = createEmbedder();
 const sb = supabaseEnv();
@@ -50,6 +53,25 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       }
       const left = await rpc<unknown[]>(sb, 'pending_embeddings', { p_company: companyId, p_limit: 500 }, jwt);
       return send(res, 200, { ok: true, embedded: done, pending: left.length, ms: Date.now() - started });
+    } catch (e) {
+      console.error(e);
+      const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      return send(res, status, { error: (e as Error).message.slice(0, 300) });
+    }
+  }
+  if (body.action === 'telegram_link' || body.action === 'telegram_test') {
+    const token = telegramToken();
+    if (!token) return send(res, 503, { error: 'TELEGRAM_BOT_TOKEN is not set on the server' });
+    try {
+      if (body.action === 'telegram_test') {
+        const chats = await rpc<number[]>(sb, 'telegram_chats_admin', { p_company: companyId }, jwt);
+        const sent = await notifyAll(chats, '🔔 Тестовое уведомление: Telegram подключён.');
+        return send(res, 200, { ok: true, sent });
+      }
+      const code = await rpc<string>(sb, 'telegram_new_link', { p_company: companyId }, jwt);
+      const host = process.env.PUBLIC_URL ?? `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`;
+      await ensureWebhook(token, `${host.replace(/\/+$/, '')}/api/telegram`);
+      return send(res, 200, { ok: true, url: `https://t.me/${await botUsername(token)}?start=${code}` });
     } catch (e) {
       console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
