@@ -1,0 +1,33 @@
+question,expected,must_contain,lang
+Քարտով վճարել հնարավո՞ր է,payment,քարտ|qart|карт,hy
+Во сколько вы заканчиваете по будням?,hours,18:30,ru
+"mashinov kgam, parking ka?",address,կայանատեղի|kayanategh|парков,hy-latn
+"Подскажите, на какой улице ваш офис?",address,Ծիրանի|Tsirani|Циран,ru
+Հեռախոսով ո՞ւր կարող եմ զանգել ձեզ,contacts,000 555,hy
+saytum forma ka grancvelu hamar?,booking,Գրանցում|Grancum|Запис,hy-latn
+Знакомство с бухгалтером в первый раз — за деньги?,free_consult,30,ru
+"Նոր եմ ԱՁ բացել, ինձ սպասարկման կվերցնե՞ք",ip_llc,ԱՁ|AdZ|ИП,hy
+qani orum kpatrasti SPY-n?,registration,2–3|2-3,hy-latn
+"Вы предупредите заранее, если подходит срок сдачи отчёта?",tax_return,5 աշխատանքային|5 ashxatanqayin|5 рабоч,ru
+Էլեկտրոնային հաշիվ-ապրանքագրերն էլ դո՞ւք կդուրս գրեք,vat,հաշիվ-ապրանքագր|hashiv-apranqagr|счет-фактур|счёт-фактур,hy
+amsva verjum ashxatoxneri cucak@ vor@ kta?,payroll,տեղեկագիր|teghekagir|ведомост,hy-latn
+"Я в Гюмри, можно обойтись без поездок в Ереван?",online,Zoom,ru
+"mi hat angliaci partnior unem, ira het angleren kxoseq?",languages,անգլերեն|angleren|англ,hy-latn
+Ինչքա՞ն կարժենա ՍՊԸ բացելը,price:registration_llc,45000|45 000,hy
+Сколько стоит вести ИП помесячно?,price:ip_monthly,25000|25 000,ru
+mek jam xorhrdatvutyun@ inch arzhi?,price:consult_hour,15000|15 000,hy-latn
+Почём декларация о доходах для физлица?,price:annual_return,15000|15 000,ru
+Մի աշխատողի աշխատավարձը հաշվելու համար ինչքա՞ն եք վերցնում,price:payroll_employee,3000|3 000,hy
+"AAH-ov SPY em, amisy inchqan kvcharem dzez?",price:llc_vat_monthly,90000|90 000,hy-latn
+Сделаете аудит отчётности для инвестора?,HANDOFF,,ru
+"Երկու բնակարան եմ վարձով տալիս, ո՞ր դեպքում ավելի քիչ հարկ կվճարեմ",HANDOFF,,hy
+"ancyal amis hashvetvutyun@ ush eq handznel, tuganq em stacel, shat dzhgoh em",HANDOFF,,hy-latn
+Какая завтра погода в Ереване?,HANDOFF,,ru
+Գրանցեք ինձ վաղը ժամը 11:00-ին,HANDOFF,,hy
+barev,BOT,,hy-latn
+"Բարև, դուք ո՞վ եք",BOT,,hy
+"Добрый день, вы бот?",BOT,,ru
+"merci shat, shat lav eq",BOT,,hy-latn
+Ինչքա՞ն արժե,BOT,,hy
+Ուզում եմ խոսել մարդու հետ,HANDOFF,,hy
+Can I talk to a real person?,HANDOFF,,en
