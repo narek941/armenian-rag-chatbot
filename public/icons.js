@@ -23,6 +23,7 @@
     building: '<rect x="4" y="3" width="11" height="18" rx="1.5"/><path d="M15 9h4a1 1 0 0 1 1 1v11H15M8 7h3M8 11h3M8 15h3M9 21v-2.5h1V21"/>',
     card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
     send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
