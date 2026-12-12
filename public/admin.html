@@ -631,6 +631,56 @@ const VIEWS = {
       if (row.content.length > 200000) throw new Error('Не больше 200 000 символов в одном документе');
       check(await sb.from('company_documents').insert(row)); toast('Документ добавлен'); await reload();
     }) }, 'Добавить документ');
+    // Import of messenger chat exports (parsed and scrubbed here in the browser, see /chat-import.js).
+    const impOut = h('div');
+    const imp = h('button', { class: 'btn', onclick: () => run(imp, async () => {
+      const files = await new Promise((resolve) => {
+        const i = h('input', { type: 'file', multiple: true, accept: '.json,.txt,.zip' });
+        i.onchange = () => resolve([...i.files]); i.click();
+      });
+      if (!files.length) return;
+      const ci = await import('/chat-import.js');
+      const chats = [];
+      for (const f of files) {
+        if (f.size > 300_000_000) { toast(`${f.name}: больше 300 МБ, выгрузите без медиа`, true); continue; }
+        if (/\.zip$/i.test(f.name)) {
+          const { default: JSZip } = await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
+          const zip = await JSZip.loadAsync(f);
+          for (const e of Object.values(zip.files)) {
+            if (e.dir || !/(message_\d+\.json|result\.json|\.txt)$/i.test(e.name)) continue;
+            chats.push(...ci.parseFile(e.name, await e.async('string')));
+          }
+        } else chats.push(...ci.parseFile(f.name, await f.text()));
+      }
+      if (!chats.length) throw new Error('Не нашёл переписок. Нужен JSON из Telegram Desktop, Instagram/Facebook («Скачать информацию», JSON) или .txt из WhatsApp.');
+      const people = ci.senders(chats);
+      const owner = h('select', {}, people.slice(0, 50).map((p) => h('option', { value: p.name }, `${p.name} (${p.chats} чат.)`)));
+      owner.value = ci.guessOwner(chats);
+      const preview = h('pre', { class: 'code', style: 'max-height:260px;overflow:auto' });
+      const stats = h('div', { class: 'muted' });
+      let doc;
+      const redraw = () => {
+        doc = ci.toDocument(chats, owner.value);
+        stats.textContent = `Найдено чатов: ${chats.length}. С ответами компании: ${doc.chats} (${doc.messages} сообщ.)${doc.skipped ? `, пропущено ${doc.skipped}` : ''}. Телефоны, e-mail, карты и имена клиентов скрыты.`;
+        preview.textContent = doc.text.slice(0, 3000) + (doc.text.length > 3000 ? '\n…' : '');
+      };
+      owner.onchange = redraw; redraw();
+      const sources = [...new Set(chats.map((c) => c.source))].join(', ');
+      const saveImp = h('button', { class: 'btn p', onclick: () => run(saveImp, async () => {
+        if (!doc.chats) throw new Error('Нет чатов, где отвечала компания: выберите другого собеседника');
+        check(await sb.from('company_documents').insert({ company_id: C.id, kind: 'chat', title: `Переписки: ${sources}, ${doc.chats} чат., ${today()}`, content: doc.text }));
+        toast('Переписки добавлены'); await reload();
+      }) }, 'Сохранить для учителя');
+      impOut.replaceChildren(h('div', { class: 'card', style: 'margin-top:10px' }, h('h2', {}, 'Импорт переписок'),
+        field('Кто из собеседников — компания (ваш аккаунт)', owner), stats, preview,
+        h('div', { class: 'actions' }, saveImp, h('button', { class: 'btn', onclick: () => impOut.replaceChildren() }, 'Отмена'))));
+    }) }, '📥 Импорт переписок');
+    const howTo = h('details', { class: 'muted', style: 'margin-top:8px' }, h('summary', {}, 'Как выгрузить переписки из мессенджеров'),
+      h('ul', {},
+        h('li', {}, 'Telegram: Telegram Desktop → Настройки → Продвинутые → «Экспорт данных Telegram» → личные чаты, формат JSON → файл result.json. Или один чат: ⋮ → «Экспорт истории чата» → JSON.'),
+        h('li', {}, 'Instagram и Facebook: Центр аккаунтов → «Ваша информация и разрешения» → «Скачать информацию» → только «Сообщения», формат JSON → загрузите .zip целиком.'),
+        h('li', {}, 'WhatsApp: откройте чат → ⋮ / имя контакта → «Экспорт чата» → «Без медиа» → .txt. Можно выбрать несколько файлов сразу.'),
+        h('li', {}, 'Файлы разбираются прямо в браузере: на сервер уходит только очищенный текст диалогов, где отвечала компания.')));
     const docsCard = h('div', { class: 'card' }, h('h2', {}, 'Документы для учителя'),
       h('div', { class: 'muted' }, 'Всё, чего нет в базе знаний: прайсы, договоры, правила, описания услуг, выгрузки переписок из мессенджеров. Учитель берёт отсюда факты и тон. Не загружайте пароли и личные данные клиентов.'),
       docs.length ? h('table', { style: 'margin-top:10px' }, h('tbody', {}, docs.map((d) => h('tr', {},
@@ -642,7 +692,7 @@ const VIEWS = {
         }) }, '✕'))))))
         : h('div', { style: 'margin-top:10px' }, 'Пока нет документов.'),
       h('div', { class: 'row' }, field('Название', dTitle), h('div', { style: 'flex:0 0 200px' }, field('Тип', dKind))),
-      field('Текст', dBody), h('div', { class: 'actions' }, addDoc, load));
+      field('Текст', dBody), h('div', { class: 'actions' }, addDoc, load, imp), howTo, impOut);
 
     // Versions + editor.
     const editor = h('div', { class: 'card' }, h('div', { class: 'muted' }, versions.length ? 'Выберите версию.' : 'Версий пока нет: нажмите «Сгенерировать новую версию» или напишите библию вручную.'));

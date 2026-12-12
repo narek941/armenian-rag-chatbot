@@ -70,7 +70,8 @@ export function sourcesText(s: BibleSources, max = MAX_SOURCE_CHARS): { text: st
     const room = max - used - 200;
     if (room < 500) break;
     const body = d.content.length > room ? d.content.slice(0, room) + '\n[… cut]' : d.content;
-    docs.push(`#### ${d.title}\n${body}`);
+    const label = d.kind === 'chat' ? ' (real chats exported from messengers: "Company" lines are the owner\'s answers, "Customer" lines are customers\' questions)' : '';
+    docs.push(`#### ${d.title}${label}\n${body}`);
     used += body.length + d.title.length + 10;
   }
   if (docs.length) parts.push(`### DOCUMENTS (${docs.length})\n${docs.join('\n\n')}`);
@@ -100,7 +101,7 @@ Strict rules:
 1. Use only facts from the SOURCES. Never add facts from general knowledge, never guess, never invent services, prices, hours, addresses or promises.
 2. Copy every price, phone number, address, date, time and other number EXACTLY as written in the SOURCES.
 3. If two sources contradict each other, do not choose: write both in the gaps section and leave the fact out of the other sections.
-4. Operators' replies in the dialogs are reliable facts about the company only when they state a fact directly; learn the tone from them.
+4. Operators' replies in the dialogs and the "Company" lines of exported chats are reliable facts about the company only when they state a fact directly; learn the tone from them.
 5. Leave a section with "—" if the SOURCES have nothing for it. Do not pad.
 6. Write in ${LANG_NAME[lang]}. Keep names of services as the company writes them. Short lines and bullet points, no tables.
 7. Use exactly these headings, in this order, each starting with its emoji, and nothing before the first heading:
