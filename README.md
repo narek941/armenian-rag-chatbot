@@ -202,6 +202,28 @@ npm run eval
 
 Chatwoot убран из онлайн-версии, но клиент `src/chatwoot/client.ts` и поля `company_secrets.chatwoot_*` оставлены: его можно вернуть как внешний inbox (например, при подключении WhatsApp/Instagram).
 
+## Сайт, регистрация и оплата
+
+- `/` — лендинг (hy/ru/en, тексты в `public/i18n-landing.js`), старое демо переехало на `/demo`.
+- `/start` — мастер: аккаунт → компания (slug) → вопросы-ответы или CSV → код виджета → каналы
+  (Telegram-уведомления работают, соцсети пока заглушки «Скоро») → тариф. Тексты в `public/i18n-app.js`.
+- `/billing/<slug>` — тариф, остаток триала, оплата картой (Ameriabank vPOS) или по счёту.
+- Название продукта `Zruyc AI` — заглушка, меняется в двух i18n-файлах.
+
+**SQL:** выполнить `supabase/migrations/20261212_signup_billing.sql` в SQL Editor. Каждая новая компания
+получает 14 дней триала тарифа Business; существующие компании — активный Pro без срока.
+
+**Ручная оплата по счёту:** клиент нажимает «Получить счёт», появляется заказ в `billing_orders`.
+После перевода: `select public.platform_invoice_paid(<номер заказа>);` или без заказа
+`select public.platform_activate('<slug>', 'business', 1);`. Реквизиты для счёта — env `INVOICE_DETAILS`.
+
+**Карта (Ameriabank vPOS):** env в Vercel (sensitive): `AMERIA_CLIENT_ID`, `AMERIA_USERNAME`,
+`AMERIA_PASSWORD`, `AMERIA_TEST=1` для тестового сервера, `AMERIA_ORDER_OFFSET` (банк даёт диапазон
+OrderID для теста), `BILLING_SECRET` (случайная строка 32+ символов). Тот же секрет в базу:
+`insert into public.platform_secrets (key, value) values ('billing', '<секрет>') on conflict (key) do update set value = excluded.value;`
+BackURL для банка: `https://<домен>/api/billing?back=1`. Платёж засчитывается только после проверки
+`GetPaymentDetails` (сумма, валюта, номер заказа). Пока без автосписания: продление — новая оплата.
+
 ## «Библия» компании: учитель + отвечающая модель
 
 Два уровня моделей:
@@ -229,6 +251,25 @@ TEACHER_TIMEOUT_MS=240000
 TEACHER_PROVIDER=ollama TEACHER_MODEL=gemma4:31b npm run bible -- hashvapah hy
 # vLLM: TEACHER_PROVIDER=openai TEACHER_API_BASE=http://gpu:8000/v1 TEACHER_MODEL=google/gemma-4-31b-it
 ```
+
+## Дизайн-система
+
+Все страницы (лендинг, `/start`, `/billing`, админка, страница бота, демо) подключают общий
+`public/ui.css`: токены (цвета «абрикос + графит», радиусы, тени), кнопки (`.btn`, `.btn.p`, `.btn.l`,
+`.btn.s`, `.btn.d`), поля, карточки, бейджи (`.tag.ok|w|r|b`), таблицы, уведомления, переключатель языка.
+Иконки: `public/icons.js` (`icon('inbox', 18)`). Шрифты: Inter + Noto Sans Armenian (Google Fonts).
+Контраст проверен по WCAG 2.1 AA (axe-core: 0 нарушений на всех страницах). Цвет виджета у каждой
+компании свой (настройка «Цвет виджета»), по умолчанию `#c2410c`.
+
+### Картинки и видео на лендинге
+
+Лендинг показывает продукт видео и картинками, а не текстом. Все файлы лежат в `public/media/`, чтобы поменять, замените файл с тем же именем:
+
+- `hero.mp4` + `hero.jpg` (обложка): видео в первом экране;
+- `phone.mp4`, `kb.mp4`, `look.mp4`, `inbox.mp4` (+ `.jpg` обложки): видео во вкладках «Что умеет бот»;
+- `ind-1.jpg` … `ind-6.jpg`: фото для плиток отраслей (бухгалтерия, стоматология, салоны, недвижимость, магазины, курсы). Пока фото нет, плитка показывает цветной фон и пример переписки.
+
+Видео без звука, крутятся по кругу. Если видео нет, на его месте пунктирная рамка «Место для картинки или видео».
 
 ## Чат на сайте (виджет)
 

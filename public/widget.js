@@ -3,7 +3,7 @@
  *   <script src="https://YOUR-DEPLOYMENT/widget.js" defer></script>
  * Company bot (settings from the admin page):
  *   <script src="https://YOUR-DEPLOYMENT/widget.js" data-slug="your-company" defer></script>
- * Optional attributes: data-title="..." data-color="#0f766e" data-greeting="..." data-api="https://.../api/chat"
+ * Optional attributes: data-title="..." data-color="#c2410c" data-greeting="..." data-api="https://.../api/chat"
  * data-open="true" opens the chat right away (used on the company's own bot page).
  */
 (function () {
@@ -16,15 +16,14 @@
   var SLUG = (script.dataset.slug || '').toLowerCase();
   var DEFAULT_GREETING = 'Բարև ձեզ 👋 Ես վիրտուալ օգնականն եմ։ Գրեք ձեր հարցը հայերեն, լատինատառ կամ ռուսերեն։';
 
-  if (!SLUG) return start({});
-  // Company settings (name, color, greeting) come from the admin page.
-  fetch(API + '?slug=' + encodeURIComponent(SLUG))
+  // Company settings (name, color, greeting, top questions) come from the admin page; without a slug, the demo bot's.
+  fetch(SLUG ? API + '?slug=' + encodeURIComponent(SLUG) : API)
     .then(function (r) { return r.ok ? r.json() : {}; })
     .catch(function () { return {}; })
     .then(start);
 
   function start(info) {
-  var COLOR = script.dataset.color || info.color || '#0f766e';
+  var COLOR = script.dataset.color || info.color || '#c2410c';
   var TITLE = script.dataset.title || info.business || 'Օնլայն օգնական';
   var GREETING = script.dataset.greeting || info.greeting || DEFAULT_GREETING;
   var KEY = 'rag-chat-history' + (SLUG ? ':' + SLUG : '');
@@ -38,32 +37,57 @@
   try { state = Object.assign(state, JSON.parse(store.getItem(KEY + ':state') || '{}')); } catch (e) {}
   function saveState() { store.setItem(KEY + ':state', JSON.stringify(state)); }
 
+  // Styles are scoped under .rc- classes so they never clash with the host site.
   var css =
-    '.rc-btn{position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2147483000;display:flex;align-items:center;justify-content:center}' +
-    '.rc-btn svg{width:28px;height:28px;fill:#fff}' +
-    '.rc-panel{position:fixed;right:20px;bottom:92px;width:370px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:2147483000;display:none;flex-direction:column;overflow:hidden;font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#1d1d1b}' +
-    '.rc-panel.open{display:flex}' +
-    '.rc-head{color:#fff;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}' +
-    '.rc-head small{display:block;font-weight:400;opacity:.85;font-size:12px}' +
-    '.rc-x{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1}' +
-    '.rc-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#f6f7f8}' +
-    '.rc-m{max-width:85%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}' +
-    '.rc-me{align-self:flex-end;color:#fff;border-bottom-right-radius:4px}' +
-    '.rc-bot{align-self:flex-start;background:#fff;border:1px solid #e3e5e8;border-bottom-left-radius:4px}' +
-    '.rc-src{display:block;margin-top:6px;font-size:12px;color:#6b7280}' +
-    '.rc-hand{background:#fff8ea;border-color:#f3d28b}' +
-    '.rc-typing{color:#6b7280;font-style:italic}' +
-    '.rc-op{background:#eef6ff;border-color:#bfdcff}' +
-    '.rc-who{display:block;font-size:11px;color:#6b7280;margin-bottom:2px}' +
-    '.rc-sys{align-self:center;font-size:12px;color:#6b7280;background:none;border:0;padding:2px 8px}' +
-    '.rc-contact{align-self:stretch;background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}' +
-    '.rc-contact input{border:1px solid #d1d5db;border-radius:8px;padding:8px;font:inherit}' +
-    '.rc-contact button{border:0;border-radius:8px;color:#fff;padding:8px;cursor:pointer;font:inherit}' +
-    '.rc-form{display:flex;gap:8px;padding:10px;border-top:1px solid #e3e5e8}' +
-    '.rc-in{flex:1;border:1px solid #d1d5db;border-radius:10px;padding:10px;font:inherit;outline:none}' +
-    '.rc-send{border:0;border-radius:10px;color:#fff;padding:0 14px;cursor:pointer;font-size:18px}' +
-    '.rc-send:disabled{opacity:.5}' +
-    '.rc-foot{font-size:11px;color:#9ca3af;text-align:center;padding:0 0 8px}';
+    '.rc-btn,.rc-panel,.rc-panel *{box-sizing:border-box}' +
+    '.rc-btn{position:fixed;right:20px;bottom:20px;height:56px;min-width:56px;padding:0 18px 0 16px;border-radius:28px;border:0;cursor:pointer;box-shadow:0 8px 24px rgba(28,25,23,.28);z-index:2147483000;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font:600 15px/1 Inter,"Noto Sans Armenian",-apple-system,system-ui,sans-serif;transition:transform .15s ease,box-shadow .15s ease}' +
+    '.rc-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(28,25,23,.32)}' +
+    '.rc-btn:focus-visible{outline:3px solid #fdba74;outline-offset:3px}' +
+    '.rc-btn svg{width:24px;height:24px;flex:0 0 auto}' +
+    '.rc-btn .rc-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #fff;display:none}' +
+    '.rc-btn.rc-unread .rc-dot{display:block}' +
+    '.rc-btn.rc-open .rc-lbl{display:none}.rc-btn.rc-open{padding:0;width:56px}' +
+    '@media(max-width:520px){.rc-btn .rc-lbl{display:none}.rc-btn{padding:0;width:56px}}' +
+    '.rc-panel{position:fixed;right:20px;bottom:88px;width:380px;max-width:calc(100vw - 24px);height:600px;max-height:calc(100vh - 112px);background:#fff;border-radius:20px;box-shadow:0 2px 6px rgba(28,25,23,.06),0 24px 64px rgba(28,25,23,.22);z-index:2147483000;display:none;flex-direction:column;overflow:hidden;font:15px/1.5 Inter,"Noto Sans Armenian",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#1c1917;transform-origin:bottom right}' +
+    '.rc-panel.open{display:flex;animation:rc-in .22s cubic-bezier(.2,.7,.2,1)}' +
+    '@keyframes rc-in{from{opacity:0;transform:translateY(10px) scale(.98)}}' +
+    '@media(max-width:520px){.rc-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.rc-panel.open~.rc-btn,.rc-btn.rc-open{display:none}}' +
+    '.rc-head{color:#fff;padding:14px 14px 14px 16px;display:flex;gap:11px;align-items:center}' +
+    '.rc-ava{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
+    '.rc-ava svg{width:20px;height:20px}' +
+    '.rc-ht{flex:1;min-width:0}.rc-title{display:block;font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.rc-head small{display:flex;align-items:center;gap:6px;font-weight:500;font-size:12px}' +
+    '.rc-head small:before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;flex:0 0 auto}' +
+    '.rc-x{background:rgba(255,255,255,.14);border:0;color:#fff;width:34px;height:34px;border-radius:10px;font-size:20px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}' +
+    '.rc-x:hover{background:rgba(255,255,255,.24)}.rc-x:focus-visible{outline:2px solid #fff}' +
+    '.rc-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:#faf8f6;overscroll-behavior:contain}' +
+    '.rc-m{max-width:84%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word;font-size:14.5px;animation:rc-pop .2s ease}' +
+    '@keyframes rc-pop{from{opacity:0;transform:translateY(4px)}}' +
+    '.rc-me{align-self:flex-end;color:#fff;border-bottom-right-radius:6px}' +
+    '.rc-bot{align-self:flex-start;background:#fff;border:1px solid #e9e5e1;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(28,25,23,.05)}' +
+    '.rc-src{display:block;margin-top:6px;font-size:11.5px;color:#6b6560}' +
+    '.rc-hand{background:#fffaeb;border-color:#f6dc9b}' +
+    '.rc-typing{display:flex;gap:4px;align-items:center;padding:13px 14px}' +
+    '.rc-typing i{width:7px;height:7px;border-radius:50%;background:#a8a29e;animation:rc-b 1.2s infinite ease-in-out}' +
+    '.rc-typing i:nth-child(2){animation-delay:.15s}.rc-typing i:nth-child(3){animation-delay:.3s}' +
+    '@keyframes rc-b{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}' +
+    '.rc-op{background:#eff5ff;border-color:#c7d9fb}' +
+    '.rc-who{display:block;font-size:11px;color:#6b6560;margin-bottom:2px;font-weight:600}' +
+    '.rc-sys{align-self:center;font-size:12px;color:#6b6560;background:#f4f1ee;border:0;padding:3px 10px;border-radius:99px;max-width:92%;text-align:center}' +
+    '.rc-chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px;align-self:stretch}' +
+    '.rc-chip{border:1px solid;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:100%}' +
+    '.rc-chip:hover{filter:brightness(.97)}' +
+    '.rc-contact{align-self:stretch;background:#fff;border:1px solid #e9e5e1;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}' +
+    '.rc-contact input{border:1px solid #d8d2cc;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}' +
+    '.rc-contact input:focus{outline:none;border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.2)}' +
+    '.rc-contact button{border:0;border-radius:10px;color:#fff;padding:9px;cursor:pointer;font:inherit;font-weight:600}' +
+    '.rc-form{display:flex;gap:8px;padding:12px;border-top:1px solid #e9e5e1;background:#fff;align-items:flex-end}' +
+    '.rc-in{flex:1;border:1px solid #d8d2cc;border-radius:14px;padding:10px 12px;font:inherit;font-size:15px;outline:none;resize:none;max-height:120px;min-height:42px;line-height:1.4}' +
+    '.rc-in:focus{border-color:#a8a29e;box-shadow:0 0 0 3px rgba(168,162,158,.2)}' +
+    '.rc-send{border:0;border-radius:12px;color:#fff;width:42px;height:42px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
+    '.rc-send svg{width:18px;height:18px}.rc-send:disabled{opacity:.45;cursor:default}' +
+    '.rc-foot{font-size:11px;color:#6b6560;text-align:center;padding:0 12px 10px;background:#fff}' +
+    '@media(prefers-reduced-motion:reduce){.rc-panel.open,.rc-m,.rc-typing i{animation:none}}';
   var style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -72,14 +96,21 @@
   btn.className = 'rc-btn';
   btn.style.background = COLOR;
   btn.setAttribute('aria-label', TITLE);
-  btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
+  var CHAT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  btn.innerHTML = CHAT_SVG + '<span class="rc-lbl">Հարց ունե՞ք</span><span class="rc-dot"></span>';
+  btn.setAttribute('aria-expanded', 'false');
 
   var panel = document.createElement('div');
   panel.className = 'rc-panel';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', TITLE);
   panel.innerHTML =
-    '<div class="rc-head"><div><span class="rc-title"></span><small>Պատասխանում է ԱԲ-ն · հարկ եղած դեպքում՝ աշխատակիցը</small></div><button class="rc-x" aria-label="close">×</button></div>' +
-    '<div class="rc-log"></div>' +
-    '<form class="rc-form"><input class="rc-in" maxlength="1000" placeholder="Գրեք ձեր հարցը…" autocomplete="off"><button class="rc-send">➤</button></form>' +
+    '<div class="rc-head"><span class="rc-ava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12v1.5M15 12v1.5"/></svg></span>' +
+    '<div class="rc-ht"><span class="rc-title"></span><small>Առցանց · AI օգնական</small></div>' +
+    '<button type="button" class="rc-x" aria-label="Փակել">×</button></div>' +
+    '<div class="rc-log" role="log" aria-live="polite"></div>' +
+    '<form class="rc-form"><textarea class="rc-in" rows="1" maxlength="1000" placeholder="Գրեք ձեր հարցը…" aria-label="Հաղորդագրություն" autocomplete="off"></textarea>' +
+    '<button class="rc-send" aria-label="Ուղարկել"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button></form>' +
     '<div class="rc-foot">' + (SLUG ? 'Պատասխանները՝ միայն ընկերության գիտելիքների բազայից' : 'Դեմո · ответы только из базы знаний') + '</div>';
   panel.querySelector('.rc-head').style.background = COLOR;
   panel.querySelector('.rc-send').style.background = COLOR;
@@ -95,6 +126,7 @@
 
   function render(m) {
     var d = document.createElement('div');
+    if (m.typing) { d.className = 'rc-m rc-bot rc-typing'; d.setAttribute('aria-label', m.text); d.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
     if (m.sys) { d.className = 'rc-m rc-sys'; d.textContent = m.text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
     d.className = 'rc-m ' + (m.me ? 'rc-me' : 'rc-bot') + (m.handoff ? ' rc-hand' : '') + (m.typing ? ' rc-typing' : '') + (m.op ? ' rc-op' : '');
     if (m.me) d.style.background = COLOR;
@@ -118,6 +150,22 @@
   render({ text: GREETING });
   history.forEach(render);
 
+  // Quick replies before the first question: popular questions + "talk to a person".
+  var chips = null;
+  if (!history.length) {
+    chips = document.createElement('div');
+    chips.className = 'rc-chips';
+    var qs = (info.questions || []).map(function (q) { return q.question; }).filter(Boolean).slice(0, 3);
+    qs.concat(['Ուզում եմ խոսել աշխատակցի հետ']).forEach(function (q) {
+      var c = document.createElement('button');
+      c.type = 'button'; c.className = 'rc-chip'; c.textContent = q;
+      c.style.borderColor = COLOR; c.style.color = COLOR;
+      c.onclick = function () { input.value = q; panel.querySelector('form').requestSubmit ? panel.querySelector('form').requestSubmit() : panel.querySelector('form').onsubmit(new Event('submit')); };
+      chips.appendChild(c);
+    });
+    log.appendChild(chips);
+  }
+
   // ----- a person takes over: poll for operator replies -----
   var pollTimer = null;
   function poll() {
@@ -131,7 +179,7 @@
           if (m.role === 'operator') add({ text: m.text, op: true, author: m.author });
           else if (m.text === 'Диалог возвращён боту') add({ sys: true, text: 'Զրույցը կրկին վարում է վիրտուալ օգնականը' });
           else return; // other system notes (e.g. the customer's own contact) are for operators only
-          if (!panel.classList.contains('open')) btn.style.boxShadow = '0 0 0 4px #fbbf24, 0 6px 20px rgba(0,0,0,.25)';
+          if (!panel.classList.contains('open')) btn.classList.add('rc-unread');
         });
         state.status = u.status || 'bot';
         saveState();
@@ -165,14 +213,29 @@
     log.scrollTop = log.scrollHeight;
   }
 
-  btn.onclick = function () { btn.style.boxShadow = ''; panel.classList.toggle('open'); if (panel.classList.contains('open')) input.focus(); };
-  panel.querySelector('.rc-x').onclick = function () { panel.classList.remove('open'); };
+  function setOpen(open) {
+    panel.classList.toggle('open', open);
+    btn.classList.toggle('rc-open', open);
+    btn.classList.remove('rc-unread');
+    btn.setAttribute('aria-expanded', String(open));
+    btn.innerHTML = open ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="rc-dot"></span>'
+      : CHAT_SVG + '<span class="rc-lbl">Հարց ունե՞ք</span><span class="rc-dot"></span>';
+    if (open) { input.focus(); log.scrollTop = log.scrollHeight; } else btn.focus();
+  }
+  btn.onclick = function () { setOpen(!panel.classList.contains('open')); };
+  panel.querySelector('.rc-x').onclick = function () { setOpen(false); };
+  panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); panel.querySelector('form').requestSubmit ? panel.querySelector('form').requestSubmit() : panel.querySelector('form').onsubmit(new Event('submit')); }
+  });
+  input.addEventListener('input', function () { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
 
   panel.querySelector('form').onsubmit = function (e) {
     e.preventDefault();
     var q = input.value.trim();
     if (!q || send.disabled) return;
-    input.value = '';
+    input.value = ''; input.style.height = '';
+    if (chips) { chips.remove(); chips = null; }
     add({ me: true, text: q });
     var typing = render({ text: 'Մտածում եմ…', typing: true });
     send.disabled = true;
@@ -196,6 +259,6 @@
       .catch(function () { typing.remove(); add({ text: 'Կապի խնդիր։ Փորձեք կրկին։', handoff: true }); })
       .finally(function () { send.disabled = false; input.focus(); });
   };
-  if (script.dataset.open === 'true') { panel.classList.add('open'); }
+  if (script.dataset.open === 'true') setOpen(true);
   }
 })();
