@@ -3,62 +3,219 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo website · AI chat</title>
+<title>Zruyc · AI chat for Armenian businesses</title>
+<meta name="description" content="AI chat for your website and messengers that answers customers in Armenian, Russian and English, 24/7.">
 <style>
-  :root { --c: #0f766e; }
+  :root { --c: #0f766e; --c2: #115e59; --ink: #14201f; --muted: #5b6766; --line: #e4e8e7; --bg: #f7faf9; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: #1d1d1b; background: #fafaf9; }
-  .demo { background: #fef3c7; color: #78350f; text-align: center; padding: 8px 12px; font-size: 14px; }
-  header { background: var(--c); color: #fff; padding: 56px 20px 64px; text-align: center; }
-  header h1 { margin: 0 0 8px; font-size: 40px; }
-  header p { margin: 0 auto; max-width: 560px; opacity: .9; }
-  main { max-width: 960px; margin: -32px auto 40px; padding: 0 16px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  section { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-  h2 { margin: 0 0 12px; font-size: 20px; }
-  table { width: 100%; border-collapse: collapse; }
-  td { padding: 7px 0; border-bottom: 1px solid #eee; vertical-align: top; }
-  td:last-child { text-align: right; white-space: nowrap; font-weight: 600; padding-left: 12px; }
-  ul { margin: 0; padding-left: 18px; }
-  li { margin: 4px 0; }
-  .hint { grid-column: 1 / -1; text-align: center; background: #ecfdf5; }
-  .hint code { background: #fff; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
-  footer { text-align: center; color: #888; font-size: 13px; padding: 20px; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 17px/1.6 -apple-system, system-ui, "Segoe UI", Roboto, "Noto Sans Armenian", sans-serif; color: var(--ink); background: #fff; }
+  a { color: var(--c); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .btn { display: inline-block; border: 0; border-radius: 10px; padding: 13px 22px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.p { background: var(--c); color: #fff; } .btn.p:hover { background: var(--c2); }
+  .btn.g { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.s { padding: 8px 14px; font-size: 15px; }
+
+  nav.top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  nav.top .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
+  .logo { font-weight: 800; font-size: 20px; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--c); display: inline-block; position: relative; }
+  .logo i::after { content: ""; position: absolute; left: 7px; top: 8px; width: 14px; height: 10px; border-radius: 4px 4px 4px 0; background: #fff; }
+  nav.top .links { display: flex; gap: 18px; flex: 1; }
+  nav.top .links a { color: var(--muted); text-decoration: none; font-size: 15px; } nav.top .links a:hover { color: var(--ink); }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { border: 0; background: #fff; padding: 6px 9px; font: inherit; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .lang button.on { background: var(--ink); color: #fff; }
+  @media (max-width: 820px) { nav.top .links { display: none; } nav.top .sp { flex: 1; } }
+
+  header.hero { background: linear-gradient(180deg, var(--bg), #fff); padding: 72px 0 56px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
+  .pill { display: inline-block; background: #e6f4f1; color: var(--c2); border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.12; margin: 16px 0; letter-spacing: -.02em; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 560px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 28px 0 10px; }
+  .small { font-size: 14px; color: var(--muted); }
+
+  .mock { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 50px rgba(15,118,110,.12); overflow: hidden; }
+  .mock .bar { background: var(--c); color: #fff; padding: 12px 16px; font-weight: 600; font-size: 15px; }
+  .mock .body { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 300px; background: #f9fbfb; }
+  .msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 15px; line-height: 1.45; }
+  .msg.u { align-self: flex-end; background: var(--c); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.b { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+
+  section { padding: 72px 0; }
+  section.alt { background: var(--bg); }
+  h2 { font-size: clamp(28px, 3.5vw, 38px); margin: 0 0 12px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); max-width: 640px; margin: 0 0 36px; }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card h3 { margin: 10px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .ico { width: 40px; height: 40px; border-radius: 10px; background: #e6f4f1; display: grid; place-items: center; font-size: 20px; }
+  .steps { counter-reset: s; }
+  .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 700; }
+
+  .plans { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+  .plan { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; }
+  .plan.hot { border: 2px solid var(--c); position: relative; }
+  .plan.hot::before { content: attr(data-badge); position: absolute; top: -13px; left: 24px; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+  .plan h3 { margin: 0; font-size: 20px; }
+  .price { font-size: 34px; font-weight: 800; margin: 10px 0 2px; } .price small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .plan ul { list-style: none; padding: 0; margin: 16px 0 22px; flex: 1; }
+  .plan li { padding: 5px 0 5px 26px; position: relative; font-size: 15px; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--c); font-weight: 700; }
+
+  details { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+
+  .final { background: var(--c); color: #fff; text-align: center; border-radius: 22px; padding: 56px 24px; }
+  .final h2 { color: #fff; } .final p { opacity: .9; } .final .btn { background: #fff; color: var(--c2); }
+  footer { padding: 32px 0; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
 </style>
 </head>
 <body>
-<div class="demo">⚠️ Դեմո կայք՝ հորինված ընկերություն · Демо-сайт вымышленной компании для теста AI-чата</div>
-<header>
-  <h1 id="name">…</h1>
-  <p>Հարցեր ունե՞ք։ Գրեք ներքևի աջ անկյունի չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։<br>Есть вопросы? Напишите в чат справа внизу.</p>
-</header>
-<main>
-  <section><h2>Ծառայություններ և գներ</h2><table id="prices"></table></section>
-  <section><h2>Հաճախ տրվող հարցեր</h2><ul id="faq"></ul></section>
-  <section class="hint">
-    <h2>Как поставить этот чат на свой сайт</h2>
-    Одна строка перед <code>&lt;/body&gt;</code>:<br><br>
-    <code id="snippet"></code>
-  </section>
-</main>
-<footer>AI chat demo · Chatwoot + RAG</footer>
+<nav class="top"><div class="wrap">
+  <a class="logo" href="/"><i></i><span data-i="brand"></span></a>
+  <div class="links">
+    <a href="#features" data-i="nav_features"></a><a href="#how" data-i="nav_how"></a>
+    <a href="#pricing" data-i="nav_pricing"></a><a href="#faq" data-i="nav_faq"></a>
+  </div>
+  <span class="sp"></span>
+  <div class="lang" id="lang"></div>
+  <a class="btn g s" href="/admin" data-i="login"></a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="pill" data-i="pill"></span>
+    <h1 data-i="h1"></h1>
+    <p class="lead" data-i="lead"></p>
+    <div class="cta">
+      <a class="btn p" href="/start" data-i="cta_start"></a>
+      <a class="btn g" href="/demo" data-i="cta_demo"></a>
+    </div>
+    <div class="small" data-i="cta_note"></div>
+  </div>
+  <div class="mock" aria-hidden="true">
+    <div class="bar" data-i="mock_title"></div>
+    <div class="body">
+      <div class="msg b" data-i="mock_b1"></div>
+      <div class="msg u">barev, inchqan a arjenum hashvapahakan spasarkumy?</div>
+      <div class="msg b" data-i="mock_b2"></div>
+      <div class="msg u" data-i="mock_u2"></div>
+      <div class="msg b" data-i="mock_b3"></div>
+    </div>
+  </div>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <h2 data-i="f_title"></h2>
+  <p class="sub" data-i="f_sub"></p>
+  <div class="grid" id="features-grid"></div>
+</div></section>
+
+<section id="how" class="alt"><div class="wrap">
+  <h2 data-i="how_title"></h2>
+  <p class="sub" data-i="how_sub"></p>
+  <div class="grid steps" id="steps-grid"></div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <h2 data-i="p_title"></h2>
+  <p class="sub" data-i="p_sub"></p>
+  <div class="plans" id="plans"></div>
+  <p class="small" style="margin-top:16px" data-i="p_note"></p>
+</div></section>
+
+<section id="faq" class="alt"><div class="wrap" style="max-width:820px">
+  <h2 data-i="faq_title"></h2>
+  <div id="faq-list" style="margin-top:24px"></div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="final">
+    <h2 data-i="final_title"></h2>
+    <p data-i="final_sub"></p>
+    <a class="btn" href="/start" data-i="cta_start"></a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>© <span id="year"></span> <span data-i="brand"></span></span>
+  <span><a href="/demo" data-i="cta_demo"></a> · <a href="/admin" data-i="login"></a></span>
+</div></footer>
+
+<script src="/config.js"></script>
+<script src="/i18n-landing.js"></script>
 <script>
-  document.getElementById('snippet').textContent = '<script src="' + location.origin + '/widget.js" defer></' + 'script>';
-  fetch('/api/chat').then(function (r) { return r.json(); }).then(function (d) {
-    document.getElementById('name').textContent = d.business;
-    document.title = d.business + ' · demo';
-    var t = document.getElementById('prices');
-    d.prices.forEach(function (p) {
-      var tr = document.createElement('tr');
-      var price = p.priceAmd == null ? 'խորհրդատվությունից հետո' : p.priceAmd === 0 ? 'անվճար' : p.priceAmd.toLocaleString('ru-RU') + ' ֏';
-      tr.innerHTML = '<td></td><td></td>';
-      tr.children[0].textContent = p.item + (p.note && p.priceAmd != null ? ' — ' + p.note : '');
-      tr.children[1].textContent = price;
-      t.appendChild(tr);
+(function () {
+  var T = window.LANDING_I18N;
+  var LANGS = [['hy', 'Հայ'], ['ru', 'Рус'], ['en', 'Eng']];
+  // Fallback price list; the live one is read from Supabase (table plans) when it is configured.
+  var PLANS = [
+    { id: 'start', price_amd: 9900, messages_month: 1000, operators: 1, features: ['widget', 'kb', 'inbox', 'telegram_alerts'] },
+    { id: 'business', price_amd: 24900, messages_month: 5000, operators: 3, features: ['widget', 'kb', 'inbox', 'telegram_alerts', 'socials', 'learning'] },
+    { id: 'pro', price_amd: 59900, messages_month: 20000, operators: null, features: ['widget', 'kb', 'inbox', 'telegram_alerts', 'socials', 'learning', 'bible', 'priority'] },
+  ];
+  var lang = localStorage.getItem('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'hy');
+  if (!T[lang]) lang = 'hy';
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fmt(n) { return n.toLocaleString('ru-RU').replace(/ /g, ' '); }
+
+  function render() {
+    var t = T[lang];
+    document.documentElement.lang = lang;
+    document.title = t.brand + ' · ' + t.title_tail;
+    document.querySelectorAll('[data-i]').forEach(function (e) { var v = t[e.dataset.i]; if (v != null) e.textContent = v; });
+
+    var lb = document.getElementById('lang'); lb.replaceChildren();
+    LANGS.forEach(function (l) {
+      var b = el('button', l[0] === lang ? 'on' : '', l[1]);
+      b.onclick = function () { lang = l[0]; localStorage.setItem('lang', lang); render(); };
+      lb.append(b);
     });
-    var ul = document.getElementById('faq');
-    d.questions.slice(0, 10).forEach(function (q) { var li = document.createElement('li'); li.textContent = q.question; ul.appendChild(li); });
-  });
+
+    var fg = document.getElementById('features-grid'); fg.replaceChildren();
+    t.features.forEach(function (f) { var c = el('div', 'card'); c.append(el('div', 'ico', f[0]), el('h3', '', f[1]), el('p', '', f[2])); fg.append(c); });
+
+    var sg = document.getElementById('steps-grid'); sg.replaceChildren();
+    t.steps.forEach(function (s) { var c = el('div', 'card'); c.append(el('h3', '', s[0]), el('p', '', s[1])); sg.append(c); });
+
+    var pg = document.getElementById('plans'); pg.replaceChildren();
+    PLANS.forEach(function (p) {
+      var c = el('div', 'plan' + (p.id === 'business' ? ' hot' : ''));
+      if (p.id === 'business') c.dataset.badge = t.p_popular;
+      var price = el('div', 'price', fmt(p.price_amd) + ' ֏ '); price.append(el('small', '', t.p_month));
+      var ul = el('ul');
+      ul.append(el('li', '', p.messages_month ? t.p_messages.replace('{n}', fmt(p.messages_month)) : t.p_unlimited));
+      ul.append(el('li', '', p.operators ? t.p_operators.replace('{n}', p.operators) : t.p_operators_unl));
+      p.features.forEach(function (k) { if (t.feat[k]) ul.append(el('li', '', t.feat[k])); });
+      var a = el('a', 'btn ' + (p.id === 'business' ? 'p' : 'g'), t.p_cta); a.href = '/start?plan=' + p.id;
+      c.append(el('h3', '', t.plan_names[p.id] || p.name || p.id), el('div', 'small', t.plan_for[p.id] || ''), price, ul, a);
+      pg.append(c);
+    });
+
+    var fl = document.getElementById('faq-list'); fl.replaceChildren();
+    t.faq.forEach(function (q) { var d = el('details'); d.append(el('summary', '', q[0]), el('p', '', q[1])); fl.append(d); });
+  }
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+  render();
+
+  var cfg = window.APP_CONFIG || {};
+  if (cfg.supabaseUrl && cfg.supabaseKey) {
+    fetch(cfg.supabaseUrl + '/rest/v1/plans?select=id,name,price_amd,messages_month,operators,features&order=sort', {
+      headers: { apikey: cfg.supabaseKey, authorization: 'Bearer ' + cfg.supabaseKey },
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) { if (Array.isArray(rows) && rows.length) { PLANS = rows; render(); } })
+      .catch(function () {});
+  }
+})();
 </script>
-<script src="/widget.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing</title>
+<style>
+  :root { --c: #0f766e; --c2: #115e59; --ink: #14201f; --muted: #5b6766; --line: #e4e8e7; --bg: #f7faf9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 -apple-system, system-ui, "Segoe UI", Roboto, "Noto Sans Armenian", sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--c); }
+  .top { background: #fff; border-bottom: 1px solid var(--line); }
+  .top .in { max-width: 860px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 14px; }
+  .logo { font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
+  .sp { flex: 1; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { border: 0; background: #fff; padding: 5px 9px; font: inherit; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .lang button.on { background: var(--ink); color: #fff; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 80px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .status { display: inline-block; padding: 3px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; background: #e6f4f1; color: var(--c2); }
+  .status.w { background: #fff7ed; color: #9a3412; }
+  .bar { height: 8px; background: #edf1f0; border-radius: 99px; overflow: hidden; margin-top: 8px; } .bar i { display: block; height: 100%; background: var(--c); }
+  .plans { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .plan { border: 2px solid var(--line); border-radius: 14px; padding: 16px; cursor: pointer; background: #fff; text-align: left; font: inherit; }
+  .plan.on { border-color: var(--c); background: #f0faf8; }
+  .plan b { font-size: 18px; } .plan .pr { font-size: 22px; font-weight: 800; margin: 6px 0 2px; } .plan .pr small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  select { border: 1px solid #cfd6d5; border-radius: 10px; padding: 9px 12px; font: inherit; background: #fff; }
+  .total { font-size: 22px; font-weight: 800; margin: 16px 0 0; }
+  .btn { border: 0; border-radius: 10px; padding: 11px 18px; font: inherit; font-weight: 600; cursor: pointer; background: #e7ecec; color: var(--ink); text-decoration: none; display: inline-block; }
+  .btn.p { background: var(--c); color: #fff; } .btn.p:hover { background: var(--c2); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; align-items: center; }
+  .note { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+  .note.ok { background: #e6f4f1; color: var(--c2); } .note.bad { background: #fee2e2; color: #991b1b; } .note.info { background: #f1f5f9; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } td, th { text-align: left; padding: 7px 4px; border-bottom: 1px solid #eef1f0; } th { color: var(--muted); font-weight: 500; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #14201f; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 10; max-width: 90vw; }
+  #toast.err { background: #991b1b; }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="logo" href="/" id="brand"></a><span class="sp"></span>
+  <div class="lang" id="lang"></div>
+</div></div>
+<div class="wrap" id="app"></div>
+<div id="toast"></div>
+<script src="/config.js"></script>
+<script src="/i18n-app.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const cfg = window.APP_CONFIG || {};
+const appEl = document.getElementById('app');
+// replaceChildren() would print null as text: drop empty parts.
+const app = { replaceChildren: (...kids) => appEl.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)), set textContent(v) { appEl.textContent = v; } };
+const I18N = window.APP_I18N;
+let lang = localStorage.getItem('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'hy');
+if (!I18N[lang]) lang = 'hy';
+const t = (k, vars) => { let s = I18N[lang][k] ?? I18N.ru[k] ?? k; if (vars && typeof s === 'string') for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+if (!cfg.supabaseUrl) { app.textContent = 'Supabase is not configured on the server (SUPABASE_URL).'; throw new Error('no supabase'); }
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
+const slug = (location.pathname.match(/^\/billing\/([a-z0-9-]+)/) || [])[1] || '';
+const params = new URLSearchParams(location.search);
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+let toastTimer;
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = err ? 'err' : ''; el.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.style.display = 'none'), err ? 6000 : 2500);
+}
+function check(res) { if (res.error) throw new Error(res.error.message || String(res.error)); return res.data; }
+async function run(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); toast(e.message, true); } finally { if (btn) btn.disabled = false; }
+}
+const fmt = (n) => Number(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+const fdate = (d) => new Date(d).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'hy-AM');
+
+let session = null, methods = { card: false, invoice: true, invoiceDetails: '' }, invoiceNote = null;
+
+function chrome() {
+  document.documentElement.lang = lang;
+  document.title = t('brand') + ' · ' + t('b_title');
+  document.getElementById('brand').textContent = t('brand');
+  const lb = document.getElementById('lang'); lb.replaceChildren();
+  [['hy', 'Հայ'], ['ru', 'Рус'], ['en', 'Eng']].forEach(([id, label]) => lb.append(h('button', { class: id === lang ? 'on' : '', onclick: () => { lang = id; localStorage.setItem('lang', id); draw(); } }, label)));
+}
+
+async function draw() {
+  chrome();
+  if (!session) { location.href = '/admin'; return; }
+  const company = check(await sb.from('companies').select('id, slug, name').eq('slug', slug).maybeSingle());
+  const me = company && check(await sb.from('company_members').select('role').eq('company_id', company.id).eq('user_id', session.user.id).maybeSingle());
+  if (!company || !me || me.role === 'staff') {
+    app.replaceChildren(h('div', { class: 'card' }, h('p', {}, t('b_noaccess')), h('a', { href: '/admin' }, t('b_to_admin'))));
+    return;
+  }
+  const [plans, sub, orders] = await Promise.all([
+    sb.from('plans').select('*').order('sort').then(check),
+    sb.rpc('company_subscription', { p_company: company.id }).then(check),
+    sb.from('billing_orders').select('id, plan_id, months, amount_amd, method, status, created_at, paid_at').eq('company_id', company.id).order('created_at', { ascending: false }).limit(20).then(check),
+  ]);
+  let plan = params.get('plan') || sub?.requestedPlan || sub?.plan || 'business';
+  let months = 1;
+  const planBox = h('div', { class: 'plans' });
+  const total = h('div', { class: 'total' });
+  const sel = h('select', { onchange: () => { months = Number(sel.value); paint(); } },
+    [1, 3, 6, 12].map((m) => h('option', { value: m }, t('b_month_n')[m])));
+  function paint() {
+    planBox.replaceChildren(...plans.map((p) => h('button', { class: 'plan' + (p.id === plan ? ' on' : ''), onclick: () => { plan = p.id; paint(); } },
+      h('b', {}, p.name), h('div', { class: 'pr' }, fmt(p.price_amd) + ' ֏ ', h('small', {}, t('pl_month'))),
+      h('div', { class: 'muted' }, p.messages_month ? t('pl_messages', { n: fmt(p.messages_month) }) : t('pl_unlimited')))));
+    const p = plans.find((x) => x.id === plan);
+    total.textContent = t('b_total') + ' ' + fmt((p?.price_amd || 0) * months) + ' ֏';
+  }
+  paint();
+
+  const card = h('button', { class: 'btn p', disabled: !methods.card, onclick: () => run(card, async () => {
+    const r = await api('card', { companyId: company.id, plan, months, lang });
+    location.href = r.url;
+  }) }, t('b_card'));
+  const invoice = h('button', { class: 'btn', onclick: () => run(invoice, async () => {
+    const r = await api('invoice', { companyId: company.id, plan, months });
+    invoiceNote = t('b_invoice_done', { id: r.order.id, a: fmt(r.order.amount) }) + (r.invoiceDetails ? '\n\n' + r.invoiceDetails : '');
+    draw();
+  }) }, t('b_invoice'));
+
+  const st = sub?.status || 'trialing';
+  const used = sub?.messagesMonth ? Math.min(100, Math.round((100 * (sub.messagesUsed || 0)) / sub.messagesMonth)) : 0;
+  app.replaceChildren(
+    params.has('paid') ? h('div', { class: 'note ok' }, t('b_paid')) : null,
+    params.has('failed') ? h('div', { class: 'note bad' }, t('b_failed')) : null,
+    invoiceNote ? h('div', { class: 'note info' }, invoiceNote) : null,
+    h('div', { class: 'card' },
+      h('div', { class: 'muted' }, h('a', { href: '/admin/' + company.slug }, t('b_to_admin'))),
+      h('h1', { style: 'margin-top:8px' }, company.name),
+      sub ? h('div', {},
+        h('span', { class: 'status' + (['active', 'trialing'].includes(st) ? '' : ' w') }, t('b_status')[st] || st), ' ',
+        h('b', {}, sub.planName), ' ',
+        h('span', { class: 'muted' }, st === 'trialing' ? t('b_days', { n: sub.daysLeft }) : sub.currentPeriodEnd ? t('b_until', { d: fdate(sub.currentPeriodEnd) }) : ''),
+        sub.messagesMonth ? h('div', { class: 'muted', style: 'margin-top:12px' }, t('b_used', { u: fmt(sub.messagesUsed || 0), m: fmt(sub.messagesMonth) })) : null,
+        sub.messagesMonth ? h('div', { class: 'bar' }, h('i', { style: `width:${used}%` })) : null) : null),
+    h('div', { class: 'card' }, h('h2', {}, t('pl_title')), planBox,
+      h('label', {}, t('b_months')), sel, total,
+      h('div', { class: 'actions' }, card, invoice),
+      methods.card ? null : h('div', { class: 'muted', style: 'margin-top:8px' }, t('b_card_off'))),
+    orders.length ? h('div', { class: 'card' }, h('h2', {}, t('b_orders')),
+      h('table', {}, h('tr', {}, h('th', {}, '№'), h('th', {}, ''), h('th', {}, '֏'), h('th', {}, ''), h('th', {}, '')),
+        orders.map((o) => h('tr', {}, h('td', {}, o.id), h('td', {}, (plans.find((p) => p.id === o.plan_id)?.name || o.plan_id) + ' × ' + o.months),
+          h('td', {}, fmt(o.amount_amd)), h('td', {}, o.method === 'card' ? '💳' : '🧾'),
+          h('td', {}, (t('b_order_status')[o.status] || o.status) + ' · ' + fdate(o.paid_at || o.created_at)))))) : null);
+}
+
+async function api(action, body) {
+  const r = await fetch('/api/billing', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+
+fetch('/api/billing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"action":"methods"}' })
+  .then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) methods = m; }).catch(() => {})
+  .finally(() => sb.auth.getSession().then(({ data }) => { session = data.session; draw().catch((e) => toast(e.message, true)); }));
+</script>
+</body>
+</html>

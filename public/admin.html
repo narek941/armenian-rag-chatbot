@@ -268,6 +268,7 @@ async function renderCompany(slug) {
     h('div', { class: 'row', style: 'align-items:center' },
       h('div', {}, h('h1', {}, C.name), h('div', { class: 'muted' }, 'Бот: ', h('a', { href: '/' + C.slug, target: '_blank' }, location.origin + '/' + C.slug), ' · ', roleName(C.role))),
       h('div', { style: 'text-align:right;flex:0 0 auto' }, status, ' ', C.admin ? h('button', { class: 'btn s', onclick: (e) => run(e.target, () => reindex(true)) }, 'Обновить индекс') : null,
+        ' ', C.admin ? h('a', { class: 'btn s', style: 'text-decoration:none', href: '/billing/' + C.slug }, 'Тариф и оплата') : null,
         ' ', h('button', { class: 'btn s', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, 'Все компании'))),
     nav, pane);
   indexStatus = status;

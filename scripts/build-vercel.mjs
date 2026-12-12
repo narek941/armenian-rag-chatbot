@@ -1,7 +1,8 @@
 // Builds the Vercel deployment in the Build Output API format (.vercel/output):
 //   static/                    <- public/ (demo site, admin, company bot page, widget.js) + config.js
 //   functions/api/<name>.func  <- src/vercel/<name>.ts bundled with esbuild (CSV data inlined)
-// Routes: /admin, /admin/<slug> -> admin.html; /<slug> -> bot.html (the company's bot page).
+// Routes: / landing, /start signup wizard, /demo demo site, /billing/<slug> plan & payment,
+// /admin, /admin/<slug> -> admin.html; /<slug> -> bot.html (the company's bot page).
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -16,7 +17,7 @@ const pub = {
 };
 writeFileSync(`${out}/static/config.js`, `window.APP_CONFIG = ${JSON.stringify(pub)};\n`);
 
-for (const name of ['chat', 'admin', 'telegram']) {
+for (const name of ['chat', 'admin', 'telegram', 'billing']) {
   const dir = `${out}/functions/api/${name}.func`;
   mkdirSync(dir, { recursive: true });
   await build({
@@ -43,6 +44,8 @@ writeFileSync(
       routes: [
         { handle: 'filesystem' },
         { src: '^/admin(?:/[a-z0-9-]*)?/?$', dest: '/admin.html' },
+        { src: '^/(start|demo)/?$', dest: '/$1.html' },
+        { src: '^/billing(?:/[a-z0-9-]*)?/?$', dest: '/billing.html' },
         { src: '^/([a-z0-9][a-z0-9-]{1,39})/?$', dest: '/bot.html' },
       ],
     },
