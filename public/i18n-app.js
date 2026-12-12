@@ -3,6 +3,9 @@
   var BRAND = 'Zruyc AI';
   window.APP_I18N = {
     hy: {
+      b_current: 'Ընթացիկ փաթեթ', b_summary: 'Պատվեր', b_plan_col: 'Փաթեթ', b_method_col: 'Եղանակ', b_status_col: 'Կարգավիճակ', b_card_short: 'Քարտ', b_invoice_short: 'Հաշիվ', b_secure: 'Քարտով վճարումը՝ Ameriabank-ի անվտանգ էջում։ Մենք քարտի տվյալներ չենք պահում։',
+      setup_title: 'Կարգավորում',
+      side_note: 'Միջինում կարգավորումը տևում է 10 րոպե։ Կարող եք ընդհատել և շարունակել ավելի ուշ։', preview: 'Նախադիտում', preview_q: 'Որքա՞ն արժե։',
       brand: BRAND, back_home: 'Գլխավոր', logout: 'Ելք', next: 'Շարունակել', skip: 'Բաց թողնել', back: 'Հետ',
       steps: ['Հաշիվ', 'Ընկերություն', 'Գիտելիքներ', 'Չաթ կայքում', 'Ալիքներ', 'Փաթեթ'],
       acc_title: 'Ստեղծեք հաշիվ', acc_sub: '14 օր անվճար, առանց քարտի։',
@@ -40,6 +43,9 @@
       b_noaccess: 'Միայն սեփականատերը կամ ադմինը կարող է կառավարել վճարումը։', b_to_admin: '← Ադմին վահանակ',
     },
     ru: {
+      b_current: 'Текущий тариф', b_summary: 'Заказ', b_plan_col: 'Тариф', b_method_col: 'Способ', b_status_col: 'Статус', b_card_short: 'Карта', b_invoice_short: 'Счёт', b_secure: 'Оплата картой на защищённой странице Ameriabank. Мы не храним данные карты.',
+      setup_title: 'Настройка бота',
+      side_note: 'В среднем настройка занимает 10 минут. Можно прерваться и продолжить позже.', preview: 'Так увидят клиенты', preview_q: 'Сколько стоит?',
       brand: BRAND, back_home: 'Главная', logout: 'Выйти', next: 'Продолжить', skip: 'Пропустить', back: 'Назад',
       steps: ['Аккаунт', 'Компания', 'Знания', 'Чат на сайте', 'Каналы', 'Тариф'],
       acc_title: 'Создайте аккаунт', acc_sub: '14 дней бесплатно, без карты.',
@@ -77,6 +83,9 @@
       b_noaccess: 'Управлять оплатой может только владелец или админ компании.', b_to_admin: '← В админку',
     },
     en: {
+      b_current: 'Current plan', b_summary: 'Order', b_plan_col: 'Plan', b_method_col: 'Method', b_status_col: 'Status', b_card_short: 'Card', b_invoice_short: 'Invoice', b_secure: 'Card payments happen on Ameriabank\'s secure page. We never store card details.',
+      setup_title: 'Bot setup',
+      side_note: 'Setup takes about 10 minutes on average. You can stop and continue later.', preview: 'What customers see', preview_q: 'How much is it?',
       brand: BRAND, back_home: 'Home', logout: 'Log out', next: 'Continue', skip: 'Skip', back: 'Back',
       steps: ['Account', 'Company', 'Knowledge', 'Website chat', 'Channels', 'Plan'],
       acc_title: 'Create your account', acc_sub: '14 days free, no card needed.',

@@ -252,6 +252,15 @@ TEACHER_PROVIDER=ollama TEACHER_MODEL=gemma4:31b npm run bible -- hashvapah hy
 # vLLM: TEACHER_PROVIDER=openai TEACHER_API_BASE=http://gpu:8000/v1 TEACHER_MODEL=google/gemma-4-31b-it
 ```
 
+## Дизайн-система
+
+Все страницы (лендинг, `/start`, `/billing`, админка, страница бота, демо) подключают общий
+`public/ui.css`: токены (цвета «абрикос + графит», радиусы, тени), кнопки (`.btn`, `.btn.p`, `.btn.l`,
+`.btn.s`, `.btn.d`), поля, карточки, бейджи (`.tag.ok|w|r|b`), таблицы, уведомления, переключатель языка.
+Иконки: `public/icons.js` (`icon('inbox', 18)`). Шрифты: Inter + Noto Sans Armenian (Google Fonts).
+Контраст проверен по WCAG 2.1 AA (axe-core: 0 нарушений на всех страницах). Цвет виджета у каждой
+компании свой (настройка «Цвет виджета»), по умолчанию `#c2410c`.
+
 ## Чат на сайте (виджет)
 
 Одна строка перед `</body>` на любом сайте:

@@ -4,30 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI chat</title>
+<meta name="theme-color" content="#c2410c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
+<link rel="stylesheet" href="/ui.css">
 <style>
-  :root { --c: #0f766e; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: #1d1d1b; background: #fafaf9; }
-  header { background: var(--c); color: #fff; padding: 48px 20px 60px; text-align: center; }
-  header h1 { margin: 0 0 8px; font-size: 36px; }
-  header p { margin: 0 auto; max-width: 600px; opacity: .92; }
-  .contacts { margin-top: 10px; font-size: 15px; opacity: .95; }
-  .contacts a { color: #fff; }
-  main { max-width: 960px; margin: -32px auto 40px; padding: 0 16px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  section { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-  h2 { margin: 0 0 12px; font-size: 20px; }
-  table { width: 100%; border-collapse: collapse; }
-  td { padding: 7px 0; border-bottom: 1px solid #eee; vertical-align: top; }
-  td:last-child { text-align: right; white-space: nowrap; font-weight: 600; padding-left: 12px; }
-  ul { margin: 0; padding-left: 18px; } li { margin: 4px 0; }
-  .empty { color: #888; }
-  footer { text-align: center; color: #888; font-size: 13px; padding: 20px; }
-  .nf { max-width: 520px; margin: 80px auto; text-align: center; }
+  :root { --c: #c2410c; }
+  body { background: var(--bg); }
+  .demo { background: var(--ink); color: #f5eee8; text-align: center; padding: 9px 12px; font-size: 13.5px; }
+  .demo a { color: #fdba74; }
+  header.biz { position: relative; padding: 56px 20px 88px; text-align: center; color: #fff; background: var(--c); overflow: hidden; }
+  header.biz::after { content: ""; position: absolute; inset: 0; background: radial-gradient(800px 300px at 50% 0%, rgba(255,255,255,.22), transparent 70%), linear-gradient(180deg, transparent 60%, rgba(0,0,0,.12)); }
+  header.biz > * { position: relative; z-index: 1; }
+  header.biz .av { width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); display: grid; place-items: center; font-size: 28px; font-weight: 750; margin: 0 auto 16px; }
+  header.biz h1 { margin: 0 0 10px; font-size: clamp(30px, 5vw, 44px); color: #fff; letter-spacing: -.03em; }
+  header.biz p { margin: 0 auto; max-width: 620px; opacity: .92; font-size: 17px; }
+  .contacts { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .contacts a { color: #fff; text-decoration: none; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); padding: 8px 14px; border-radius: 99px; font-size: 14px; font-weight: 550; }
+  .contacts a:hover { background: rgba(255,255,255,.26); color: #fff; }
+  main.biz { max-width: 980px; margin: -48px auto 40px; padding: 0 16px; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); position: relative; z-index: 2; }
+  main.biz section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; box-shadow: var(--sh); }
+  main.biz h2 { margin: 0 0 14px; font-size: 18px; }
+  main.biz table td { padding: 10px 0; border-bottom: 1px solid var(--line); background: none !important; }
+  main.biz table tr:last-child td { border-bottom: 0; }
+  main.biz td:last-child { text-align: right; white-space: nowrap; font-weight: 650; padding-left: 12px; }
+  main.biz ul { margin: 0; padding: 0; list-style: none; }
+  main.biz li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; }
+  main.biz li:last-child { border-bottom: 0; }
+  main.biz li::before { content: "?"; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 750; display: grid; place-items: center; flex: 0 0 auto; margin-top: 1px; }
+  main.biz .hint-card { grid-column: 1 / -1; text-align: center; }
+  .empty { color: var(--muted); }
+  footer.pw { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 20px 40px; }
+  footer.pw a { color: var(--ink-2); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  footer.pw .mark { width: 20px; height: 20px; border-radius: 6px; }
+  footer.pw .mark::after { left: 4px; top: 5px; width: 12px; height: 8px; } footer.pw .mark::before { display: none; }
+  .nf { max-width: 520px; margin: 100px auto; text-align: center; }
+  .skeleton { height: 280px; background: var(--c); opacity: .15; }
 </style>
 </head>
 <body>
-<div id="app"></div>
-<footer>AI chat · ответы только из базы знаний компании</footer>
+<div id="app"><div class="skeleton"></div></div>
+<footer class="pw">AI chat · <a href="/" target="_blank"><span class="mark"></span>Zruyc AI</a></footer>
 <script>
 (function () {
   var slug = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -43,19 +61,20 @@
       }
       var d = x.j;
       document.title = d.business + ' · AI chat';
-      document.documentElement.style.setProperty('--c', d.color || '#0f766e');
-      var h = el('header');
+      document.documentElement.style.setProperty('--c', d.color || '#c2410c');
+      app.replaceChildren();
+      var h = el('header'); h.className = 'biz';
+      var av = el('div', (d.business || '?').slice(0, 1).toUpperCase()); av.className = 'av'; h.appendChild(av);
       h.appendChild(el('h1', d.business));
       h.appendChild(el('p', d.about || 'Հարցեր ունե՞ք։ Գրեք չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։ · Есть вопросы? Напишите в чат.'));
       if (d.contactPhone || d.contactEmail) {
         var c = el('div'); c.className = 'contacts';
         if (d.contactPhone) { var a = el('a', '☎ ' + d.contactPhone); a.href = 'tel:' + d.contactPhone.replace(/[^+\d]/g, ''); c.appendChild(a); }
-        if (d.contactPhone && d.contactEmail) c.appendChild(document.createTextNode('  ·  '));
         if (d.contactEmail) { var m = el('a', '✉ ' + d.contactEmail); m.href = 'mailto:' + d.contactEmail; c.appendChild(m); }
         h.appendChild(c);
       }
       app.appendChild(h);
-      var main = el('main');
+      var main = el('main'); main.className = 'biz';
       var s1 = el('section'); s1.appendChild(el('h2', 'Ծառայություններ և գներ'));
       var t = el('table');
       (d.prices || []).forEach(function (p) {

@@ -163,4 +163,81 @@
       final_title: 'Try it free for 14 days', final_sub: 'Your first answer in 10 minutes.',
     },
   };
+
+  // Sections added by the redesign (stats, "bible", channels, comparison).
+  var EXTRA = {
+    hy: {
+      nav_start: 'Սկսել անվճար', try_bot: 'Փորձել բոտը հիմա', made_in: 'Ստեղծված է Հայաստանում',
+      hero_langs: ['Հայերեն', 'Latinatar', 'Русский', 'English'],
+      stats: [['3+1', 'լեզու, ներառյալ լատինատառ հայերեն'], ['2–6 վ', 'պատասխանի միջին ժամանակ'], ['0', 'հորինված գին. թվերը ստուգվում են բազայով'], ['10 րոպե', 'գրանցումից մինչև առաջին պատասխանը']],
+      bible_eyebrow: 'Ինչու բոտը չի սխալվում', bible_title: 'Ձեր ընկերության «աստվածաշունչը»',
+      bible_sub: 'AI ուսուցիչը կարդում է ձեր գները, փաստաթղթերը և օպերատորների պատասխանները և կազմում է մեկ փաստաթուղթ։ Դուք ստուգում և հրապարակում եք այն, բոտը պատասխանում է միայն դրանով։',
+      bible_steps: [
+        ['Աղբյուրներ', 'Գիտելիքների բազա, գներ, PDF/տեքստեր, օպերատորների զրույցներ'],
+        ['AI ուսուցիչ', 'Կազմում է փաստերը, կանոնները, տոնը և երբ փոխանցել մարդուն'],
+        ['Դուք հաստատում եք', 'Տեսնում եք յուրաքանչյուր փոփոխություն և հրապարակում մեկ սեղմումով'],
+        ['Ճշգրիտ պատասխաններ', 'Բոտը չի հորինում գներ ու կանոններ, անհայտի դեպքում կանչում է մարդ'],
+      ],
+      ch_title: 'Բոլոր ալիքները՝ մեկ մուտքային արկղում', ch_sub: 'Կայքի չաթը աշխատում է այսօր։ Սոցցանցերը միանում են նույն բոտին և նույն արկղին։',
+      channels: [['Կայքի չաթ', 'Հիմա'], ['Telegram', 'Ծանուցումներ հիմա'], ['Instagram', 'Շուտով'], ['Facebook', 'Շուտով'], ['WhatsApp', 'Շուտով']],
+      cmp_title: 'Ստեղծված է հայկական բիզնեսի համար', cmp_sub: 'Համեմատություն միջազգային չաթ-բոտերի հետ։',
+      cmp_us: BRAND, cmp_them: 'Միջազգային գործիքներ',
+      cmp_rows: [
+        ['Հայերեն, լատինատառ և խառը խոսք', true, false],
+        ['Գներ դրամով, հաշիվ-ապրանքագիր', true, false],
+        ['Գրանցում առանց հրավերի, 14 օր անվճար', true, true],
+        ['Գների ստուգում. բոտը չի հորինում թվեր', true, false],
+        ['Աջակցություն հայերեն և ռուսերեն', true, false],
+      ],
+    },
+    ru: {
+      nav_start: 'Начать бесплатно', try_bot: 'Попробовать бота сейчас', made_in: 'Сделано в Армении',
+      hero_langs: ['Հայերեն', 'Latinatar', 'Русский', 'English'],
+      stats: [['3+1', 'языка, включая армянский латиницей'], ['2–6 с', 'среднее время ответа'], ['0', 'выдуманных цен: числа сверяются с базой'], ['10 минут', 'от регистрации до первого ответа']],
+      bible_eyebrow: 'Почему бот не ошибается', bible_title: '«Библия» вашей компании',
+      bible_sub: 'AI-учитель читает ваши цены, документы и ответы операторов и собирает из них один документ. Вы проверяете и публикуете его, а бот отвечает только по нему.',
+      bible_steps: [
+        ['Источники', 'База знаний, цены, PDF и тексты, диалоги операторов'],
+        ['AI-учитель', 'Собирает факты, правила, тон и когда звать человека'],
+        ['Вы утверждаете', 'Видите каждое изменение и публикуете одной кнопкой'],
+        ['Точные ответы', 'Бот не выдумывает цены и правила, а если не знает, зовёт человека'],
+      ],
+      ch_title: 'Все каналы в одном инбоксе', ch_sub: 'Чат на сайте работает уже сегодня. Соцсети подключаются к тому же боту и тому же инбоксу.',
+      channels: [['Чат на сайте', 'Сейчас'], ['Telegram', 'Уведомления сейчас'], ['Instagram', 'Скоро'], ['Facebook', 'Скоро'], ['WhatsApp', 'Скоро']],
+      cmp_title: 'Сделано для армянского бизнеса', cmp_sub: 'Сравнение с международными чат-ботами.',
+      cmp_us: BRAND, cmp_them: 'Международные сервисы',
+      cmp_rows: [
+        ['Армянский, латиница и смешанная речь', true, false],
+        ['Цены в драмах, оплата по счёту', true, false],
+        ['Регистрация без приглашения, 14 дней бесплатно', true, true],
+        ['Проверка цен: бот не выдумывает числа', true, false],
+        ['Поддержка на армянском и русском', true, false],
+      ],
+    },
+    en: {
+      nav_start: 'Start free', try_bot: 'Try the bot now', made_in: 'Made in Armenia',
+      hero_langs: ['Հայերեն', 'Latinatar', 'Русский', 'English'],
+      stats: [['3+1', 'languages, including Latin-script Armenian'], ['2–6 s', 'average reply time'], ['0', 'made-up prices: numbers are checked against your data'], ['10 min', 'from sign-up to the first answer']],
+      bible_eyebrow: 'Why the bot gets it right', bible_title: 'Your company "bible"',
+      bible_sub: 'An AI teacher reads your prices, documents and operator replies and compiles one document. You review and publish it, and the bot answers only from it.',
+      bible_steps: [
+        ['Sources', 'Knowledge base, prices, PDFs and texts, operator dialogs'],
+        ['AI teacher', 'Compiles facts, rules, tone and when to call a person'],
+        ['You approve', 'See every change and publish with one click'],
+        ['Accurate answers', 'The bot never invents prices or rules and calls a person when unsure'],
+      ],
+      ch_title: 'Every channel in one inbox', ch_sub: 'Website chat works today. Social networks connect to the same bot and the same inbox.',
+      channels: [['Website chat', 'Now'], ['Telegram', 'Alerts now'], ['Instagram', 'Soon'], ['Facebook', 'Soon'], ['WhatsApp', 'Soon']],
+      cmp_title: 'Built for Armenian businesses', cmp_sub: 'Compared with international chatbots.',
+      cmp_us: BRAND, cmp_them: 'International tools',
+      cmp_rows: [
+        ['Armenian, Latin script and mixed speech', true, false],
+        ['Prices in dram, pay by invoice', true, false],
+        ['Sign up without an invite, 14 days free', true, true],
+        ['Price checks: the bot never invents numbers', true, false],
+        ['Support in Armenian and Russian', true, false],
+      ],
+    },
+  };
+  for (var k in EXTRA) for (var key in EXTRA[k]) window.LANDING_I18N[k][key] = EXTRA[k][key];
 })();
