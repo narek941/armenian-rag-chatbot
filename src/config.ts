@@ -20,6 +20,16 @@ const Env = z.object({
   // Below it the hand-off stands: most such questions really are not in the base.
   ESCALATE_MIN: z.coerce.number().default(0.75),
 
+  // "Teacher" model: reads the company's data and compiles its «библия» (not in the customer's path,
+  // so it may be slow). Empty values fall back to the main LLM settings. To move it to a local
+  // server later, change only these: TEACHER_PROVIDER=ollama (+ OLLAMA_URL) or TEACHER_PROVIDER=openai
+  // with TEACHER_API_BASE=http://<gpu-server>:8000/v1 (vLLM) / http://<mac>:11434/v1 (Ollama).
+  TEACHER_PROVIDER: z.enum(['', 'ollama', 'openai', 'fake']).default(''),
+  TEACHER_API_BASE: z.string().default(''),
+  TEACHER_API_KEY: z.string().default(''),
+  TEACHER_MODEL: z.string().default(''),
+  TEACHER_TIMEOUT_MS: z.coerce.number().default(240_000),
+
   // Embedding adapter
   EMBED_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),
   EMBED_MODEL: z.string().default('bge-m3'),

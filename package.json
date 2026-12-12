@@ -15,6 +15,7 @@
     "eval": "tsx scripts/eval.ts",
     "kb:update": "tsx scripts/ingest.ts && tsx scripts/eval.ts",
     "ask": "tsx scripts/ask.ts",
+    "bible": "tsx scripts/bible.ts",
     "recall": "tsx scripts/recall.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

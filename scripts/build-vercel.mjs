@@ -31,7 +31,9 @@ for (const name of ['chat', 'admin', 'telegram']) {
   });
   writeFileSync(
     `${dir}/.vc-config.json`,
-    JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 60 }, null, 2),
+    // The admin function runs the teacher model (a long generation): 300 s (Vercel maximum with Fluid compute;
+    // set ADMIN_MAX_DURATION=60 if the project has Fluid compute off).
+    JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: name === 'admin' ? Number(process.env.ADMIN_MAX_DURATION ?? 300) : 60 }, null, 2),
   );
 }
 

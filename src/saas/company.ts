@@ -1,4 +1,5 @@
 import { rank, formatPrice, type Candidate, type Query, type Retriever } from '../rag/retrieve.js';
+import { botView } from '../bible/compile.js';
 import { rpc, type SupabaseEnv } from './supabase.js';
 
 export type PublicCompany = {
@@ -81,4 +82,21 @@ export function toCandidate(r: MatchRow, defaultSource = ''): Candidate {
     vec: Number(r.vec),
     ctx: { kind: 'kb', id: r.item_id, text: `Question: ${r.question}\nAnswer: ${r.answer}`, source: r.source || defaultSource || '—', verifiedAt: r.verified_at },
   };
+}
+
+// Published «библия» per company (customer-facing part), cached like the company settings.
+const bibleCache = new Map<string, { at: number; value: { version: number; text: string } | null }>();
+
+export async function loadBible(env: SupabaseEnv, companyId: string): Promise<{ version: number; text: string } | null> {
+  const hit = bibleCache.get(companyId);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
+  let value: { version: number; text: string } | null = null;
+  try {
+    const b = await rpc<{ version: number; content: string } | null>(env, 'bot_bible', { p_company: companyId });
+    value = b?.content ? { version: b.version, text: botView(b.content) } : null;
+  } catch {
+    value = null; // database without migration 005: answer from the knowledge base only
+  }
+  bibleCache.set(companyId, { at: Date.now(), value });
+  return value;
 }

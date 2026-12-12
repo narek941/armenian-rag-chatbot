@@ -21,7 +21,7 @@ export function buildMessages(
   question: string,
   lang: Lang,
   contexts: Context[],
-  opts: { history?: Turn[]; topics?: string[] } = {},
+  opts: { history?: Turn[]; topics?: string[]; guide?: boolean } = {},
 ): ChatMessage[] {
   const topics = (opts.topics ?? []).slice(0, 12).join(', ');
   const system = `You are the friendly customer-support assistant of "${business}", a business in Yerevan, Armenia.
@@ -40,7 +40,12 @@ Rules for answers:
 2. Prices, phone numbers, addresses, dates and hours must be copied exactly as written. Never calculate, round, estimate or invent a number.
 3. Use the CONVERSATION SO FAR to understand follow-up questions ("and for an LLC?", "how much is it?"), but facts still come only from the CONTEXT.
 4. Reply in ${LANG_NAME[lang]}. Be short, warm and polite. No markdown headings.
-5. On the last line write the numbers of the CONTEXT blocks you used, like: SOURCES: 1,2 — or SOURCES: - if you used none.`;
+5. On the last line write the numbers of the CONTEXT blocks you used, like: SOURCES: 1,2 — or SOURCES: - if you used none.${
+    opts.guide
+      ? `
+6. The last CONTEXT block is the COMPANY GUIDE written for you by the company. Its facts count as CONTEXT. Talk in the tone it describes, hand off in the situations it lists, and never say or promise what it forbids. If a numbered entry above it and the guide disagree, trust the entry above.`
+      : ''
+  }`;
 
   const history = (opts.history ?? [])
     .slice(-6)

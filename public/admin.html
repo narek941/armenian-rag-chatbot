@@ -236,7 +236,7 @@ const roleName = (r) => ({ owner: 'владелец', admin: 'админ', staff
 // ---------- company console ----------
 let C = null; // current company row + role
 const TABS = [
-  ['dialogs', 'Диалоги', false], ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true],
+  ['dialogs', 'Диалоги', false], ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true], ['bible', 'Библия', true],
   ['questionnaire', 'Анкета', false], ['review', 'Проверка', true], ['handoff', 'Если бот не знает', true],
   ['widget', 'Виджет и тест', false], ['team', 'Команда', true], ['log', 'Журнал', true],
 ];
@@ -340,6 +340,30 @@ async function reindex(loud) {
     toast('Индекс: ' + e.message, true);
   }
 }
+
+const BIBLE_TEMPLATE = `## 🏢 О компании
+—
+
+## 💰 Услуги и цены
+—
+
+## 📋 Правила и условия
+—
+
+## ❓ Частые вопросы
+—
+
+## 🗣 Тон и стиль общения
+—
+
+## 🙋 Когда передавать человеку
+—
+
+## 🚫 Чего нельзя говорить и обещать
+—
+
+## 🕳 Пробелы: чего не хватает
+—`;
 
 const VIEWS = {
   // ----- dialogs: conversations handed off to a person -----
@@ -547,6 +571,129 @@ const VIEWS = {
         h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => { const tr = line({ item: '', aliases: '', price_amd: null, price_note: '', source: '' }); body.prepend(tr); tr.querySelector('input').focus(); } }, '+ Добавить'), ' ', imp)),
       h('table', {}, h('thead', {}, h('tr', {}, ['Услуга', 'Другие названия', 'Цена, ֏', 'Примечание', 'Источник', ''].map((x) => h('th', {}, x)))), body),
       h('div', { class: 'muted', style: 'margin-top:8px' }, 'CSV: item, aliases, price_amd, price_note, source, verified_at. Нажмите ✓, чтобы сохранить строку.')));
+  },
+
+  // ----- «библия»: the teacher model compiles the company guide; the bot answers from the published version -----
+  async bible(pane) {
+    let versions;
+    try {
+      versions = check(await sb.from('company_bibles').select('id, version, status, origin, model, notes, sources, created_at, published_at')
+        .eq('company_id', C.id).order('version', { ascending: false }).limit(50));
+    } catch (e) {
+      pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Библия'),
+        h('p', {}, 'В базе ещё нет таблиц библии. Выполните supabase/migrations/20261212_005_bible.sql в SQL Editor Supabase.'),
+        h('div', { class: 'muted' }, e.message)));
+      return;
+    }
+    const docs = check(await sb.from('company_documents').select('id, title, kind, created_at, content').eq('company_id', C.id).order('created_at', { ascending: false }));
+    const STATUS = { published: ['опубликована', 'tag'], draft: ['черновик', 'tag w'], archived: ['архив', 'tag r'] };
+    const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const reload = () => VIEWS.bible(pane);
+
+    // Teacher: generate a new version.
+    const lang = h('select', {}, h('option', { value: 'hy' }, 'Армянский'), h('option', { value: 'ru' }, 'Русский'), h('option', { value: 'en' }, 'English'));
+    lang.value = localStorage.getItem('bible-lang') || 'hy';
+    const progress = h('span', { class: 'muted' });
+    const gen = h('button', { class: 'btn p', onclick: () => run(gen, async () => {
+      localStorage.setItem('bible-lang', lang.value);
+      const t0 = Date.now();
+      const tick = setInterval(() => (progress.textContent = `⏳ учитель читает данные и пишет библию… ${Math.round((Date.now() - t0) / 1000)} с (обычно 1–3 минуты)`), 1000);
+      try {
+        const r = await api('bible_generate', { companyId: C.id, lang: lang.value });
+        toast(`Готов черновик v${r.version}`);
+        progress.textContent = '';
+        await reload();
+        openVersion(r.id);
+      } finally { clearInterval(tick); progress.textContent = ''; }
+    }) }, '✨ Сгенерировать новую версию');
+    const teacherCard = h('div', { class: 'card' }, h('h2', {}, 'Библия компании'),
+      h('p', { class: 'muted' }, 'Модель-учитель читает всё, что знает о компании: базу знаний, цены, документы ниже, диалоги операторов с клиентами и вопросы, на которые бот не смог ответить. Из этого она пишет «библию»: факты, услуги и цены, правила, частые вопросы, тон общения, когда звать человека и чего нельзя обещать. Бот отвечает клиентам по опубликованной версии. Раздел 🕳 «Пробелы» видите только вы: это то, что стоит добавить в базу.'),
+      h('div', { class: 'row', style: 'align-items:flex-end' }, field('Язык библии', lang), h('div', { style: 'flex:2' }, gen)), progress);
+
+    // Documents for the teacher.
+    const dTitle = h('input', { placeholder: 'Название: прайс 2027, правила записи, экспорт чата Instagram…' });
+    const dKind = h('select', {}, h('option', { value: 'text' }, 'Текст / документ'), h('option', { value: 'csv' }, 'Таблица CSV'), h('option', { value: 'chat' }, 'Переписка с клиентами'));
+    const dBody = h('textarea', { placeholder: 'Вставьте текст или загрузите файл (.txt, .md, .csv, .json)', style: 'min-height:120px' });
+    const load = h('button', { class: 'btn', onclick: () => run(load, async () => {
+      const i = h('input', { type: 'file', accept: '.txt,.md,.csv,.json,.html,text/*' });
+      i.onchange = async () => {
+        const f = i.files[0]; if (!f) return;
+        if (f.size > 400_000) return toast('Файл больше 400 КБ: разбейте на части', true);
+        dBody.value = await f.text();
+        if (!dTitle.value) dTitle.value = f.name;
+        if (/\.csv$/i.test(f.name)) dKind.value = 'csv';
+      };
+      i.click();
+    }) }, 'Загрузить файл');
+    const addDoc = h('button', { class: 'btn p', onclick: () => run(addDoc, async () => {
+      const row = { company_id: C.id, title: dTitle.value.trim(), kind: dKind.value, content: dBody.value.trim() };
+      if (!row.title || !row.content) throw new Error('Нужны название и текст');
+      if (row.content.length > 200000) throw new Error('Не больше 200 000 символов в одном документе');
+      check(await sb.from('company_documents').insert(row)); toast('Документ добавлен'); await reload();
+    }) }, 'Добавить документ');
+    const docsCard = h('div', { class: 'card' }, h('h2', {}, 'Документы для учителя'),
+      h('div', { class: 'muted' }, 'Всё, чего нет в базе знаний: прайсы, договоры, правила, описания услуг, выгрузки переписок из мессенджеров. Учитель берёт отсюда факты и тон. Не загружайте пароли и личные данные клиентов.'),
+      docs.length ? h('table', { style: 'margin-top:10px' }, h('tbody', {}, docs.map((d) => h('tr', {},
+        h('td', {}, h('b', {}, d.title), ' ', h('span', { class: 'tag' }, { text: 'текст', csv: 'CSV', chat: 'переписка' }[d.kind] || d.kind)),
+        h('td', { class: 'muted' }, `${d.content.length.toLocaleString('ru-RU')} симв.`), h('td', { class: 'muted' }, fmt(d.created_at)),
+        h('td', { style: 'text-align:right' }, h('button', { class: 'btn s d', onclick: (e) => run(e.target, async () => {
+          if (!confirm(`Удалить «${d.title}»?`)) return;
+          check(await sb.from('company_documents').delete().eq('id', d.id)); await reload();
+        }) }, '✕'))))))
+        : h('div', { style: 'margin-top:10px' }, 'Пока нет документов.'),
+      h('div', { class: 'row' }, field('Название', dTitle), h('div', { style: 'flex:0 0 200px' }, field('Тип', dKind))),
+      field('Текст', dBody), h('div', { class: 'actions' }, addDoc, load));
+
+    // Versions + editor.
+    const editor = h('div', { class: 'card' }, h('div', { class: 'muted' }, versions.length ? 'Выберите версию.' : 'Версий пока нет: нажмите «Сгенерировать новую версию» или напишите библию вручную.'));
+    async function openVersion(id) {
+      const b = check(await sb.from('company_bibles').select('*').eq('id', id).single());
+      const ta = h('textarea', { value: b.content, style: 'min-height:520px;font-family:ui-monospace,monospace;font-size:13px' });
+      const [st, cls] = STATUS[b.status] || [b.status, 'tag'];
+      const src = b.sources || {};
+      const pub = h('button', { class: 'btn p', onclick: () => run(pub, async () => {
+        if (ta.value !== b.content) throw new Error('Есть несохранённые правки: сначала «Сохранить как новую версию»');
+        if (!confirm(`Опубликовать v${b.version}? Бот сразу начнёт отвечать по ней.`)) return;
+        check(await sb.rpc('bible_publish', { p_bible: b.id })); toast(`v${b.version} опубликована`); await reload(); openVersion(b.id);
+      }) }, '🚀 Опубликовать');
+      const save = h('button', { class: 'btn', onclick: () => run(save, async () => {
+        const text = ta.value.trim(); if (!text) throw new Error('Пусто');
+        const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: text, p_origin: 'manual', p_model: '', p_notes: `правка v${b.version}`, p_sources: {} }));
+        toast(`Сохранено как v${r.version}`); await reload(); openVersion(r.id);
+      }) }, 'Сохранить как новую версию');
+      const unpub = h('button', { class: 'btn d', onclick: () => run(unpub, async () => {
+        if (!confirm('Снять библию с публикации? Бот будет отвечать только по базе знаний.')) return;
+        check(await sb.rpc('bible_unpublish', { p_company: C.id })); await reload();
+      }) }, 'Снять с публикации');
+      const del = h('button', { class: 'btn d', onclick: () => run(del, async () => {
+        if (!confirm(`Удалить черновик v${b.version}?`)) return;
+        check(await sb.from('company_bibles').delete().eq('id', b.id)); await reload();
+      }) }, 'Удалить черновик');
+      editor.replaceChildren(
+        h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Версия ${b.version} `, h('span', { class: cls }, st)),
+          h('div', { class: 'muted', style: 'text-align:right' }, b.origin === 'teacher' ? `учитель ${b.model}` : 'вручную', ' · ', fmt(b.created_at))),
+        b.origin === 'teacher' ? h('div', { class: 'muted' }, `Прочитано: база ${src.kb ?? 0}, цены ${src.prices ?? 0}, документы ${src.documents ?? 0}, диалоги ${src.dialogs ?? 0}, вопросы без ответа ${src.unanswered ?? 0}${src.ms ? ` · ${Math.round(src.ms / 1000)} с` : ''}`) : null,
+        b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#fff7ed;border-color:#fed7aa;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
+        ta,
+        h('div', { class: 'actions' }, b.status !== 'published' ? pub : null, save, b.status === 'published' ? unpub : null, b.status === 'draft' ? del : null,
+          h('span', { class: 'muted' }, 'Проверьте цены и факты перед публикацией. Проверить ответы бота: вкладка «Виджет и тест».')));
+    }
+    const list = h('div', { class: 'card' }, h('h2', {}, 'Версии'),
+      versions.length ? h('table', {}, h('tbody', {}, versions.map((v) => {
+        const [st, cls] = STATUS[v.status] || [v.status, 'tag'];
+        return h('tr', { style: 'cursor:pointer', onclick: () => run(null, () => openVersion(v.id)) },
+          h('td', {}, h('b', {}, 'v' + v.version)), h('td', {}, h('span', { class: cls }, st)),
+          h('td', { class: 'muted' }, v.origin === 'teacher' ? 'учитель' : 'вручную'), h('td', { class: 'muted' }, fmt(v.created_at)),
+          h('td', {}, v.notes && v.origin === 'teacher' ? '⚠' : ''));
+      }))) : h('div', { class: 'muted' }, 'Пусто.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn s', onclick: () => run(null, async () => {
+        const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: BIBLE_TEMPLATE, p_origin: 'manual', p_model: '', p_notes: '', p_sources: {} }));
+        await reload(); openVersion(r.id);
+      }) }, '+ Написать вручную')));
+
+    pane.replaceChildren(teacherCard, h('div', { class: 'dlg' }, list, editor), docsCard);
+    const pubV = versions.find((v) => v.status === 'published') || versions[0];
+    if (pubV) await openVersion(pubV.id);
   },
 
   // ----- staff questionnaire -----
