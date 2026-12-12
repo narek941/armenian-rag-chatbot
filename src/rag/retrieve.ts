@@ -3,7 +3,7 @@ import { toVector } from '../db.js';
 import { lexScore, trigrams } from './lexical.js';
 
 export type Context = {
-  kind: 'kb' | 'price';
+  kind: 'kb' | 'price' | 'bible';
   id: string;
   score: number; // hybrid score used for ordering
   vecScore: number; // best cosine similarity, 0..1
