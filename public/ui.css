@@ -180,8 +180,23 @@ code { font-family: var(--mono); font-size: .92em; background: var(--sunken); pa
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* ---------- app top bar (start, billing) ---------- */
-.top { background: rgba(255,255,255,.9); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.top { background: rgba(12,10,9,.94); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid rgba(255,255,255,.08); position: sticky; top: 0; z-index: 20; color: #f5f3f1; }
 .top .in { max-width: 1080px; margin: 0 auto; padding: 0 20px; height: 62px; display: flex; align-items: center; gap: 14px; }
+/* The app bar is dark like the landing page, so the whole product reads as one. */
+.top .logo, .top .logo:hover { color: #f5f3f1; }
+.top .muted, .top .who { color: #a8a29e; }
+.top a:not(.btn):not(.logo) { color: #e7e5e4; }
+.top .btn:not(.p) { background: transparent; border-color: rgba(255,255,255,.28); color: #f5f3f1; box-shadow: none; }
+.top .btn:not(.p):hover { border-color: rgba(255,255,255,.55); color: #fff; }
+.top .btn.l { border-color: transparent; }
+.top .lang { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
+.top .lang button { color: #a8a29e; }
+.top .lang button:hover { color: #fff; }
+.top .lang button.on { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
+.top .site { font-size: 14px; text-decoration: none; }
+/* Entry screens (log in, sign up) sit on the same dark backdrop as the landing hero. */
+body.entry { background: radial-gradient(900px 520px at 50% -120px, rgba(251,146,60,.18), transparent 70%), #0c0a09; min-height: 100vh; }
+body.entry .auth { border-color: transparent; }
 .sp { flex: 1; }
 
 /* ---------- chat bubbles (admin test chat, dialogs) ---------- */
