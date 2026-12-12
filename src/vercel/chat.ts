@@ -16,7 +16,7 @@ import { parse } from 'csv-parse/sync';
 import { KbRow, PriceRow, validateRows } from '../kb/load.js';
 import { clientIp, cors, query, rateLimiter, readJson, send } from './http.js';
 import { supabaseEnv, rpc } from '../saas/supabase.js';
-import { loadCompany, SupabaseRetriever, type PublicCompany } from '../saas/company.js';
+import { loadBible, loadCompany, SupabaseRetriever, type PublicCompany } from '../saas/company.js';
 import { findContact, notifyAll } from '../saas/telegram.js';
 
 // Public info for the demo page (business name, price list, FAQ topics), straight from the CSVs.
@@ -210,8 +210,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
 
     const topics = [...new Set(company.questions.map((q) => q.topic).filter(Boolean))];
+    const bible = await loadBible(sb, company.id);
     const r = await answerQuestion(
-      { retriever: new SupabaseRetriever(sb, company.id, company.name), llm, fastLlm, embedder, topics, business: company.name },
+      { retriever: new SupabaseRetriever(sb, company.id, company.name), llm, fastLlm, embedder, topics, business: company.name, bible },
       message,
       history,
     );

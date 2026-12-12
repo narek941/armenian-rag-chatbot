@@ -4,77 +4,120 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка бота</title>
+<meta name="theme-color" content="#c2410c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
+<link rel="stylesheet" href="/ui.css">
 <style>
-  :root { --c: #0f766e; --bg: #f6f6f4; --line: #e3e5e8; --muted: #6b7280; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: #1d1d1b; }
-  .top { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
-  .top b { font-size: 16px; }
-  .top .sp { flex: 1; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 80px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 0 0 10px; }
-  .muted { color: var(--muted); font-size: 13px; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-  nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
-  nav.tabs button { border: 1px solid #d1d5db; background: #fff; padding: 7px 13px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; }
-  nav.tabs button.on { background: var(--c); color: #fff; border-color: var(--c); }
-  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 3px; }
-  input, textarea, select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font: inherit; background: #fff; }
-  textarea { min-height: 80px; resize: vertical; }
-  input[type=color] { padding: 2px; height: 38px; width: 70px; }
-  input[type=checkbox] { width: auto; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; } .row > * { flex: 1; min-width: 160px; }
-  .btn { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; background: #e5e7eb; color: #111; }
-  .btn.p { background: var(--c); color: #fff; }
-  .btn.d { background: #fee2e2; color: #991b1b; }
-  .btn.s { padding: 4px 10px; font-size: 13px; }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px; border-bottom: 1px solid var(--line); }
-  td { padding: 6px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
-  td input { padding: 5px 7px; }
-  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: #e0f2f1; color: var(--c); }
-  .tag.w { background: #fff7ed; color: #9a3412; }
-  .list .item { border-bottom: 1px solid #f0f0f0; padding: 10px 0; display: flex; gap: 10px; align-items: flex-start; }
-  .list .item .grow { flex: 1; min-width: 0; }
-  .list .item .q { font-weight: 600; }
-  .list .item .a { color: #374151; white-space: pre-wrap; font-size: 14px; }
-  pre.code { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
-  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 10; max-width: 90vw; }
-  #toast.err { background: #991b1b; }
-  .auth { max-width: 380px; margin: 60px auto; }
-  .chat { border: 1px solid var(--line); border-radius: 10px; height: 340px; overflow-y: auto; padding: 10px; background: #f9fafb; display: flex; flex-direction: column; gap: 6px; }
-  .chat .m { max-width: 85%; padding: 7px 11px; border-radius: 12px; white-space: pre-wrap; font-size: 14px; }
-  .chat .me { align-self: flex-end; background: var(--c); color: #fff; }
-  .chat .bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
-  .chat .hand { background: #fff8ea; border-color: #f3d28b; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-  .company-link { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; background: #fff; margin-bottom: 8px; }
-  .company-link:hover { border-color: var(--c); }
-  .dlg { display: grid; grid-template-columns: minmax(240px, 330px) 1fr; gap: 14px; }
-  @media (max-width: 760px) { .dlg { grid-template-columns: 1fr; } }
-  .dlg-list { max-height: 640px; overflow-y: auto; padding: 0; }
-  .dlg-item { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
-  .dlg-item:hover { background: #f9fafb; } .dlg-item.on { background: #ecfdf5; }
-  .dlg-item .t { font-size: 14px; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dlg .chat { height: 440px; }
-  .chat .op { align-self: flex-end; background: #eef6ff; border: 1px solid #bfdcff; color: #111; }
-  .chat .sys { align-self: center; font-size: 12px; color: var(--muted); background: none; }
-  .chat .who { display: block; font-size: 11px; color: var(--muted); }
-  .tag.r { background: #fee2e2; color: #991b1b; }
-  .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+  /* ---- page chrome outside a company (login, company list) ---- */
+  body.in-console > .top { display: none; }
+  .top .in { max-width: 1120px; }
+  #app.solo { max-width: 1040px; margin: 0 auto; padding: 28px 20px 80px; }
+  .auth { max-width: 420px; margin: 56px auto; padding: 32px; border-radius: var(--r-xl); box-shadow: var(--sh); }
+  .auth h1 { font-size: 26px; }
+  .company-link { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: inherit; background: var(--surface); margin-bottom: 8px; transition: border-color .15s, box-shadow .15s; }
+  .company-link:hover { border-color: var(--brand-line); box-shadow: var(--sh); color: inherit; }
+  .company-link .av { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; flex: 0 0 auto; }
+
+  /* ---- company console: sidebar + main ---- */
+  .console { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .sb-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .sb-co { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--line); }
+  .sb-co .av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; flex: 0 0 auto; }
+  .sb-co b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-co .muted { font-size: 12px; }
+  .sb-co > div { min-width: 0; flex: 1; }
+  nav.tabs { flex: 1; overflow-y: auto; padding: 10px; }
+  nav.tabs .grp { font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 14px 10px 6px; }
+  nav.tabs .grp:first-child { padding-top: 4px; }
+  nav.tabs button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-2); text-align: left; }
+  nav.tabs button svg { color: var(--muted); flex: 0 0 auto; }
+  nav.tabs button:hover { background: var(--sunken); color: var(--ink); }
+  nav.tabs button.on { background: var(--brand-soft); color: var(--brand-hover); font-weight: 650; }
+  nav.tabs button.on svg { color: var(--brand); }
+  /* Dark sidebar, matching the landing page and app bar. */
+  .sidebar { background: #0c0a09; border-right-color: #0c0a09; color: #e7e5e4; }
+  .sidebar .logo, .sidebar .logo:hover { color: #f5f3f1; }
+  .sb-head { border-bottom-color: rgba(255,255,255,.08); }
+  .sb-co { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); }
+  .sb-co b { color: #f5f3f1; } .sb-co .muted, .sb-co a { color: #a8a29e; }
+  nav.tabs .grp { color: #a8a29e; }
+  nav.tabs button { color: #d6d3d1; } nav.tabs button svg { color: #a8a29e; }
+  nav.tabs button:hover { background: rgba(255,255,255,.06); color: #fff; }
+  nav.tabs button.on { background: rgba(251,146,60,.16); color: #fed7aa; } nav.tabs button.on svg { color: #fb923c; }
+  .sidebar .sb-foot { border-top-color: rgba(255,255,255,.08); }
+  .sidebar .sb-foot .who { color: #a8a29e; }
+  .sidebar .sb-foot a, .sidebar .sb-foot button.lnk { color: #d6d3d1; }
+  .sidebar .sb-foot a:hover, .sidebar .sb-foot button.lnk:hover { color: #fed7aa; }
+  .sb-foot { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .sb-foot .who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-foot a, .sb-foot button.lnk { display: flex; align-items: center; gap: 8px; color: var(--ink-2); text-decoration: none; background: none; border: 0; font: inherit; padding: 4px 0; cursor: pointer; }
+  .sb-foot a:hover, .sb-foot button.lnk:hover { color: var(--brand); }
+  .main { min-width: 0; }
+  .main-head { display: flex; align-items: center; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--line); background: rgba(250,248,246,.9); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  .main-head h1 { font-size: 21px; margin: 0; }
+  .main-head .sp { flex: 1; }
+  .index-st { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .pane { padding: 24px 28px 80px; max-width: 1240px; }
+  .menu-btn { display: none; }
+  @media (max-width: 920px) {
+    .console { grid-template-columns: 1fr; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; width: 280px; z-index: 50; transform: translateX(-100%); transition: transform .2s var(--ease); box-shadow: var(--sh-lg); }
+    .console.nav-open .sidebar { transform: none; }
+    .console.nav-open::after { content: ""; position: fixed; inset: 0; background: rgba(28,25,23,.35); z-index: 40; }
+    .menu-btn { display: inline-flex; }
+    .main-head { padding: 12px 16px; flex-wrap: nowrap; } .main-head .lbl, .main-head .index-st { display: none; } .main-head h1 { font-size: 18px; } .pane { padding: 16px 14px 80px; }
+  }
+
+  /* ---- dialogs: list | conversation | customer ---- */
+  .dlg { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 16px; }
+  .inbox { display: grid; grid-template-columns: 320px 1fr 260px; height: calc(100vh - 190px); min-height: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--sh-sm); }
+  .inbox > * { min-width: 0; }
+  .ib-list { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .ib-list .ib-tools { padding: 12px; border-bottom: 1px solid var(--line); }
+  .dlg-list { overflow-y: auto; flex: 1; padding: 0; margin: 0; border: 0; box-shadow: none; border-radius: 0; }
+  .dlg-item { padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 10px; }
+  .dlg-item:hover { background: var(--bg); } .dlg-item.on { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+  .dlg-item .av, .ib-side .av { width: 36px; height: 36px; border-radius: 50%; background: var(--sunken); color: var(--ink-2); display: grid; place-items: center; font-weight: 650; font-size: 14px; flex: 0 0 auto; }
+  .dlg-item .bd { min-width: 0; flex: 1; }
+  .dlg-item .top-l { display: flex; align-items: center; gap: 6px; }
+  .dlg-item .top-l b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .dlg-item .top-l .muted { margin-left: auto; white-space: nowrap; font-size: 12px; }
+  .dlg-item .t { font-size: 13.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .dlg-item .tag { margin-top: 6px; }
+  .ib-conv { display: flex; flex-direction: column; min-height: 0; }
+  .ib-conv .ib-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ib-conv .chat { flex: 1; height: auto; border: 0; border-radius: 0; }
+  .ib-compose { border-top: 1px solid var(--line); padding: 12px; }
+  .ib-compose textarea { min-height: 64px; }
+  .ib-side { border-left: 1px solid var(--line); padding: 18px 16px; overflow-y: auto; background: var(--bg); }
+  .ib-side .av { width: 52px; height: 52px; font-size: 18px; margin-bottom: 10px; background: var(--brand-soft); color: var(--brand); }
+  .ib-side h3 { margin: 0 0 2px; }
+  .ib-side .kv { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--line); word-break: break-word; }
+  .ib-side .kv svg { color: var(--muted); flex: 0 0 auto; margin-top: 1px; }
+  .ib-empty { display: grid; place-items: center; height: 100%; text-align: center; color: var(--muted); padding: 24px; }
+  @media (max-width: 1180px) { .inbox { grid-template-columns: 300px 1fr; } .ib-side { display: none; } }
+  @media (max-width: 760px) { .inbox { grid-template-columns: 1fr; height: auto; } .ib-list { border-right: 0; max-height: 360px; } .ib-conv { min-height: 520px; border-top: 1px solid var(--line); } .dlg { grid-template-columns: 1fr; } }
+  .dlg .card { margin: 0; }
+  .pane .card { overflow-x: auto; }
 </style>
 </head>
 <body>
-<div class="top"><b>🤖 Бот-админка</b><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Выйти</button></div>
-<div class="wrap" id="app"></div>
+<div class="top"><div class="in"><a class="logo" href="/"><i></i><span>Zruyc AI</span></a><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Выйти</button></div></div>
+<main id="app" class="solo"></main>
 <div id="toast"></div>
 <script src="/config.js"></script>
+<script src="/icons.js"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
+// Native replaceChildren()/append() print null and false as text; the views build optional parts inline, so drop them.
+for (const m of ['replaceChildren', 'append']) {
+  const orig = Element.prototype[m];
+  Element.prototype[m] = function (...kids) { return orig.apply(this, kids.filter((k) => k != null && k !== false)); };
+}
 const cfg = window.APP_CONFIG || {};
 const app = document.getElementById('app');
 if (!cfg.supabaseUrl) { app.textContent = 'Supabase не настроен на сервере (SUPABASE_URL).'; throw new Error('no supabase'); }
@@ -94,7 +137,13 @@ function h(tag, attrs, ...kids) {
   for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
   return e;
 }
-const field = (label, input) => h('div', {}, h('label', {}, label), input);
+// A label tied to its control (screen readers announce it; clicking the label focuses the field).
+let fieldSeq = 0;
+const field = (label, input, hint) => {
+  const ctl = input.matches('input,select,textarea') ? input : input.querySelector('input,select,textarea');
+  if (ctl && !ctl.id) ctl.id = 'f' + ++fieldSeq;
+  return h('div', {}, h('label', { for: ctl ? ctl.id : null }, label), input, hint || null);
+};
 let toastTimer;
 function toast(msg, err) {
   const t = document.getElementById('toast');
@@ -162,6 +211,7 @@ sb.auth.onAuthStateChange((ev, s) => {
 document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); go('/admin'); };
 
 async function route() {
+  document.body.classList.remove('in-console', 'entry'); app.className = 'solo';
   if (!session) return renderAuth();
   await sb.rpc('accept_invites');
   const slug = slugFromPath();
@@ -171,6 +221,7 @@ async function route() {
 
 // ---------- auth ----------
 function renderAuth() {
+  document.body.classList.add('entry');
   const email = h('input', { type: 'email', placeholder: 'email@company.am', autocomplete: 'email' });
   const pass = h('input', { type: 'password', placeholder: 'Пароль (мин. 8 символов)', autocomplete: 'current-password' });
   const msg = h('div', { class: 'muted', style: 'margin-top:10px' });
@@ -182,17 +233,19 @@ function renderAuth() {
     const d = check(await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { emailRedirectTo: location.origin + location.pathname } }));
     msg.textContent = d.session ? '' : 'Готово. Подтвердите e-mail по ссылке из письма, затем войдите.';
   }) }, 'Регистрация');
-  const reset = h('button', { class: 'btn s', onclick: () => run(reset, async () => {
+  const reset = h('button', { class: 'btn l', onclick: () => run(reset, async () => {
     if (!email.value.trim()) throw new Error('Введите e-mail');
     check(await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + '/admin' }));
     msg.textContent = 'Письмо для смены пароля отправлено.';
   }) }, 'Забыли пароль?');
   pass.onkeydown = (e) => { if (e.key === 'Enter') login.click(); };
   app.replaceChildren(h('div', { class: 'auth card' },
+    h('a', { class: 'logo', href: '/', style: 'margin-bottom:22px' }, h('i'), 'Zruyc AI'),
     h('h1', {}, 'Вход для компаний'),
     h('div', { class: 'muted' }, 'Каждая компания настраивает своего бота: база знаний, цены, приветствие, контакты.'),
     field('E-mail', email), field('Пароль', pass),
-    h('div', { class: 'actions' }, login, signup, reset), msg));
+    h('div', { class: 'actions' }, login, signup, reset), msg,
+    h('div', { class: 'muted', style: 'margin-top:18px' }, 'Новая компания? ', h('a', { href: '/start' }, 'Пройдите быструю настройку за 10 минут'))));
 }
 
 // Password recovery link lands here with a recovery session: ask for the new password.
@@ -204,7 +257,7 @@ sb.auth.onAuthStateChange(async (ev) => {
 
 // ---------- company list ----------
 async function myCompanies() {
-  const rows = check(await sb.from('company_members').select('role, companies(id, slug, name)').eq('user_id', session.user.id));
+  const rows = check(await sb.from('company_members').select('role, companies(id, slug, name, color)').eq('user_id', session.user.id));
   return rows.filter((r) => r.companies).map((r) => ({ ...r.companies, role: r.role }));
 }
 
@@ -225,7 +278,8 @@ async function renderCompanies() {
     h('h1', {}, 'Мои компании'),
     h('div', { class: 'card' },
       list.length ? list.map((c) => h('a', { class: 'company-link', href: '/admin/' + c.slug, onclick: (e) => { e.preventDefault(); go('/admin/' + c.slug); } },
-        h('b', {}, c.name), ' ', h('span', { class: 'muted' }, '/' + c.slug), ' ', h('span', { class: 'tag' }, roleName(c.role))))
+        h('span', { class: 'av', style: 'background:' + (c.color || 'var(--brand)') }, (c.name || c.slug).slice(0, 1).toUpperCase()),
+        h('span', { style: 'flex:1;min-width:0' }, h('b', {}, c.name), ' ', h('span', { class: 'muted' }, '/' + c.slug)), h('span', { class: 'tag plain' }, roleName(c.role))))
         : h('div', { class: 'muted' }, 'Пока нет компаний. Создайте свою или попросите владельца пригласить вас по e-mail.')),
     h('div', { class: 'card' }, h('h2', {}, 'Новая компания'),
       h('div', { class: 'row' }, field('Название', name), field('Адрес (slug): бот будет по ссылке /slug', slug)),
@@ -235,10 +289,13 @@ const roleName = (r) => ({ owner: 'владелец', admin: 'админ', staff
 
 // ---------- company console ----------
 let C = null; // current company row + role
+// [id, label, admin only, icon, group]
 const TABS = [
-  ['dialogs', 'Диалоги', false], ['settings', 'Компания', true], ['kb', 'База знаний', true], ['prices', 'Цены', true],
-  ['questionnaire', 'Анкета', false], ['review', 'Проверка', true], ['handoff', 'Если бот не знает', true],
-  ['widget', 'Виджет и тест', false], ['team', 'Команда', true], ['log', 'Журнал', true],
+  ['dialogs', 'Диалоги', false, 'inbox', 'Работа'], ['log', 'Журнал', true, 'list', 'Работа'],
+  ['kb', 'База знаний', true, 'database', 'Знания бота'], ['prices', 'Цены', true, 'tag', 'Знания бота'], ['bible', 'Библия', true, 'book', 'Знания бота'],
+  ['questionnaire', 'Анкета', false, 'clipboard', 'Знания бота'], ['review', 'Проверка', true, 'checkCircle', 'Знания бота'],
+  ['settings', 'Компания', true, 'building', 'Настройки'], ['handoff', 'Если бот не знает', true, 'help', 'Настройки'],
+  ['widget', 'Виджет и тест', false, 'code', 'Настройки'], ['team', 'Команда', true, 'users', 'Настройки'],
 ];
 
 async function renderCompany(slug) {
@@ -251,25 +308,47 @@ async function renderCompany(slug) {
   }
   const me = check(await sb.from('company_members').select('role').eq('company_id', company.id).eq('user_id', session.user.id).single());
   C = { ...company, role: me.role, admin: me.role !== 'staff' };
-  document.documentElement.style.setProperty('--c', C.color || '#0f766e');
   document.title = C.name + ' · админка';
   const tabs = TABS.filter(([, , adminOnly]) => C.admin || !adminOnly);
-  const pane = h('div');
-  const status = h('span', { class: 'muted' });
-  const nav = h('nav', { class: 'tabs' }, tabs.map(([id, label]) => h('button', { 'data-t': id, onclick: () => show(id) }, label)));
+  const pane = h('div', { class: 'pane', id: 'pane' });
+  const status = h('span', { class: 'index-st' });
+  const title = h('h1', {});
+  let lastGroup = null;
+  const nav = h('nav', { class: 'tabs', 'aria-label': 'Разделы' }, tabs.flatMap(([id, label, , ic, grp]) => {
+    const out = [];
+    if (grp !== lastGroup) { out.push(h('div', { class: 'grp' }, grp)); lastGroup = grp; }
+    out.push(h('button', { 'data-t': id, onclick: () => { shell.classList.remove('nav-open'); show(id); } }, window.icon(ic, 18), h('span', {}, label)));
+    return out;
+  }));
   async function show(id) {
-    nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === id));
+    nav.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === id); if (b.dataset.t === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    title.textContent = (tabs.find((x) => x[0] === id) || [])[1] || '';
     currentTab = id;
     if (!(id === 'dialogs' && location.hash.startsWith('#dialogs/'))) location.hash = id;
     pane.replaceChildren(h('div', { class: 'muted' }, 'Загрузка…'));
-    try { await VIEWS[id](pane); } catch (e) { console.error(e); pane.replaceChildren(h('div', { class: 'card' }, 'Ошибка: ' + e.message)); }
+    try { await VIEWS[id](pane); } catch (e) { console.error(e); pane.replaceChildren(h('div', { class: 'note bad' }, 'Ошибка: ' + e.message)); }
   }
-  app.replaceChildren(
-    h('div', { class: 'row', style: 'align-items:center' },
-      h('div', {}, h('h1', {}, C.name), h('div', { class: 'muted' }, 'Бот: ', h('a', { href: '/' + C.slug, target: '_blank' }, location.origin + '/' + C.slug), ' · ', roleName(C.role))),
-      h('div', { style: 'text-align:right;flex:0 0 auto' }, status, ' ', C.admin ? h('button', { class: 'btn s', onclick: (e) => run(e.target, () => reindex(true)) }, 'Обновить индекс') : null,
-        ' ', h('button', { class: 'btn s', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, 'Все компании'))),
-    nav, pane);
+  const color = C.color || 'var(--brand)';
+  const sidebar = h('aside', { class: 'sidebar' },
+    h('div', { class: 'sb-head' }, h('a', { class: 'logo', href: '/' }, h('i'), 'Zruyc AI'),
+      h('div', { class: 'sb-co' }, h('span', { class: 'av', style: 'background:' + color }, (C.name || '?').slice(0, 1).toUpperCase()),
+        h('div', {}, h('b', {}, C.name), h('a', { class: 'muted', href: '/' + C.slug, target: '_blank' }, '/' + C.slug + ' ↗')))),
+    nav,
+    h('div', { class: 'sb-foot' },
+      C.admin ? h('a', { href: '/billing/' + C.slug }, window.icon('card', 16), 'Тариф и оплата') : null,
+      h('button', { class: 'lnk', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, window.icon('grid', 16), 'Все компании'),
+      h('button', { class: 'lnk', onclick: async () => { await sb.auth.signOut(); go('/admin'); } }, window.icon('logout', 16), 'Выйти'),
+      h('span', { class: 'who' }, session.user.email + ' · ' + roleName(C.role))));
+  const menuBtn = h('button', { class: 'btn s menu-btn', 'aria-label': 'Меню', onclick: () => shell.classList.toggle('nav-open') }, window.icon('menu', 18));
+  const shell = h('div', { class: 'console' }, sidebar,
+    h('div', { class: 'main' },
+      h('div', { class: 'main-head' }, menuBtn, title, h('span', { class: 'sp' }), status,
+        C.admin ? h('button', { class: 'btn s', title: 'Обновить индекс', onclick: (e) => run(e.currentTarget, () => reindex(true)) }, window.icon('refresh', 15), h('span', { class: 'lbl' }, 'Обновить индекс')) : null,
+        h('a', { class: 'btn s', title: 'Открыть бота', href: '/' + C.slug, target: '_blank' }, window.icon('external', 15), h('span', { class: 'lbl' }, 'Открыть бота'))),
+      pane));
+  shell.addEventListener('click', (e) => { if (e.target === shell && shell.classList.contains('nav-open')) shell.classList.remove('nav-open'); });
+  document.body.classList.add('in-console'); app.className = '';
+  app.replaceChildren(shell);
   indexStatus = status;
   const start = (location.hash || '').slice(1).split('/')[0];
   show(tabs.some(([id]) => id === start) ? start : tabs[0][0]);
@@ -341,13 +420,39 @@ async function reindex(loud) {
   }
 }
 
+const BIBLE_TEMPLATE = `## 🏢 О компании
+—
+
+## 💰 Услуги и цены
+—
+
+## 📋 Правила и условия
+—
+
+## ❓ Частые вопросы
+—
+
+## 🗣 Тон и стиль общения
+—
+
+## 🙋 Когда передавать человеку
+—
+
+## 🚫 Чего нельзя говорить и обещать
+—
+
+## 🕳 Пробелы: чего не хватает
+—`;
+
 const VIEWS = {
   // ----- dialogs: conversations handed off to a person -----
   async dialogs(pane) {
-    const STATUS = { waiting: ['ждёт оператора', 'tag r'], operator: ['у оператора', 'tag w'], bot: ['бот', 'tag'] };
-    const filter = h('select', {}, h('option', { value: 'open' }, 'Ждут и в работе'), h('option', { value: 'all' }, 'Все диалоги'));
-    const listBox = h('div', { class: 'card dlg-list' });
-    const view = h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Выберите диалог слева.'));
+    const STATUS = { waiting: ['ждёт оператора', 'tag r'], operator: ['у оператора', 'tag w'], bot: ['бот', 'tag plain'] };
+    const filter = h('select', { 'aria-label': 'Фильтр диалогов' }, h('option', { value: 'open' }, 'Ждут и в работе'), h('option', { value: 'all' }, 'Все диалоги'));
+    const listBox = h('div', { class: 'dlg-list', role: 'list' });
+    const view = h('div', { class: 'ib-conv' }, h('div', { class: 'ib-empty' }, h('div', {}, h('div', { class: 'empty' }, h('div', { class: 'ico' }, window.icon('inbox', 22)), 'Выберите диалог слева.'))));
+    const side = h('aside', { class: 'ib-side' });
+    const initial = (c) => ((c.customer_name || c.customer_contact || 'К').trim().slice(0, 1) || 'К').toUpperCase();
     let selected = (location.hash.match(/^#dialogs\/([0-9a-f-]{36})/) || [])[1] || null;
     let lastMsgId = 0, timer = null;
     const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -358,13 +463,17 @@ const VIEWS = {
       if (filter.value === 'open') q = q.in('status', ['waiting', 'operator']);
       const rows = check(await q);
       rows.sort((a, b) => (b.status === 'waiting') - (a.status === 'waiting')); // waiting first, then most recent
-      listBox.replaceChildren(...(rows.length ? rows.map((c) => h('div', { class: 'dlg-item' + (c.id === selected ? ' on' : ''), onclick: () => open(c.id) },
-        h('div', {}, h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]), ' ',
-          h('b', {}, c.customer_name || c.customer_contact || 'Клиент'), ' ', h('span', { class: 'muted' }, fmt(c.last_message_at))),
-        h('div', { class: 't' }, c.last_question || '…')))
-        : [h('div', { class: 'muted', style: 'padding:12px' }, filter.value === 'open'
+      listBox.replaceChildren(...(rows.length ? rows.map((c) => h('div', { class: 'dlg-item' + (c.id === selected ? ' on' : ''), role: 'listitem', tabindex: 0, 'data-id': c.id,
+        onclick: () => open(c.id), onkeydown: (e) => { if (e.key === 'Enter') open(c.id); } },
+        h('span', { class: 'av' }, initial(c)),
+        h('div', { class: 'bd' },
+          h('div', { class: 'top-l' }, h('b', {}, c.customer_name || c.customer_contact || 'Клиент'), h('span', { class: 'muted' }, fmt(c.last_message_at))),
+          h('div', { class: 't' }, c.last_question || '…'),
+          h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]))))
+        : [h('div', { class: 'empty' }, h('div', { class: 'ico' }, window.icon('inbox', 22)), filter.value === 'open'
             ? 'Сейчас никто не ждёт оператора. Когда бот передаст клиента человеку, диалог появится здесь (и придёт уведомление в Telegram, если он подключён).'
             : 'Диалогов пока нет.')]));
+      listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.toggle('on', e.dataset.id === selected));
     }
 
     async function open(id) {
@@ -372,29 +481,36 @@ const VIEWS = {
       history.replaceState({}, '', location.pathname + '#dialogs/' + id);
       listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.remove('on'));
       const conv = check(await sb.from('conversations').select('*').eq('id', id).maybeSingle());
-      if (!conv) { view.replaceChildren(h('div', { class: 'muted' }, 'Диалог не найден.')); return; }
-      const chat = h('div', { class: 'chat' });
+      if (!conv) { view.replaceChildren(h('div', { class: 'ib-empty' }, 'Диалог не найден.')); return; }
+      listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.toggle('on', e.dataset.id === id));
+      const chat = h('div', { class: 'chat', role: 'log', 'aria-live': 'polite' });
       const input = h('textarea', { placeholder: 'Ответ клиенту… (Enter — отправить, Shift+Enter — новая строка)', style: 'min-height:60px' });
       const sendBtn = h('button', { class: 'btn p', onclick: () => run(sendBtn, async () => {
         const text = input.value.trim(); if (!text) return;
         check(await sb.rpc('operator_reply', { p_conversation: id, p_text: text }));
         input.value = ''; await refresh(); loadList();
-      }) }, 'Отправить');
+      }) }, window.icon('send', 16), 'Отправить');
       input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); } };
       const backBtn = h('button', { class: 'btn', onclick: () => run(backBtn, async () => {
         check(await sb.rpc('conversation_set_status', { p_conversation: id, p_status: 'bot' }));
         toast('Диалог возвращён боту'); await refresh(); loadList();
       }) }, 'Вернуть боту');
-      const head = h('div', { class: 'muted' });
-      view.replaceChildren(head, chat, input, h('div', { class: 'actions' }, sendBtn, backBtn,
-        h('span', { class: 'muted' }, 'Пока вы ведёте диалог, бот молчит. «Вернуть боту» — бот снова отвечает сам.')));
+      const head = h('div', { class: 'ib-head' });
+      view.replaceChildren(head, chat, h('div', { class: 'ib-compose' }, input, h('div', { class: 'actions', style: 'margin-top:10px' }, sendBtn, backBtn,
+        h('span', { class: 'muted' }, 'Пока вы ведёте диалог, бот молчит. «Вернуть боту» — бот снова отвечает сам.'))));
 
       async function refresh() {
         const c = check(await sb.from('conversations').select('status, customer_name, customer_contact, created_at').eq('id', id).single());
-        head.replaceChildren(h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]), ' ',
-          c.customer_name ? h('b', {}, c.customer_name + ' ') : null,
-          c.customer_contact ? h('span', {}, '📞 ' + c.customer_contact) : h('span', {}, 'контакт не оставлен'),
-          ' · начат ' + fmt(c.created_at));
+        head.replaceChildren(h('b', {}, c.customer_name || c.customer_contact || 'Клиент'), h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]),
+          h('span', { class: 'muted', style: 'margin-left:auto' }, 'начат ' + fmt(c.created_at)));
+        const kv = (ic, text) => h('div', { class: 'kv' }, window.icon(ic, 16), h('span', {}, text));
+        side.replaceChildren(...[h('span', { class: 'av' }, initial(c)), h('h3', {}, c.customer_name || 'Клиент'),
+          h('div', { class: 'muted', style: 'margin-bottom:12px' }, STATUS[c.status][0]),
+          kv('phone', c.customer_contact || 'контакт не оставлен'),
+          kv('chat', { web: 'Чат на сайте', telegram: 'Telegram', instagram: 'Instagram', whatsapp: 'WhatsApp' }[conv.channel] || conv.channel || 'Чат на сайте'),
+          kv('clock', 'Начат ' + fmt(c.created_at)),
+          c.customer_contact && /^[+\d][\d\s()-]{5,}$/.test(c.customer_contact) ? h('a', { class: 'btn s', style: 'margin-top:14px', href: 'tel:' + c.customer_contact.replace(/[^+\d]/g, '') }, window.icon('phone', 15), 'Позвонить') : null,
+          c.customer_contact && c.customer_contact.includes('@') ? h('a', { class: 'btn s', style: 'margin-top:14px', href: 'mailto:' + c.customer_contact }, window.icon('mail', 15), 'Написать') : null].filter(Boolean));
         backBtn.style.display = c.status === 'bot' ? 'none' : '';
         const msgs = check(await sb.from('conversation_messages').select('id, role, body, author_name, created_at')
           .eq('conversation_id', id).gt('id', lastMsgId).order('id').limit(500));
@@ -402,7 +518,7 @@ const VIEWS = {
           lastMsgId = m.id;
           const cls = { customer: 'm bot', bot: 'm bot hand', operator: 'm op', system: 'm sys' }[m.role];
           const who = { customer: 'Клиент', bot: '🤖 Бот', operator: '👤 ' + (m.author_name || 'Оператор'), system: '' }[m.role];
-          chat.append(h('div', { class: cls, style: m.role === 'customer' ? 'align-self:flex-start' : m.role === 'bot' ? 'align-self:flex-start;background:#f3f4f6;border-color:#e5e7eb' : '' },
+          chat.append(h('div', { class: cls, style: m.role === 'customer' ? 'align-self:flex-start' : m.role === 'bot' ? 'align-self:flex-start;background:var(--sunken);border-color:var(--line)' : '' },
             who ? h('span', { class: 'who' }, who + ' · ' + fmt(m.created_at)) : null, m.body));
         }
         if (msgs.length) chat.scrollTop = chat.scrollHeight;
@@ -414,10 +530,8 @@ const VIEWS = {
 
     filter.onchange = () => loadList();
     pane.replaceChildren(
-      h('div', { class: 'row', style: 'align-items:center;margin-bottom:10px' },
-        h('div', { class: 'muted' }, 'Здесь диалоги, которые бот передал человеку. Ответ оператора сразу появляется у клиента в чате на сайте.'),
-        h('div', { style: 'flex:0 0 200px' }, filter)),
-      h('div', { class: 'dlg' }, listBox, view));
+      h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Здесь диалоги, которые бот передал человеку. Ответ оператора сразу появляется у клиента в чате на сайте.'),
+      h('div', { class: 'inbox' }, h('div', { class: 'ib-list' }, h('div', { class: 'ib-tools' }, filter), listBox), view, side));
     await loadList();
     if (selected) await open(selected);
     const tick = async () => {
@@ -512,9 +626,9 @@ const VIEWS = {
     const rows = check(await sb.from('prices').select('id,item,aliases,price_amd,price_note,source,verified_at').eq('company_id', C.id).order('item'));
     const body = h('tbody');
     const line = (r) => {
-      const f = { item: h('input', { value: r.item }), aliases: h('input', { value: r.aliases, placeholder: 'другие названия через |' }),
-        price: h('input', { value: r.price_amd ?? '', placeholder: 'пусто = после консультации', inputmode: 'numeric' }),
-        note: h('input', { value: r.price_note, placeholder: 'от, за час…' }), source: h('input', { value: r.source }) };
+      const f = { item: h('input', { value: r.item, 'aria-label': 'Услуга' }), aliases: h('input', { value: r.aliases, placeholder: 'другие названия через |', 'aria-label': 'Другие названия' }),
+        price: h('input', { value: r.price_amd ?? '', placeholder: 'пусто = после консультации', inputmode: 'numeric', 'aria-label': 'Цена, ֏' }),
+        note: h('input', { value: r.price_note, placeholder: 'от, за час…', 'aria-label': 'Примечание' }), source: h('input', { value: r.source, 'aria-label': 'Источник' }) };
       const save = h('button', { class: 'btn s p', onclick: () => run(save, async () => {
         const p = f.price.value.replace(/[\s,]/g, '');
         if (p && !/^\d+$/.test(p)) throw new Error('Цена: только число в драмах');
@@ -547,6 +661,129 @@ const VIEWS = {
         h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => { const tr = line({ item: '', aliases: '', price_amd: null, price_note: '', source: '' }); body.prepend(tr); tr.querySelector('input').focus(); } }, '+ Добавить'), ' ', imp)),
       h('table', {}, h('thead', {}, h('tr', {}, ['Услуга', 'Другие названия', 'Цена, ֏', 'Примечание', 'Источник', ''].map((x) => h('th', {}, x)))), body),
       h('div', { class: 'muted', style: 'margin-top:8px' }, 'CSV: item, aliases, price_amd, price_note, source, verified_at. Нажмите ✓, чтобы сохранить строку.')));
+  },
+
+  // ----- «библия»: the teacher model compiles the company guide; the bot answers from the published version -----
+  async bible(pane) {
+    let versions;
+    try {
+      versions = check(await sb.from('company_bibles').select('id, version, status, origin, model, notes, sources, created_at, published_at')
+        .eq('company_id', C.id).order('version', { ascending: false }).limit(50));
+    } catch (e) {
+      pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Библия'),
+        h('p', {}, 'В базе ещё нет таблиц библии. Выполните supabase/migrations/20261212_005_bible.sql в SQL Editor Supabase.'),
+        h('div', { class: 'muted' }, e.message)));
+      return;
+    }
+    const docs = check(await sb.from('company_documents').select('id, title, kind, created_at, content').eq('company_id', C.id).order('created_at', { ascending: false }));
+    const STATUS = { published: ['опубликована', 'tag ok'], draft: ['черновик', 'tag w'], archived: ['архив', 'tag plain'] };
+    const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const reload = () => VIEWS.bible(pane);
+
+    // Teacher: generate a new version.
+    const lang = h('select', {}, h('option', { value: 'hy' }, 'Армянский'), h('option', { value: 'ru' }, 'Русский'), h('option', { value: 'en' }, 'English'));
+    lang.value = localStorage.getItem('bible-lang') || 'hy';
+    const progress = h('span', { class: 'muted' });
+    const gen = h('button', { class: 'btn p', onclick: () => run(gen, async () => {
+      localStorage.setItem('bible-lang', lang.value);
+      const t0 = Date.now();
+      const tick = setInterval(() => (progress.textContent = `⏳ учитель читает данные и пишет библию… ${Math.round((Date.now() - t0) / 1000)} с (обычно 1–3 минуты)`), 1000);
+      try {
+        const r = await api('bible_generate', { companyId: C.id, lang: lang.value });
+        toast(`Готов черновик v${r.version}`);
+        progress.textContent = '';
+        await reload();
+        openVersion(r.id);
+      } finally { clearInterval(tick); progress.textContent = ''; }
+    }) }, '✨ Сгенерировать новую версию');
+    const teacherCard = h('div', { class: 'card' }, h('h2', {}, 'Библия компании'),
+      h('p', { class: 'muted' }, 'Модель-учитель читает всё, что знает о компании: базу знаний, цены, документы ниже, диалоги операторов с клиентами и вопросы, на которые бот не смог ответить. Из этого она пишет «библию»: факты, услуги и цены, правила, частые вопросы, тон общения, когда звать человека и чего нельзя обещать. Бот отвечает клиентам по опубликованной версии. Раздел 🕳 «Пробелы» видите только вы: это то, что стоит добавить в базу.'),
+      h('div', { class: 'row', style: 'align-items:flex-end' }, field('Язык библии', lang), h('div', { style: 'flex:2' }, gen)), progress);
+
+    // Documents for the teacher.
+    const dTitle = h('input', { placeholder: 'Название: прайс 2027, правила записи, экспорт чата Instagram…' });
+    const dKind = h('select', {}, h('option', { value: 'text' }, 'Текст / документ'), h('option', { value: 'csv' }, 'Таблица CSV'), h('option', { value: 'chat' }, 'Переписка с клиентами'));
+    const dBody = h('textarea', { placeholder: 'Вставьте текст или загрузите файл (.txt, .md, .csv, .json)', style: 'min-height:120px' });
+    const load = h('button', { class: 'btn', onclick: () => run(load, async () => {
+      const i = h('input', { type: 'file', accept: '.txt,.md,.csv,.json,.html,text/*' });
+      i.onchange = async () => {
+        const f = i.files[0]; if (!f) return;
+        if (f.size > 400_000) return toast('Файл больше 400 КБ: разбейте на части', true);
+        dBody.value = await f.text();
+        if (!dTitle.value) dTitle.value = f.name;
+        if (/\.csv$/i.test(f.name)) dKind.value = 'csv';
+      };
+      i.click();
+    }) }, 'Загрузить файл');
+    const addDoc = h('button', { class: 'btn p', onclick: () => run(addDoc, async () => {
+      const row = { company_id: C.id, title: dTitle.value.trim(), kind: dKind.value, content: dBody.value.trim() };
+      if (!row.title || !row.content) throw new Error('Нужны название и текст');
+      if (row.content.length > 200000) throw new Error('Не больше 200 000 символов в одном документе');
+      check(await sb.from('company_documents').insert(row)); toast('Документ добавлен'); await reload();
+    }) }, 'Добавить документ');
+    const docsCard = h('div', { class: 'card' }, h('h2', {}, 'Документы для учителя'),
+      h('div', { class: 'muted' }, 'Всё, чего нет в базе знаний: прайсы, договоры, правила, описания услуг, выгрузки переписок из мессенджеров. Учитель берёт отсюда факты и тон. Не загружайте пароли и личные данные клиентов.'),
+      docs.length ? h('table', { style: 'margin-top:10px' }, h('tbody', {}, docs.map((d) => h('tr', {},
+        h('td', {}, h('b', {}, d.title), ' ', h('span', { class: 'tag' }, { text: 'текст', csv: 'CSV', chat: 'переписка' }[d.kind] || d.kind)),
+        h('td', { class: 'muted' }, `${d.content.length.toLocaleString('ru-RU')} симв.`), h('td', { class: 'muted' }, fmt(d.created_at)),
+        h('td', { style: 'text-align:right' }, h('button', { class: 'btn s d', onclick: (e) => run(e.target, async () => {
+          if (!confirm(`Удалить «${d.title}»?`)) return;
+          check(await sb.from('company_documents').delete().eq('id', d.id)); await reload();
+        }) }, '✕'))))))
+        : h('div', { style: 'margin-top:10px' }, 'Пока нет документов.'),
+      h('div', { class: 'row' }, field('Название', dTitle), h('div', { style: 'flex:0 0 200px' }, field('Тип', dKind))),
+      field('Текст', dBody), h('div', { class: 'actions' }, addDoc, load));
+
+    // Versions + editor.
+    const editor = h('div', { class: 'card' }, h('div', { class: 'muted' }, versions.length ? 'Выберите версию.' : 'Версий пока нет: нажмите «Сгенерировать новую версию» или напишите библию вручную.'));
+    async function openVersion(id) {
+      const b = check(await sb.from('company_bibles').select('*').eq('id', id).single());
+      const ta = h('textarea', { value: b.content, 'aria-label': 'Текст библии', style: 'min-height:520px;font-family:ui-monospace,monospace;font-size:13px' });
+      const [st, cls] = STATUS[b.status] || [b.status, 'tag'];
+      const src = b.sources || {};
+      const pub = h('button', { class: 'btn p', onclick: () => run(pub, async () => {
+        if (ta.value !== b.content) throw new Error('Есть несохранённые правки: сначала «Сохранить как новую версию»');
+        if (!confirm(`Опубликовать v${b.version}? Бот сразу начнёт отвечать по ней.`)) return;
+        check(await sb.rpc('bible_publish', { p_bible: b.id })); toast(`v${b.version} опубликована`); await reload(); openVersion(b.id);
+      }) }, '🚀 Опубликовать');
+      const save = h('button', { class: 'btn', onclick: () => run(save, async () => {
+        const text = ta.value.trim(); if (!text) throw new Error('Пусто');
+        const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: text, p_origin: 'manual', p_model: '', p_notes: `правка v${b.version}`, p_sources: {} }));
+        toast(`Сохранено как v${r.version}`); await reload(); openVersion(r.id);
+      }) }, 'Сохранить как новую версию');
+      const unpub = h('button', { class: 'btn d', onclick: () => run(unpub, async () => {
+        if (!confirm('Снять библию с публикации? Бот будет отвечать только по базе знаний.')) return;
+        check(await sb.rpc('bible_unpublish', { p_company: C.id })); await reload();
+      }) }, 'Снять с публикации');
+      const del = h('button', { class: 'btn d', onclick: () => run(del, async () => {
+        if (!confirm(`Удалить черновик v${b.version}?`)) return;
+        check(await sb.from('company_bibles').delete().eq('id', b.id)); await reload();
+      }) }, 'Удалить черновик');
+      editor.replaceChildren(
+        h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Версия ${b.version} `, h('span', { class: cls }, st)),
+          h('div', { class: 'muted', style: 'text-align:right' }, b.origin === 'teacher' ? `учитель ${b.model}` : 'вручную', ' · ', fmt(b.created_at))),
+        b.origin === 'teacher' ? h('div', { class: 'muted' }, `Прочитано: база ${src.kb ?? 0}, цены ${src.prices ?? 0}, документы ${src.documents ?? 0}, диалоги ${src.dialogs ?? 0}, вопросы без ответа ${src.unanswered ?? 0}${src.ms ? ` · ${Math.round(src.ms / 1000)} с` : ''}`) : null,
+        b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#fff7ed;border-color:#fed7aa;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
+        ta,
+        h('div', { class: 'actions' }, b.status !== 'published' ? pub : null, save, b.status === 'published' ? unpub : null, b.status === 'draft' ? del : null,
+          h('span', { class: 'muted' }, 'Проверьте цены и факты перед публикацией. Проверить ответы бота: вкладка «Виджет и тест».')));
+    }
+    const list = h('div', { class: 'card' }, h('h2', {}, 'Версии'),
+      versions.length ? h('table', {}, h('tbody', {}, versions.map((v) => {
+        const [st, cls] = STATUS[v.status] || [v.status, 'tag'];
+        return h('tr', { style: 'cursor:pointer', onclick: () => run(null, () => openVersion(v.id)) },
+          h('td', {}, h('b', {}, 'v' + v.version)), h('td', {}, h('span', { class: cls }, st)),
+          h('td', { class: 'muted' }, v.origin === 'teacher' ? 'учитель' : 'вручную'), h('td', { class: 'muted' }, fmt(v.created_at)),
+          h('td', {}, v.notes && v.origin === 'teacher' ? '⚠' : ''));
+      }))) : h('div', { class: 'muted' }, 'Пусто.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn s', onclick: () => run(null, async () => {
+        const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: BIBLE_TEMPLATE, p_origin: 'manual', p_model: '', p_notes: '', p_sources: {} }));
+        await reload(); openVersion(r.id);
+      }) }, '+ Написать вручную')));
+
+    pane.replaceChildren(teacherCard, h('div', { class: 'dlg' }, list, editor), docsCard);
+    const pubV = versions.find((v) => v.status === 'published') || versions[0];
+    if (pubV) await openVersion(pubV.id);
   },
 
   // ----- staff questionnaire -----
@@ -667,8 +904,8 @@ const VIEWS = {
   async team(pane) {
     const members = check(await sb.rpc('list_members', { p_company: C.id }));
     const invites = check(await sb.from('company_invites').select('*').eq('company_id', C.id).order('created_at'));
-    const email = h('input', { type: 'email', placeholder: 'email сотрудника' });
-    const role = h('select', {}, h('option', { value: 'staff' }, 'сотрудник (анкета, тест)'), h('option', { value: 'admin' }, 'админ (всё, кроме владельца)'));
+    const email = h('input', { type: 'email', placeholder: 'email сотрудника', 'aria-label': 'E-mail сотрудника' });
+    const role = h('select', { 'aria-label': 'Роль' }, h('option', { value: 'staff' }, 'сотрудник (анкета, тест)'), h('option', { value: 'admin' }, 'админ (всё, кроме владельца)'));
     const inv = h('button', { class: 'btn p', onclick: () => run(inv, async () => {
       const e = email.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error('Неверный e-mail');
       check(await sb.from('company_invites').upsert({ company_id: C.id, email: e, role: role.value }));

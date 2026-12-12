@@ -23,6 +23,23 @@ export function createLlm(): LlmAdapter {
   return new OllamaChat(config.OLLAMA_URL, config.LLM_MODEL, config.LLM_TEMPERATURE, config.LLM_TIMEOUT_MS);
 }
 
+/**
+ * The teacher model that compiles a company's bible. Today an API (e.g. Gemma 4 31B on Google AI
+ * Studio), later a local Ollama / vLLM server: only the TEACHER_* environment variables change.
+ */
+export function createTeacher(): LlmAdapter {
+  const provider = config.TEACHER_PROVIDER || config.LLM_PROVIDER;
+  const model = config.TEACHER_MODEL || config.LLM_MODEL;
+  if (provider === 'fake') return new FakeChat();
+  if (provider === 'openai') {
+    const base = config.TEACHER_API_BASE || config.LLM_API_BASE;
+    // A local vLLM / Ollama endpoint needs no key; hosted APIs do.
+    const key = config.TEACHER_API_KEY || config.LLM_API_KEY || 'local';
+    return new OpenAiCompatChat(base, key, model, 0.2, config.TEACHER_TIMEOUT_MS, config.LLM_MERGE_SYSTEM, {}, false);
+  }
+  return new OllamaChat(config.OLLAMA_URL, model, 0.2, config.TEACHER_TIMEOUT_MS);
+}
+
 /** The fast first-try model, or null when LLM_FAST_MODEL is not set (only for the OpenAI-compatible API). */
 export function createFastLlm(): LlmAdapter | null {
   if (!config.LLM_FAST_MODEL || config.LLM_PROVIDER !== 'openai' || !config.LLM_API_KEY) return null;

@@ -32,6 +32,8 @@ export type Deps = {
   topics?: string[];
   /** Business name used in the prompt and canned replies (default: BUSINESS_NAME). */
   business?: string;
+  /** The company's published «библия» (customer-facing part), added to every model call. */
+  bible?: { version: number; text: string } | null;
 };
 
 export async function answerQuestion(deps: Deps, question: string, history: Turn[] = []): Promise<AnswerResult> {
@@ -61,10 +63,13 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
       return done({ answer: `${direct.answer}\n\n${t.source}՝ ${direct.source}`, handoff: false, reason: 'direct', topScore, sources: [src], contexts });
     }
 
+    // The company guide goes last, after the retrieved entries: they are more specific.
+    if (deps.bible?.text) contexts.push(bibleContext(deps.bible, business));
+
     type Draft = Omit<AnswerResult, 'lang' | 'latencyMs' | 'model'>;
     const generate = async (llm: LlmAdapter): Promise<Draft> => {
       // Even with nothing in the base we ask the model: the message may be small talk or need a clarifying question.
-      const messages = buildMessages(business, question, lang, contexts, { history, topics: deps.topics });
+      const messages = buildMessages(business, question, lang, contexts, { history, topics: deps.topics, guide: !!deps.bible?.text });
       let out = parseOutput(await llm.chat(messages));
       // Models sometimes slip letters of another alphabet into a word: ask once more, then give up.
       if (!out.handoff && hasForeignScript(out.text)) out = parseOutput(await llm.chat(messages));
@@ -128,6 +133,10 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
     console.error('answerQuestion failed', err);
     return done({ answer: t.error, handoff: true, reason: 'error', topScore: null, sources: [], contexts: [] });
   }
+}
+
+export function bibleContext(bible: { version: number; text: string }, business: string): Context {
+  return { kind: 'bible', id: `bible:v${bible.version}`, score: 0, vecScore: 0, lexScore: 0, text: `COMPANY GUIDE\n${bible.text}`, source: business, verifiedAt: null };
 }
 
 export async function logAnswer(db: pg.Pool, channel: string, conversationId: string | null, q: string, r: AnswerResult) {

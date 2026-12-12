@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start</title>
+<meta name="theme-color" content="#c2410c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
+<link rel="stylesheet" href="/ui.css">
+<style>
+  body { background: var(--bg); }
+  .shell { max-width: 1080px; margin: 0 auto; padding: 36px 20px 80px; display: grid; grid-template-columns: 260px 1fr; gap: 36px; align-items: start; }
+  aside.side { position: sticky; top: 98px; }
+  aside.side .eyebrow { margin-bottom: 14px; }
+  ol.prog { list-style: none; padding: 0; margin: 0; counter-reset: st; position: relative; }
+  ol.prog li { counter-increment: st; display: flex; align-items: center; gap: 12px; padding: 9px 0; font-size: 14.5px; color: var(--muted); position: relative; }
+  ol.prog li::before { content: counter(st); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--surface); display: grid; place-items: center; font-size: 13px; font-weight: 650; color: var(--muted); flex: 0 0 auto; position: relative; z-index: 1; }
+  ol.prog li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 37px; height: calc(100% - 28px); width: 1.5px; background: var(--line); }
+  ol.prog li.done { color: var(--ink-2); }
+  ol.prog li.done::before { content: "✓"; background: var(--brand-soft); border-color: var(--brand-line); color: var(--brand); }
+  ol.prog li.done::after { background: var(--brand-line); }
+  ol.prog li.on { color: var(--ink); font-weight: 650; }
+  ol.prog li.on::before { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 4px rgba(234,88,12,.15); }
+  .side-note { margin-top: 26px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); display: flex; gap: 10px; }
+  .side-note svg { color: var(--brand); flex: 0 0 auto; margin-top: 1px; }
+  .mprog { display: none; }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; gap: 16px; padding-top: 20px; }
+    aside.side { position: static; } ol.prog, .side-note, aside.side .eyebrow { display: none; }
+    .mprog { display: block; } .mprog .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .mprog .bar i { display: block; height: 100%; background: var(--brand); border-radius: 99px; transition: width .3s var(--ease); }
+    .mprog .lbl { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+    .mprog .lbl b { color: var(--ink); font-weight: 650; }
+  }
+  #app.card { padding: 32px; margin: 0; box-shadow: var(--sh); border-radius: var(--r-xl); }
+  @media (max-width: 560px) { #app.card { padding: 22px 18px; } }
+  #app h1 { font-size: 28px; letter-spacing: -.025em; }
+  .sub { color: var(--muted); margin: 0 0 22px; font-size: 15.5px; }
+  .slug { display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+  .slug:focus-within { border-color: var(--brand-accent); box-shadow: var(--ring); }
+  .slug span { padding: 0 0 0 12px; color: var(--muted); white-space: nowrap; font-size: 14px; }
+  .slug input { border: 0; padding-left: 2px; box-shadow: none !important; } .slug input:focus { outline: none; }
+  .qa { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 40px 14px 14px; margin-top: 12px; position: relative; background: var(--bg); }
+  .qa .x { position: absolute; top: 8px; right: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; width: 28px; height: 28px; border-radius: 8px; }
+  .qa .x:hover { background: var(--sunken); color: var(--ink); }
+  .qa input, .qa textarea { background: var(--surface); }
+  .chan { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; margin-top: 10px; background: var(--surface); }
+  .chan .ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto; color: #fff; background: var(--brand); }
+  .chan .t { flex: 1; min-width: 0; } .chan .t b { display: block; font-size: 15px; } .chan .t span { font-size: 13.5px; color: var(--muted); }
+  .soon { font-size: 12px; font-weight: 600; background: var(--sunken); color: var(--muted); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); white-space: nowrap; }
+  .preview { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; max-width: 360px; box-shadow: var(--sh); }
+  .preview .ph { padding: 12px 14px; color: #fff; font-weight: 650; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .preview .ph i { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; }
+  .preview .pb { padding: 14px; background: var(--bg); }
+  .preview .pm { background: var(--surface); border: 1px solid var(--line); border-radius: 16px 16px 16px 5px; padding: 9px 13px; font-size: 14px; max-width: 90%; }
+  .preview .pl { margin-left: auto; margin-top: 8px; color: #fff; border-radius: 16px 16px 5px 16px; padding: 9px 13px; font-size: 14px; width: fit-content; }
+  .preview-label { font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-top: 22px; }
+  .actions { margin-top: 26px; }
+  .actions .btn.p { min-width: 140px; }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="logo" href="/"><i></i><span id="brand"></span></a><span class="sp"></span>
+  <div class="lang" id="lang"></div>
+  <button class="btn l" id="logout" style="display:none"></button>
+</div></div>
+<main class="shell">
+  <aside class="side">
+    <div class="eyebrow" id="side-title"></div>
+    <ol class="prog" id="prog"></ol>
+    <div class="mprog" id="mprog"></div>
+    <div class="side-note" id="side-note"></div>
+  </aside>
+  <div class="card" id="app" aria-live="polite"></div>
+</main>
+<div id="toast"></div>
+<script src="/config.js"></script>
+<script src="/icons.js"></script>
+<script src="/i18n-app.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const cfg = window.APP_CONFIG || {};
+const appEl = document.getElementById('app');
+// replaceChildren() would print null as text: drop empty parts.
+const app = { replaceChildren: (...kids) => appEl.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)), set textContent(v) { appEl.textContent = v; } };
+const I18N = window.APP_I18N;
+let lang = localStorage.getItem('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'hy');
+if (!I18N[lang]) lang = 'hy';
+const t = (k, vars) => { let s = I18N[lang][k] ?? I18N.ru[k] ?? k; if (vars && typeof s === 'string') for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+if (!cfg.supabaseUrl) { app.textContent = 'Supabase is not configured on the server (SUPABASE_URL).'; throw new Error('no supabase'); }
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
+
+// ---------- helpers (textContent only: user data is never parsed as HTML) ----------
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+// A label tied to its control (screen readers announce it; clicking the label focuses the field).
+let fieldSeq = 0;
+const field = (label, input, hint) => {
+  const ctl = input.matches('input,select,textarea') ? input : input.querySelector('input,select,textarea');
+  if (ctl && !ctl.id) ctl.id = 'f' + ++fieldSeq;
+  return h('div', {}, h('label', { for: ctl ? ctl.id : null }, label), input, hint || null);
+};
+let toastTimer;
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = err ? 'err' : ''; el.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.style.display = 'none'), err ? 6000 : 2500);
+}
+function check(res) { if (res.error) throw new Error(res.error.message || String(res.error)); return res.data; }
+async function run(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); toast(e.message, true); } finally { if (btn) btn.disabled = false; }
+}
+async function api(path, action, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const clean = rows.filter((r) => r.some((x) => x.trim()));
+  const head = (clean.shift() || []).map((x) => x.trim().toLowerCase());
+  return clean.map((r) => Object.fromEntries(head.map((k, i) => [k, (r[i] ?? '').trim()])));
+}
+const fmt = (n) => Number(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+const slugify = (s) => s.toLowerCase()
+  .replace(/[ա-ֆ]/g, (c) => ({ 'ա':'a','բ':'b','գ':'g','դ':'d','ե':'e','զ':'z','է':'e','ը':'y','թ':'t','ժ':'zh','ի':'i','լ':'l','խ':'kh','ծ':'ts','կ':'k','հ':'h','ձ':'dz','ղ':'gh','ճ':'ch','մ':'m','յ':'y','ն':'n','շ':'sh','ո':'o','չ':'ch','պ':'p','ջ':'j','ռ':'r','ս':'s','վ':'v','տ':'t','ր':'r','ց':'ts','ւ':'v','փ':'p','ք':'k','օ':'o','ֆ':'f' }[c] || ''))
+  .replace(/[а-яё]/g, (c) => ({ 'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch','ы':'y','э':'e','ю':'yu','я':'ya' }[c] || ''))
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+// ---------- state ----------
+let session = null;
+let company = null;       // the company being set up
+let step = 0;             // 0 account, 1 company, 2 knowledge, 3 widget, 4 channels, 5 plan
+const wantedPlan = new URLSearchParams(location.search).get('plan');
+if (wantedPlan) localStorage.setItem('wanted-plan', wantedPlan);
+
+function chrome() {
+  document.documentElement.lang = lang;
+  document.title = t('brand') + ' · ' + t('steps')[step];
+  document.getElementById('brand').textContent = t('brand');
+  const lb = document.getElementById('lang'); lb.replaceChildren();
+  [['hy', 'Հայ'], ['ru', 'Рус'], ['en', 'Eng']].forEach(([id, label]) => lb.append(h('button', { class: id === lang ? 'on' : '', onclick: () => { lang = id; localStorage.setItem('lang', id); draw(); } }, label)));
+  const lo = document.getElementById('logout'); lo.textContent = t('logout'); lo.style.display = session ? '' : 'none';
+  const steps = t('steps');
+  document.getElementById('prog').replaceChildren(...steps.map((s, i) => h('li', { class: i < step ? 'done' : i === step ? 'on' : '', 'aria-current': i === step ? 'step' : null }, s)));
+  const pct = Math.round(((step + 1) / steps.length) * 100);
+  document.getElementById('mprog').replaceChildren(h('div', { class: 'lbl' }, h('b', {}, steps[step]), h('span', {}, `${step + 1} / ${steps.length}`)), h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })));
+  document.getElementById('side-title').textContent = t('setup_title');
+  document.getElementById('side-note').replaceChildren(window.icon('clock', 18), h('span', {}, t('side_note')));
+}
+document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); session = null; company = null; step = 0; draw(); };
+
+async function saveStep(n) {
+  step = n;
+  if (company) await sb.from('companies').update({ onboarding_step: n >= 6 ? 0 : n }).eq('id', company.id);
+  draw();
+}
+
+function draw() {
+  chrome();
+  const views = [viewAccount, viewCompany, viewKnowledge, viewWidget, viewChannels, viewPlan];
+  Promise.resolve(views[step]()).catch((e) => { console.error(e); toast(e.message, true); });
+}
+
+// ---------- step 0: account ----------
+let mode = 'signup';
+function viewAccount() {
+  const email = h('input', { type: 'email', autocomplete: 'email', placeholder: 'name@company.am' });
+  const pass = h('input', { type: 'password', autocomplete: mode === 'signup' ? 'new-password' : 'current-password' });
+  const msg = h('div', { class: 'hint' });
+  const go = h('button', { class: 'btn p', onclick: () => run(go, async () => {
+    const e = email.value.trim();
+    if (mode === 'signup') {
+      if (pass.value.length < 8) throw new Error(t('pass_short'));
+      const d = check(await sb.auth.signUp({ email: e, password: pass.value, options: { emailRedirectTo: location.origin + '/start' } }));
+      if (!d.session) { msg.textContent = t('confirm_email'); msg.className = 'hint ok'; }
+    } else {
+      check(await sb.auth.signInWithPassword({ email: e, password: pass.value }));
+    }
+  }) }, mode === 'signup' ? t('signup') : t('login'));
+  pass.onkeydown = (ev) => { if (ev.key === 'Enter') go.click(); };
+  const switcher = h('div', { class: 'hint', style: 'margin-top:14px' }, mode === 'signup' ? t('have_account') : t('no_account'), ' ',
+    h('button', { class: 'btn l', onclick: () => { mode = mode === 'signup' ? 'login' : 'signup'; draw(); } }, mode === 'signup' ? t('login') : t('signup')));
+  const forgot = mode === 'login' ? h('button', { class: 'btn l', onclick: (ev) => run(ev.target, async () => {
+    if (!email.value.trim()) throw new Error(t('email'));
+    check(await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + '/admin' }));
+    msg.textContent = t('reset_sent');
+  }) }, t('forgot')) : null;
+  app.replaceChildren(h('h1', {}, mode === 'signup' ? t('acc_title') : t('login')), h('p', { class: 'sub' }, t('acc_sub')),
+    field(t('email'), email), field(t('password'), pass), h('div', { class: 'actions' }, go, forgot), msg, switcher);
+  email.focus();
+}
+
+// ---------- step 1: company ----------
+function viewCompany() {
+  const name = h('input', { placeholder: 'Hashvapah Pro', maxlength: 120 });
+  const slug = h('input', { placeholder: 'hashvapah-pro', maxlength: 40 });
+  const slugHint = h('div', { class: 'hint' }, ' ');
+  const type = h('select', {}, Object.entries(t('types')).map(([k, v]) => h('option', { value: k }, v)));
+  const phone = h('input', { type: 'tel', placeholder: '+374 ...' });
+  const color = h('input', { type: 'color', value: '#c2410c' });
+  const greeting = h('input', { maxlength: 300 });
+  // Live preview of the chat widget (name, colour, greeting).
+  const pvTitle = h('span', {}), pvMsg = h('div', { class: 'pm' }), pvHead = h('div', { class: 'ph' }, h('i', {}, window.icon('bot', 16)), pvTitle);
+  const pvMe = h('div', { class: 'pl' }, t('preview_q'));
+  const preview = h('div', { class: 'preview', 'aria-hidden': 'true' }, pvHead, h('div', { class: 'pb' }, pvMsg, pvMe));
+  const paintPreview = () => {
+    pvTitle.textContent = name.value.trim() || 'Hashvapah Pro';
+    pvMsg.textContent = greeting.value.trim() || 'Բարև ձեզ 👋 Ինչո՞վ կարող եմ օգնել։';
+    pvHead.style.background = color.value; pvMe.style.background = color.value;
+  };
+  color.oninput = paintPreview; greeting.oninput = paintPreview;
+  let timer, okSlug = false;
+  async function checkSlug() {
+    const s = slug.value.trim().toLowerCase();
+    okSlug = false;
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)) { slugHint.textContent = t('slug_bad'); slugHint.className = 'hint bad'; return; }
+    const free = check(await sb.rpc('slug_available', { p_slug: s }));
+    okSlug = !!free;
+    slugHint.textContent = (free ? '✓ ' + t('slug_free') : '✕ ' + t('slug_taken')) + ' · ' + location.host + '/' + s;
+    slugHint.className = 'hint ' + (free ? 'ok' : 'bad');
+  }
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => checkSlug().catch(() => {}), 350); };
+  name.oninput = () => { paintPreview(); if (!slug.dataset.touched) { slug.value = slugify(name.value); later(); } };
+  slug.oninput = () => { slug.dataset.touched = '1'; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); later(); };
+  const next = h('button', { class: 'btn p', onclick: () => run(next, async () => {
+    await checkSlug();
+    if (!name.value.trim()) throw new Error(t('co_name'));
+    if (!okSlug) throw new Error(slugHint.textContent || t('slug_bad'));
+    const c = check(await sb.rpc('create_company', { p_slug: slug.value.trim(), p_name: name.value.trim() }));
+    company = Array.isArray(c) ? c[0] : c;
+    check(await sb.from('companies').update({
+      business_type: type.value, contact_phone: phone.value.trim(), color: color.value,
+      greeting: greeting.value.trim(), onboarding_step: 2,
+    }).eq('id', company.id));
+    const plan = localStorage.getItem('wanted-plan');
+    if (plan) { await sb.rpc('choose_plan', { p_company: company.id, p_plan: plan }); localStorage.removeItem('wanted-plan'); }
+    await saveStep(2);
+  }) }, t('next'));
+  app.replaceChildren(h('h1', {}, t('co_title')), h('p', { class: 'sub' }, t('co_sub')),
+    field(t('co_name'), name),
+    field(t('co_slug'), h('div', { class: 'slug' }, h('span', {}, location.host + '/'), slug), slugHint),
+    h('div', { class: 'row' }, field(t('co_type'), type), field(t('co_phone'), phone)),
+    h('div', { class: 'row' }, h('div', { style: 'flex:0 0 auto;min-width:0' }, field(t('co_color'), color)), field(t('co_greeting'), greeting)),
+    h('div', { class: 'preview-label' }, t('preview')), preview,
+    h('div', { class: 'actions' }, next));
+  paintPreview();
+  name.focus();
+}
+
+// ---------- step 2: knowledge ----------
+async function reindex(status) {
+  for (let i = 0; i < 20; i++) {
+    const r = await api('/api/admin', 'reindex', { companyId: company.id });
+    if (!r.pending) return;
+    status.textContent = t('kb_indexing') + ' ' + r.pending;
+  }
+}
+function viewKnowledge() {
+  const list = h('div');
+  const addRow = (q = '', a = '') => {
+    const qi = h('input', { value: q, placeholder: t('kb_q'), maxlength: 1000 });
+    const ai = h('textarea', { placeholder: t('kb_a'), maxlength: 4000 }, a);
+    const box = h('div', { class: 'qa' }, h('button', { class: 'x', title: '×', onclick: () => box.remove() }, '×'), qi, h('div', { style: 'height:8px' }), ai);
+    box._get = () => ({ question: qi.value.trim(), answer: ai.value.trim() });
+    list.append(box);
+  };
+  t('kb_examples').forEach(([q]) => addRow('', '')); // empty rows; examples become placeholders below
+  [...list.children].forEach((box, i) => { box.querySelector('input').placeholder = t('kb_examples')[i][0]; });
+  const status = h('div', { class: 'hint' });
+  const csv = h('button', { class: 'btn', onclick: () => {
+    const inp = h('input', { type: 'file', accept: '.csv,text/csv' });
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      const rows = parseCsv(await f.text()).filter((r) => r.question && r.answer);
+      [...list.children].forEach((b) => { const v = b._get(); if (!v.question && !v.answer) b.remove(); });
+      rows.slice(0, 500).forEach((r) => addRow(r.question, r.answer));
+      list._extra = rows.slice(0, 500);
+      status.textContent = 'CSV: ' + rows.length; status.className = 'hint ok';
+    };
+    inp.click();
+  } }, t('kb_csv'));
+  const next = h('button', { class: 'btn p', onclick: () => run(next, async () => {
+    const extra = new Map((list._extra || []).map((r) => [r.question, r]));
+    const rows = [...list.children].map((b) => b._get()).filter((r) => r.question && r.answer)
+      .map((r) => { const x = extra.get(r.question) || {}; return { company_id: company.id, question: r.question, answer: r.answer, topic: x.topic || '', phrasings: x.phrasings || '', source: 'onboarding' }; });
+    if (!rows.length) throw new Error(t('kb_need_one'));
+    check(await sb.from('kb_entries').insert(rows));
+    status.textContent = t('kb_saved', { n: rows.length }) + ' · ' + t('kb_indexing'); status.className = 'hint ok';
+    await reindex(status).catch((e) => console.warn('reindex', e)); // the admin re-runs it later if this fails
+    await saveStep(3);
+  }) }, t('next'));
+  app.replaceChildren(h('h1', {}, t('kb_title')), h('p', { class: 'sub' }, t('kb_sub')), list,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => addRow() }, t('kb_add')), csv),
+    h('div', { class: 'hint' }, t('kb_csv_hint')), status,
+    h('div', { class: 'actions' }, next, h('button', { class: 'btn l', onclick: () => saveStep(3) }, t('skip'))));
+}
+
+// ---------- step 3: widget ----------
+function viewWidget() {
+  const code = `<script src="${location.origin}/widget.js" data-slug="${company.slug}" defer></` + 'script>';
+  const copy = h('button', { class: 'btn', onclick: async () => { await navigator.clipboard.writeText(code).catch(() => {}); copy.textContent = '✓ ' + t('w_copied'); } }, t('w_copy'));
+  const page = location.origin + '/' + company.slug;
+  app.replaceChildren(h('h1', {}, t('w_title')), h('p', { class: 'sub' }, t('w_sub')),
+    h('pre', { class: 'code' }, code), h('div', { class: 'actions' }, copy),
+    h('p', { style: 'margin-top:22px' }, t('w_page'), ' ', h('a', { href: page, target: '_blank' }, page)),
+    h('div', { class: 'actions' }, h('a', { class: 'btn', href: page, target: '_blank' }, t('w_test')),
+      h('button', { class: 'btn p', onclick: () => saveStep(4) }, t('next')),
+      h('button', { class: 'btn l', onclick: () => saveStep(2) }, t('back'))));
+}
+
+// ---------- step 4: channels (social networks are placeholders until per-company connections ship) ----------
+function viewChannels() {
+  const out = h('div');
+  const tg = h('button', { class: 'btn p', onclick: () => run(tg, async () => {
+    const r = await api('/api/admin', 'telegram_link', { companyId: company.id });
+    out.replaceChildren(h('div', { class: 'hint', style: 'margin-top:8px' }, t('ch_link'), ' ', h('a', { href: r.url, target: '_blank' }, r.url)));
+  }) }, t('ch_connect'));
+  const icons = [['telegram', '#229ed9'], ['instagram', '#d62976'], ['facebook', '#1877f2'], ['whatsapp', '#25d366']];
+  const ic = (name, bg) => { const d = h('div', { class: 'ic', style: bg ? 'background:' + bg : null }); d.append(window.icon(name, 22)); return d; };
+  app.replaceChildren(h('h1', {}, t('ch_title')), h('p', { class: 'sub' }, t('ch_sub')),
+    h('div', { class: 'chan' }, ic('bell'), h('div', { class: 't' }, h('b', {}, t('ch_tg_alerts')), h('span', {}, t('ch_tg_alerts_d')), out), tg),
+    t('ch_items').map(([n, d], i) => h('div', { class: 'chan', 'data-channel': ['telegram', 'instagram', 'messenger', 'whatsapp'][i] },
+      ic(icons[i][0], icons[i][1]), h('div', { class: 't' }, h('b', {}, n), h('span', {}, d)), h('span', { class: 'soon' }, t('ch_soon')))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn p', onclick: () => saveStep(5) }, t('next')),
+      h('button', { class: 'btn l', onclick: () => saveStep(3) }, t('back'))));
+}
+
+// ---------- step 5: plan ----------
+async function viewPlan() {
+  const [plans, sub] = await Promise.all([
+    sb.from('plans').select('*').order('sort').then(check),
+    sb.rpc('company_subscription', { p_company: company.id }).then(check),
+  ]);
+  let chosen = sub?.plan || 'business';
+  const grid = h('div', { class: 'plans' });
+  function paint() {
+    grid.replaceChildren(...plans.map((p) => h('button', { class: 'plan' + (p.id === chosen ? ' on' : ''), onclick: () => run(null, async () => {
+      check(await sb.rpc('choose_plan', { p_company: company.id, p_plan: p.id })); chosen = p.id; paint();
+    }) }, h('b', {}, p.name), h('div', { class: 'pr' }, fmt(p.price_amd) + ' ֏ ', h('small', {}, t('pl_month'))),
+      h('div', { class: 'hint' }, p.messages_month ? t('pl_messages', { n: fmt(p.messages_month) }) : t('pl_unlimited')),
+      h('div', { class: 'hint', style: 'margin-top:8px;font-weight:600' }, p.id === chosen ? '✓ ' + t('pl_current') : t('pl_choose')))));
+  }
+  paint();
+  app.replaceChildren(h('h1', {}, t('pl_title')), h('p', { class: 'sub' }, t('pl_sub')),
+    sub && sub.status === 'trialing' ? h('div', { class: 'banner' }, t('pl_trial', { n: sub.daysLeft })) : null,
+    grid,
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn p', onclick: async () => { await saveStep(6); location.href = '/admin/' + company.slug; } }, t('done_admin')),
+      h('button', { class: 'btn', onclick: async () => { await saveStep(6); location.href = '/billing/' + company.slug; } }, t('done_pay')),
+      h('button', { class: 'btn l', onclick: () => saveStep(4) }, t('back'))));
+}
+
+// ---------- where to resume ----------
+async function resume() {
+  if (!session) { step = 0; return draw(); }
+  await sb.rpc('accept_invites');
+  const rows = check(await sb.from('company_members').select('role, companies(id, slug, name, onboarding_step, created_at)').eq('user_id', session.user.id).eq('role', 'owner'));
+  const mine = rows.map((r) => r.companies).filter(Boolean).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const unfinished = mine.find((c) => c.onboarding_step > 0);
+  if (unfinished) { company = unfinished; step = Math.min(unfinished.onboarding_step, 5); return draw(); }
+  if (mine.length && !new URLSearchParams(location.search).has('new')) {
+    step = 1; chrome();
+    app.replaceChildren(h('h1', {}, t('have_company')),
+      mine.map((c) => h('p', {}, h('b', {}, c.name), ' · ', h('a', { href: '/admin/' + c.slug }, location.host + '/admin/' + c.slug))),
+      h('div', { class: 'actions' }, h('a', { class: 'btn p', href: '/admin/' + mine[0].slug }, t('open_admin')),
+        h('button', { class: 'btn', onclick: () => { company = null; step = 1; draw(); } }, t('new_company'))));
+    return;
+  }
+  company = null; step = 1; draw();
+}
+
+sb.auth.onAuthStateChange((ev, s) => {
+  const changed = (s?.user?.id || null) !== (session?.user?.id || null);
+  session = s;
+  if (ev === 'INITIAL_SESSION' || changed) setTimeout(() => resume().catch((e) => toast(e.message, true)), 0);
+});
+</script>
+</body>
+</html>

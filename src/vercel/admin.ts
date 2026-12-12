@@ -3,11 +3,13 @@
  *   POST {action: "reindex", companyId}  with "Authorization: Bearer <Supabase access token>"
  *   POST {action: "telegram_link", companyId}  -> t.me link that subscribes an operator's chat
  *   POST {action: "telegram_test", companyId}  -> test notification to the linked chats
+ *   POST {action: "bible_generate", companyId, lang}  -> the teacher model writes a new «библия» draft
  * Embeds the company's new or changed phrasings and prices and saves the vectors. Runs as the
  * signed-in user: the database functions check that the user is an owner/admin of that company.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createEmbedder } from '../llm/index.js';
+import { createEmbedder, createTeacher } from '../llm/index.js';
+import { compileBible, type BibleLang, type BibleSources } from '../bible/compile.js';
 import { config } from '../config.js';
 import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
 import { readJson, send } from './http.js';
@@ -72,6 +74,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const host = process.env.PUBLIC_URL ?? `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`;
       await ensureWebhook(token, `${host.replace(/\/+$/, '')}/api/telegram`);
       return send(res, 200, { ok: true, url: `https://t.me/${await botUsername(token)}?start=${code}` });
+    } catch (e) {
+      console.error(e);
+      const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      return send(res, status, { error: (e as Error).message.slice(0, 300) });
+    }
+  }
+  if (body.action === 'bible_generate') {
+    const lang: BibleLang = body.lang === 'ru' || body.lang === 'en' ? body.lang : 'hy';
+    try {
+      const sources = await rpc<BibleSources>(sb, 'bible_sources', { p_company: companyId }, jwt);
+      const b = await compileBible(createTeacher(), sources, lang);
+      const saved = await rpc<{ id: string; version: number }>(
+        sb,
+        'bible_save',
+        { p_company: companyId, p_content: b.content, p_origin: 'teacher', p_model: b.model, p_notes: b.notes, p_sources: { ...b.sources, lang, ms: b.ms } },
+        jwt,
+      );
+      return send(res, 200, { ok: true, ...saved, notes: b.notes, model: b.model, ms: b.ms });
     } catch (e) {
       console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;

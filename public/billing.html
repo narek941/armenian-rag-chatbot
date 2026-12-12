@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing</title>
+<meta name="theme-color" content="#c2410c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
+<link rel="stylesheet" href="/ui.css">
+<style>
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+  .crumb { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; text-decoration: none; color: var(--muted); }
+  .crumb:hover { color: var(--brand); }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 10px 0 24px; }
+  .page-head h1 { font-size: 30px; letter-spacing: -.025em; margin: 0; }
+  .layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .sum { position: sticky; top: 86px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 650; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .status.w { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  .meter { margin-top: 18px; }
+  .meter .lbl { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .bar { height: 8px; background: var(--sunken); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f97316, #c2410c); border-radius: 99px; }
+  .kv { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .kv span { color: var(--muted); }
+  .total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; margin: 14px 0 4px; }
+  .total b { font-size: 28px; letter-spacing: -.02em; }
+  .pay { display: grid; gap: 8px; margin-top: 16px; }
+  .pay .btn { width: 100%; padding: 12px; }
+  .periods { display: flex; gap: 8px; flex-wrap: wrap; }
+  .periods button { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; color: var(--ink-2); }
+  .periods button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-hover); }
+  .secure { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+  .secure svg { color: var(--ok); flex: 0 0 auto; }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="logo" href="/"><i></i><span id="brand"></span></a><span class="sp"></span>
+  <div class="lang" id="lang"></div>
+</div></div>
+<main class="wrap" id="app" aria-live="polite"></main>
+<div id="toast"></div>
+<script src="/config.js"></script>
+<script src="/icons.js"></script>
+<script src="/i18n-app.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const cfg = window.APP_CONFIG || {};
+const appEl = document.getElementById('app');
+// replaceChildren() would print null as text: drop empty parts.
+const app = { replaceChildren: (...kids) => appEl.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)), set textContent(v) { appEl.textContent = v; } };
+const I18N = window.APP_I18N;
+let lang = localStorage.getItem('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'hy');
+if (!I18N[lang]) lang = 'hy';
+const t = (k, vars) => { let s = I18N[lang][k] ?? I18N.ru[k] ?? k; if (vars && typeof s === 'string') for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+if (!cfg.supabaseUrl) { app.textContent = 'Supabase is not configured on the server (SUPABASE_URL).'; throw new Error('no supabase'); }
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
+const slug = (location.pathname.match(/^\/billing\/([a-z0-9-]+)/) || [])[1] || '';
+const params = new URLSearchParams(location.search);
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+let toastTimer;
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = err ? 'err' : ''; el.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.style.display = 'none'), err ? 6000 : 2500);
+}
+function check(res) { if (res.error) throw new Error(res.error.message || String(res.error)); return res.data; }
+async function run(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); toast(e.message, true); } finally { if (btn) btn.disabled = false; }
+}
+const fmt = (n) => Number(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+const fdate = (d) => new Date(d).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'hy-AM');
+
+let session = null, methods = { card: false, invoice: true, invoiceDetails: '' }, invoiceNote = null;
+
+function chrome() {
+  document.documentElement.lang = lang;
+  document.title = t('brand') + ' · ' + t('b_title');
+  document.getElementById('brand').textContent = t('brand');
+  const lb = document.getElementById('lang'); lb.replaceChildren();
+  [['hy', 'Հայ'], ['ru', 'Рус'], ['en', 'Eng']].forEach(([id, label]) => lb.append(h('button', { class: id === lang ? 'on' : '', onclick: () => { lang = id; localStorage.setItem('lang', id); draw(); } }, label)));
+}
+
+async function draw() {
+  chrome();
+  if (!session) { location.href = '/admin'; return; }
+  const company = check(await sb.from('companies').select('id, slug, name').eq('slug', slug).maybeSingle());
+  const me = company && check(await sb.from('company_members').select('role').eq('company_id', company.id).eq('user_id', session.user.id).maybeSingle());
+  if (!company || !me || me.role === 'staff') {
+    app.replaceChildren(h('div', { class: 'card' }, h('p', {}, t('b_noaccess')), h('a', { href: '/admin' }, t('b_to_admin'))));
+    return;
+  }
+  const [plans, sub, orders] = await Promise.all([
+    sb.from('plans').select('*').order('sort').then(check),
+    sb.rpc('company_subscription', { p_company: company.id }).then(check),
+    sb.from('billing_orders').select('id, plan_id, months, amount_amd, method, status, created_at, paid_at').eq('company_id', company.id).order('created_at', { ascending: false }).limit(20).then(check),
+  ]);
+  let plan = params.get('plan') || sub?.requestedPlan || sub?.plan || 'business';
+  let months = 1;
+  const planBox = h('div', { class: 'plans' });
+  const total = h('div', { class: 'total' });
+  const periods = h('div', { class: 'periods', role: 'group', 'aria-label': t('b_months') });
+  const kvPlan = h('b'), kvMonths = h('b');
+  function paint() {
+    planBox.replaceChildren(...plans.map((p) => h('button', { class: 'plan' + (p.id === plan ? ' on' : ''), 'aria-pressed': p.id === plan ? 'true' : 'false', onclick: () => { plan = p.id; paint(); } },
+      h('b', {}, p.name), h('div', { class: 'pr' }, fmt(p.price_amd) + ' ֏ ', h('small', {}, t('pl_month'))),
+      h('div', { class: 'muted' }, p.messages_month ? t('pl_messages', { n: fmt(p.messages_month) }) : t('pl_unlimited')))));
+    periods.replaceChildren(...[1, 3, 6, 12].map((m) => h('button', { class: m === months ? 'on' : '', 'aria-pressed': m === months ? 'true' : 'false', onclick: () => { months = m; paint(); } }, t('b_month_n')[m])));
+    const p = plans.find((x) => x.id === plan);
+    kvPlan.textContent = p ? p.name + ' · ' + fmt(p.price_amd) + ' ֏' : plan;
+    kvMonths.textContent = t('b_month_n')[months];
+    total.replaceChildren(h('span', {}, t('b_total')), h('b', {}, fmt((p?.price_amd || 0) * months) + ' ֏'));
+  }
+  paint();
+
+  const card = h('button', { class: 'btn p', disabled: !methods.card, onclick: () => run(card, async () => {
+    const r = await api('card', { companyId: company.id, plan, months, lang });
+    location.href = r.url;
+  }) }, window.icon('card', 18), t('b_card'));
+  const invoice = h('button', { class: 'btn', onclick: () => run(invoice, async () => {
+    const r = await api('invoice', { companyId: company.id, plan, months });
+    invoiceNote = t('b_invoice_done', { id: r.order.id, a: fmt(r.order.amount) }) + (r.invoiceDetails ? '\n\n' + r.invoiceDetails : '');
+    draw();
+  }) }, window.icon('file', 18), t('b_invoice'));
+
+  const st = sub?.status || 'trialing';
+  const used = sub?.messagesMonth ? Math.min(100, Math.round((100 * (sub.messagesUsed || 0)) / sub.messagesMonth)) : 0;
+  const back = h('a', { class: 'crumb', href: '/admin/' + company.slug }, t('b_to_admin'));
+  app.replaceChildren(
+    back,
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, t('b_title')), h('h1', {}, company.name)),
+      sub ? h('span', { class: 'status' + (['active', 'trialing'].includes(st) ? '' : ' w') }, t('b_status')[st] || st) : null),
+    params.has('paid') ? h('div', { class: 'note ok' }, t('b_paid')) : null,
+    params.has('failed') ? h('div', { class: 'note bad' }, t('b_failed')) : null,
+    invoiceNote ? h('div', { class: 'note info' }, invoiceNote) : null,
+    h('div', { class: 'layout' },
+      h('div', {},
+        sub ? h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'muted' }, t('b_current')), h('h2', { style: 'margin:2px 0 0;font-size:22px' }, sub.planName)),
+            h('div', { class: 'muted', style: 'text-align:right' }, st === 'trialing' ? t('b_days', { n: sub.daysLeft }) : sub.currentPeriodEnd ? t('b_until', { d: fdate(sub.currentPeriodEnd) }) : '')),
+          sub.messagesMonth ? h('div', { class: 'meter' }, h('div', { class: 'lbl' }, h('span', {}, t('b_used', { u: fmt(sub.messagesUsed || 0), m: fmt(sub.messagesMonth) })), h('span', {}, used + '%')),
+            h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('b_used', { u: fmt(sub.messagesUsed || 0), m: fmt(sub.messagesMonth) }), 'aria-valuenow': used, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${used}%` }))) : null) : null,
+        h('div', { class: 'card' }, h('h2', {}, t('pl_title')), planBox,
+          h('label', {}, t('b_months')), periods),
+        orders.length ? h('div', { class: 'card' }, h('h2', {}, t('b_orders')),
+          h('div', { class: 'table-wrap' }, h('table', {}, h('tr', {}, h('th', {}, '№'), h('th', {}, t('b_plan_col')), h('th', {}, '֏'), h('th', {}, t('b_method_col')), h('th', {}, t('b_status_col'))),
+            orders.map((o) => h('tr', {}, h('td', {}, o.id), h('td', {}, (plans.find((p) => p.id === o.plan_id)?.name || o.plan_id) + ' × ' + o.months),
+              h('td', {}, fmt(o.amount_amd)), h('td', {}, o.method === 'card' ? t('b_card_short') : t('b_invoice_short')),
+              h('td', {}, h('span', { class: 'tag ' + (o.status === 'paid' ? 'ok' : o.status === 'pending' ? 'w' : '') }, t('b_order_status')[o.status] || o.status), ' ', h('span', { class: 'muted' }, fdate(o.paid_at || o.created_at)))))))) : null),
+      h('aside', { class: 'card sum' }, h('h2', {}, t('b_summary')),
+        h('div', { class: 'kv' }, h('span', {}, t('b_plan_col')), kvPlan),
+        h('div', { class: 'kv' }, h('span', {}, t('b_months')), kvMonths),
+        total,
+        h('div', { class: 'pay' }, card, invoice),
+        methods.card ? null : h('div', { class: 'muted', style: 'margin-top:8px' }, t('b_card_off')),
+        h('div', { class: 'secure' }, window.icon('shield', 16), t('b_secure')))));
+}
+
+async function api(action, body) {
+  const r = await fetch('/api/billing', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+
+fetch('/api/billing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"action":"methods"}' })
+  .then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) methods = m; }).catch(() => {})
+  .finally(() => sb.auth.getSession().then(({ data }) => { session = data.session; draw().catch((e) => toast(e.message, true)); }));
+</script>
+</body>
+</html>
