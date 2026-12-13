@@ -4,6 +4,7 @@
  *   POST {action: "telegram_link", companyId}  -> t.me link that subscribes an operator's chat
  *   POST {action: "telegram_test", companyId}  -> test notification to the linked chats
  *   POST {action: "bible_generate", companyId, lang}  -> the teacher model writes a new «библия» draft
+ *   POST {action: "operator_send", companyId, conversationId, text}  -> operator reply (to WhatsApp too)
  * Embeds the company's new or changed phrasings and prices and saves the vectors. Runs as the
  * signed-in user: the database functions check that the user is an owner/admin of that company.
  */
@@ -14,6 +15,7 @@ import { config } from '../config.js';
 import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
 import { readJson, send } from './http.js';
 import { botUsername, ensureWebhook, notifyAll, telegramToken } from '../saas/telegram.js';
+import { sendText, type WaCreds } from '../saas/whatsapp.js';
 
 const embedder = createEmbedder();
 const sb = supabaseEnv();
@@ -67,7 +69,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     try {
       if (body.action === 'telegram_test') {
         const chats = await rpc<number[]>(sb, 'telegram_chats_admin', { p_company: companyId }, jwt);
-        const sent = await notifyAll(chats, '🔔 Тестовое уведомление: Telegram подключён.');
+        const sent = await notifyAll(chats, '🔔 Փորձնական ծանուցում՝ Telegram-ը միացված է։');
         return send(res, 200, { ok: true, sent });
       }
       const code = await rpc<string>(sb, 'telegram_new_link', { p_company: companyId }, jwt);
@@ -92,6 +94,26 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         jwt,
       );
       return send(res, 200, { ok: true, ...saved, notes: b.notes, model: b.model, ms: b.ms });
+    } catch (e) {
+      console.error(e);
+      const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      return send(res, status, { error: (e as Error).message.slice(0, 300) });
+    }
+  }
+  if (body.action === 'operator_send') {
+    // An operator answers from the inbox. The reply is stored as the signed-in user (operator_reply checks
+    // the role); for a WhatsApp dialog it is also sent to the customer's WhatsApp.
+    const conversationId = String(body.conversationId ?? '');
+    const text = String(body.text ?? '').trim();
+    if (!UUID.test(conversationId) || !text) return send(res, 400, { error: 'conversationId and text required' });
+    try {
+      const id = await rpc<number>(sb, 'operator_reply', { p_conversation: conversationId, p_text: text }, jwt);
+      const target = await rpc<{ company_id: string; to: string } | null>(sb, 'whatsapp_operator_target', { p_conversation: conversationId }, jwt).catch(() => null);
+      if (!target) return send(res, 200, { ok: true, id, channel: 'web' });
+      const creds = await rpc<(WaCreds & { enabled: boolean }) | null>(sb, 'whatsapp_credentials', { p_secret: process.env.WHATSAPP_SECRET ?? '', p_company: target.company_id });
+      if (!creds?.enabled) return send(res, 409, { error: 'WhatsApp-ը միացված չէ այս ընկերության համար' });
+      const wamid = await sendText(creds, target.to, text.slice(0, 4096));
+      return send(res, 200, { ok: true, id, channel: 'whatsapp', wamid });
     } catch (e) {
       console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;

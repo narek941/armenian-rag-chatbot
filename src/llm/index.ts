@@ -20,7 +20,7 @@ export function createLlm(): LlmAdapter {
       !!config.LLM_FAST_MODEL,
     );
   }
-  return new OllamaChat(config.OLLAMA_URL, config.LLM_MODEL, config.LLM_TEMPERATURE, config.LLM_TIMEOUT_MS);
+  return new OllamaChat(config.OLLAMA_URL, config.LLM_MODEL, config.LLM_TEMPERATURE, config.LLM_TIMEOUT_MS, config.OLLAMA_NUM_CTX);
 }
 
 /**
@@ -37,7 +37,7 @@ export function createTeacher(): LlmAdapter {
     const key = config.TEACHER_API_KEY || config.LLM_API_KEY || 'local';
     return new OpenAiCompatChat(base, key, model, 0.2, config.TEACHER_TIMEOUT_MS, config.LLM_MERGE_SYSTEM, {}, false);
   }
-  return new OllamaChat(config.OLLAMA_URL, model, 0.2, config.TEACHER_TIMEOUT_MS);
+  return new OllamaChat(config.OLLAMA_URL, model, 0.2, config.TEACHER_TIMEOUT_MS, config.TEACHER_NUM_CTX);
 }
 
 /** The fast first-try model, or null when LLM_FAST_MODEL is not set (only for the OpenAI-compatible API). */

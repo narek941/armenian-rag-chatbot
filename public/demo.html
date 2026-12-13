@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo website · AI chat</title>
+<title>Դեմո կայք · AI չաթ</title>
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,26 +44,26 @@
 </style>
 </head>
 <body>
-<div class="demo">Դեմո կայք՝ հորինված ընկերություն · Демо-сайт вымышленной компании · <a href="/start">Создать своего бота →</a></div>
+<div class="demo">Դեմո կայք՝ հորինված ընկերություն · <a href="/start">Ստեղծել ձեր բոտը →</a></div>
 <header class="biz"><div class="av">H</div>
   <h1 id="name">…</h1>
-  <p>Հարցեր ունե՞ք։ Գրեք ներքևի աջ անկյունի չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։<br>Есть вопросы? Напишите в чат справа внизу.</p>
+  <p>Հարցեր ունե՞ք։ Գրեք ներքևի աջ անկյունի չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։</p>
 </header>
 <main class="biz">
   <section><h2>Ծառայություններ և գներ</h2><table id="prices"></table></section>
   <section><h2>Հաճախ տրվող հարցեր</h2><ul id="faq"></ul></section>
   <section class="hint-card">
-    <h2>Как поставить этот чат на свой сайт</h2>
-    Одна строка перед <code>&lt;/body&gt;</code>:<br><br>
+    <h2>Ինչպես տեղադրել այս չաթը ձեր կայքում</h2>
+    Մեկ տող <code>&lt;/body&gt;</code>-ից առաջ՝<br><br>
     <code id="snippet"></code>
   </section>
 </main>
-<footer class="pw">AI chat demo · <a href="/"><span class="mark"></span>Zruyc AI</a></footer>
+<footer class="pw">AI չաթի դեմո · <a href="/"><span class="mark"></span>Zruyc AI</a></footer>
 <script>
   document.getElementById('snippet').textContent = '<script src="' + location.origin + '/widget.js" defer></' + 'script>';
   fetch('/api/chat').then(function (r) { return r.json(); }).then(function (d) {
     document.getElementById('name').textContent = d.business;
-    document.title = d.business + ' · demo';
+    document.title = d.business + ' · դեմո';
     var t = document.getElementById('prices');
     d.prices.forEach(function (p) {
       var tr = document.createElement('tr');

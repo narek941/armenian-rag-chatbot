@@ -1,0 +1,54 @@
+question,expect,must_contain,lang,source
+Ի՞նչ է Zruyc AI-ը,ANSWER,չաթ-բոտ|բոտ,hy,kb
+inch eq anum?,ANSWER,պատասխան,hy-latn,kb
+Ինչ արժե,ANSWER,9 900|9900,hy,price
+inch arzhe amsakan?,ANSWER,9 900|9900,hy-latn,price
+Business փաթեթը ինչ արժե,ANSWER,24 900|24900,hy,price
+Pro փաթեթի գինը,ANSWER,59 900|59900,hy,price
+Ամենաէժան փաթեթը որն է,ANSWER,Start|9 900|9900,hy,price
+Сколько стоит ваш сервис?,ANSWER,9 900|9900,ru,price
+Կա՞ անվճար փորձաշրջան,ANSWER,14,hy,kb
+anvchar pordzel kareli e?,ANSWER,14,hy-latn,kb
+Քարտ պետք է գրանցվելու համար,ANSWER,առանց քարտի|14,hy,kb
+Ինչպե՞ս վճարել,ANSWER,հաշիվ-ապրանքագ|Ameriabank,hy,kb
+kartov kareli e vcharel?,ANSWER,Ameriabank|քարտով,hy-latn,kb
+Կարո՞ղ եմ ցանկացած պահի դադարեցնել,ANSWER,ցանկացած պահի|Այո,hy,kb
+Պայմանագիր պետք է կնքել,ANSWER,պայմանագիր,hy,kb
+Ինչպե՞ս միացնել բոտը,ANSWER,Սկսել անվճար|քայլ,hy,kb
+Ինչքան ժամանակում կսկսի աշխատել,ANSWER,10 րոպե,hy,kb
+Պե՞տք է ծրագրավորող,ANSWER,մեկ տող|Ոչ,hy,kb
+programist petq e?,ANSWER,մեկ տող|Ոչ,hy-latn,kb
+Կայք չունեմ․ կաշխատի՞,ANSWER,էջ|Instagram,hy,kb
+WhatsApp-ում աշխատո՞ւմ է,ANSWER,WhatsApp,hy,kb
+whatsapp ka?,ANSWER,WhatsApp,hy-latn,kb
+Ինչպե՞ս միացնել WhatsApp-ը,ANSWER,API|WhatsApp,hy,kb
+Instagram-ում կա՞,ANSWER,շուտով,hy,kb
+Telegram-ով ծանուցում գալիս է՞,ANSWER,Telegram,hy,kb
+Լատինատառ գրածը հասկանո՞ւմ է,ANSWER,լատինատառ,hy,kb
+Ռուսերեն պատասխանո՞ւմ է,ANSWER,ռուսերեն,hy,kb
+Բոտը սխալ գին չի՞ ասի,ANSWER,չի հորինում|չգիտի,hy,kb
+Իսկ եթե բոտը չգիտի պատասխանը,ANSWER,աշխատակց,hy,kb
+Ինչպե՞ս եմ իմանում որ հաճախորդը գրել է,ANSWER,Telegram|Զրույցներ,hy,kb
+Ինչպե՞ս սովորեցնել բոտին իմ գները,ANSWER,CSV|հարց-պատասխան,hy,kb
+Excel-ից կարելի՞ է ներմուծել,ANSWER,CSV,hy,kb
+Ի՞նչ է ուղեցույցը,ANSWER,ուղեցույց,hy,kb
+Բոտը սովորո՞ւմ է աշխատակիցների պատասխաններից,ANSWER,հաստատ,hy,kb
+Կարո՞ղ եմ փոխել չաթի գույնը,ANSWER,գույն,hy,kb
+Քանի՞ օպերատոր կարելի է ավելացնել,ANSWER,3|անսահմանափակ,hy,kb
+operatorner qani hat kareli e?,ANSWER,3|անսահմանափակ,hy-latn,kb
+Քանի՞ պատասխան է ներառված Start-ում,ANSWER,1 000|1000,hy,price
+Ատամնաբուժարանի համար կաշխատի՞,ANSWER,ստոմատոլոգ|Այո,hy,kb
+Որտե՞ղ են պահվում իմ տվյալները,ANSWER,թիմի|Ameriabank,hy,kb
+Հայկական ընկերությո՞ւն եք,ANSWER,Հայաստան,hy,kb
+Բարև,BOT,,hy,none
+barev dzez,BOT,,hy-latn,none
+Շնորհակալություն,BOT,,hy,none
+Ուզում եմ խոսել մարդու հետ,HANDOFF,,hy,none
+Viber-ում աշխատո՞ւմ է,ANSWER,Viber,hy,kb
+Ձայնային զանգերին պատասխանո՞ւմ է,ANSWER,գրավոր|Ոչ,hy,kb
+Տարեկան վճարման դեպքում զեղչ կա՞,HANDOFF,,hy,none
+Կարո՞ղ եք ինձ համար կայք պատրաստել,HANDOFF,,hy,none
+API ունե՞ք իմ CRM-ի հետ կապելու համար,HANDOFF,,hy,none
+Իմ հաշիվը արգելափակվել է,HANDOFF,,hy,none
+Կարո՞ղ եք հանդիպել մեր գրասենյակում,HANDOFF,,hy,none
+Ինչու է իմ բոտը սխալ պատասխանում,HANDOFF,,hy,none

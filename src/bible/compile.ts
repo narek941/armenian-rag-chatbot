@@ -38,7 +38,7 @@ const LANG_NAME: Record<BibleLang, string> = { hy: 'Armenian (Armenian script)',
 // The prompt must fit the teacher's context comfortably; dialogs are cut first, documents next.
 const MAX_SOURCE_CHARS = 150_000;
 
-const fmtAmd = (n: number | null) => (n == null ? 'after consultation (no fixed price)' : n === 0 ? 'free (0 AMD)' : `${n.toLocaleString('en-US').replaceAll(',', ' ')} AMD`);
+const fmtAmd = (n: number | null) => (n == null ? 'after consultation (no fixed price)' : n === 0 ? 'free (0 ֏)' : `${n.toLocaleString('en-US').replaceAll(',', ' ')} ֏`);
 
 /** Turns the raw sources into numbered plain-text sections for the prompt. */
 export function sourcesText(s: BibleSources, max = MAX_SOURCE_CHARS): { text: string; counts: Record<string, number> } {
@@ -70,7 +70,8 @@ export function sourcesText(s: BibleSources, max = MAX_SOURCE_CHARS): { text: st
     const room = max - used - 200;
     if (room < 500) break;
     const body = d.content.length > room ? d.content.slice(0, room) + '\n[… cut]' : d.content;
-    docs.push(`#### ${d.title}\n${body}`);
+    const label = d.kind === 'chat' ? ' (real chats exported from messengers: "Company" lines are the owner\'s answers, "Customer" lines are customers\' questions)' : '';
+    docs.push(`#### ${d.title}${label}\n${body}`);
     used += body.length + d.title.length + 10;
   }
   if (docs.length) parts.push(`### DOCUMENTS (${docs.length})\n${docs.join('\n\n')}`);
@@ -100,7 +101,7 @@ Strict rules:
 1. Use only facts from the SOURCES. Never add facts from general knowledge, never guess, never invent services, prices, hours, addresses or promises.
 2. Copy every price, phone number, address, date, time and other number EXACTLY as written in the SOURCES.
 3. If two sources contradict each other, do not choose: write both in the gaps section and leave the fact out of the other sections.
-4. Operators' replies in the dialogs are reliable facts about the company only when they state a fact directly; learn the tone from them.
+4. Operators' replies in the dialogs and the "Company" lines of exported chats are reliable facts about the company only when they state a fact directly; learn the tone from them.
 5. Leave a section with "—" if the SOURCES have nothing for it. Do not pad.
 6. Write in ${LANG_NAME[lang]}. Keep names of services as the company writes them. Short lines and bullet points, no tables.
 7. Use exactly these headings, in this order, each starting with its emoji, and nothing before the first heading:
@@ -150,15 +151,15 @@ export async function compileBible(teacher: LlmAdapter, s: BibleSources, lang: B
   const t0 = Date.now();
   const { text, counts } = sourcesText(s);
   if (!counts.kb && !counts.prices && !counts.documents && !counts.dialogs) {
-    throw new Error('Нет данных: добавьте базу знаний, цены, документы или дождитесь диалогов с операторами.');
+    throw new Error('Տվյալներ չկան․ ավելացրեք գիտելիքների բազա, գներ, փաստաթղթեր կամ սպասեք օպերատորների զրույցներին։');
   }
   const company = s.company?.name || 'the company';
   const content = cleanBible(await teacher.chat(buildBiblePrompt(company, text, lang)));
-  if (content.length < 50) throw new Error('Модель-учитель вернула пустой ответ, попробуйте ещё раз.');
+  if (content.length < 50) throw new Error('Ուսուցիչ մոդելը դատարկ պատասխան վերադարձրեց, փորձեք կրկին։');
   const notes: string[] = [];
   const nums = unknownNumbers(content, text);
-  if (nums.length) notes.push(`Числа, которых нет в источниках (проверьте!): ${nums.slice(0, 30).join(', ')}`);
+  if (nums.length) notes.push(`Թվեր, որոնք չկան աղբյուրներում (ստուգեք)՝ ${nums.slice(0, 30).join(', ')}`);
   const missing = missingSections(content);
-  if (missing.length) notes.push(`Нет разделов: ${missing.join(' ')}`);
+  if (missing.length) notes.push(`Բացակայող բաժիններ՝ ${missing.join(' ')}`);
   return { content: content.slice(0, 60_000), model: teacher.name, notes: notes.join('\n'), sources: counts, ms: Date.now() - t0 };
 }

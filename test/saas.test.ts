@@ -13,7 +13,7 @@ describe('multi-tenant retrieval', () => {
     expect(ctx.map((c) => c.id)).toEqual(['a', 'price:p']);
     expect(ctx[0].vecScore).toBe(0.9);
     expect(ctx[0].source).toBe('Acme'); // empty source falls back to the company name
-    expect(ctx[1].text).toContain('15 000 AMD (1 ժամ)');
+    expect(ctx[1].text).toContain('15 000 ֏ (1 ժամ)');
   });
 
   it('accepts only safe slugs', () => {
@@ -81,5 +81,7 @@ describe('human request', () => {
   it('detects requests for a person in three languages', () => {
     for (const q of ['Ուզում եմ խոսել մարդու հետ', 'Can I talk to a real person?', 'Соедините с оператором', 'karox em xosel mardu het?']) expect(wantsHuman(q)).toBe(true);
     expect(wantsHuman('Ինչքա՞ն արժե ՍՊԸ գրանցումը')).toBe(false);
+    for (const q of ['Օպերատոր', 'operator', 'Կարո՞ղ եմ խոսել օպերատորի հետ', 'позовите оператора']) expect(wantsHuman(q)).toBe(true);
+    for (const q of ['Քանի՞ օպերատոր կարելի է ավելացնել', 'operatorner qani hat kareli e?', 'Сколько операторов в тарифе?']) expect(wantsHuman(q)).toBe(false);
   });
 });

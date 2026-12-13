@@ -17,6 +17,9 @@ export class OllamaChat implements LlmAdapter {
     private model: string,
     private temperature: number,
     private timeoutMs: number,
+    // Ollama's default context (a few thousand tokens) cuts long prompts silently: the teacher's
+    // sources need far more. 0 = Ollama's default.
+    private numCtx = 0,
   ) {}
   get name() {
     return `ollama:${this.model}`;
@@ -25,7 +28,7 @@ export class OllamaChat implements LlmAdapter {
     const r = await post<{ message: { content: string } }>(
       `${this.baseUrl}/api/chat`,
       // No `think` flag: Ollama rejects it for models without a thinking mode.
-      { model: this.model, messages, stream: false, options: { temperature: this.temperature } },
+      { model: this.model, messages, stream: false, options: { temperature: this.temperature, ...(this.numCtx ? { num_ctx: this.numCtx } : {}) } },
       this.timeoutMs,
     );
     return stripThinking(r.message.content);

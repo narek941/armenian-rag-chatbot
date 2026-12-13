@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zruyc · AI chat for Armenian businesses</title>
+<title>Zruyc AI · AI չաթ հայկական բիզնեսի համար</title>
 <meta name="description" content="AI chat for your website and messengers that answers customers in Armenian, Russian and English, 24/7.">
 <meta name="theme-color" content="#faf8f6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -170,7 +170,6 @@
     <a class="logo" href="/"><i></i><span data-i="brand"></span></a>
     <div class="links"><a href="#how" data-i="tabs_title"></a><a href="#pricing" data-i="nav_pricing"></a><a href="#faq" data-i="nav_faq"></a></div>
     <div class="right">
-      <div class="lang" id="lang" role="group" aria-label="Language"></div>
       <a class="login" href="/admin" data-i="login"></a>
       <a class="btn w" href="/start" data-i="nav_start"></a>
     </div>
@@ -190,8 +189,8 @@
     <div class="vcard">
       <!-- Hero video: replace /media/hero.mp4 and /media/hero.jpg (poster) with your own recording. -->
       <div class="media" id="hero-media">
-        <video id="hero-video" src="/media/hero.mp4" poster="/media/hero.jpg" muted loop playsinline preload="metadata" aria-label="Demo"></video>
-        <button class="play" id="play" type="button" aria-label="Play"></button>
+        <video id="hero-video" src="/media/hero.mp4" poster="/media/hero.jpg" muted loop playsinline preload="metadata" aria-label="Դեմո"></video>
+        <button class="play" id="play" type="button" aria-label="Միացնել տեսանյութը"></button>
         <div class="empty"></div>
       </div>
     </div>
@@ -251,7 +250,6 @@
 <script>
 (function () {
   var T = window.LANDING_I18N;
-  var LANGS = [['hy', 'Հայ'], ['ru', 'Рус'], ['en', 'Eng']];
   // Fallback price list; the live one is read from Supabase (table plans) when it is configured.
   var PLANS = [
     { id: 'start', price_amd: 9900, messages_month: 1000, operators: 1 },
@@ -269,14 +267,13 @@
   // Industry tiles: put a photo at /media/ind-<n>.jpg (1-6); without one the tile shows its icon.
   var IND_ICONS = ['file', 'users', 'sparkles', 'building', 'tag', 'book'];
   // A short real-looking exchange on each tile (customers write in different languages).
-  var IND_CHAT = [['inchqan a hashvapahutyuny?', 'ԱՁ՝ 25 000 ֏-ից ամսական։'], ['Сколько стоит чистка?', 'Профчистка — 15 000 ֏. Записать вас?'],
-    ['Свободно в субботу?', 'Да, в 12:00 и 16:30.'], ['2-room flat in Kentron?', 'Yes, 3 options from $650 a month.'],
-    ['araqum unek Gyumri?', 'Այո, 1–2 օրում, 1 500 ֏։'], ['Когда старт английского?', 'Новая группа с 15 января.']];
+  var IND_CHAT = [['inchqan a hashvapahutyuny?', 'ԱՁ՝ 25 000 ֏-ից ամսական։'], ['Ատամների մաքրումը ինչ արժե՞', 'Մաքրումը՝ 15 000 ֏։ Գրանցե՞մ ձեզ։'],
+    ['shabat azat ok ka?', 'Այո, 12:00-ին և 16:30-ին։'], ['Կենտրոնում 2 սենյականոց կա՞', 'Այո, 3 տարբերակ՝ 650$-ից ամսական։'],
+    ['araqum unek Gyumri?', 'Այո, 1–2 օրում, 1 500 ֏։'], ['Անգլերենի նոր խումբը ե՞րբ է սկսվում', 'Նոր խումբը՝ հունվարի 15-ից։']];
   // Light tile tints: [background, icon colour]; a photo replaces the tint.
   var IND_TINT = [['#fff1f2', '#be123c'], ['#ecfdf5', '#0f766e'], ['#fdf4ff', '#a21caf'], ['#eff6ff', '#1d4ed8'], ['#fefce8', '#a16207'], ['#f5f5f4', '#57534e']];
   var CHANNELS = ['globe', 'telegram', 'instagram', 'facebook', 'whatsapp'];
-  var lang = localStorage.getItem('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'hy');
-  if (!T[lang]) lang = 'hy';
+  var lang = 'hy'; // Armenian only
   var tabIdx = 0;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -331,13 +328,6 @@
     document.getElementById('try').replaceChildren(icon('chat', 18), document.createTextNode(t.try_bot));
     document.querySelector('#hero-media .empty').replaceWith(emptyBox(t));
 
-    var lb = document.getElementById('lang'); lb.replaceChildren();
-    LANGS.forEach(function (l) {
-      var b = el('button', l[0] === lang ? 'on' : '', l[1]); b.type = 'button';
-      b.setAttribute('aria-pressed', l[0] === lang);
-      b.onclick = function () { lang = l[0]; localStorage.setItem('lang', lang); render(); };
-      lb.append(b);
-    });
 
     var ch = document.getElementById('channels'); ch.replaceChildren(el('span', 'lbl', t.works_in));
     t.channels.forEach(function (x, i) {
@@ -425,6 +415,6 @@
   }
 })();
 </script>
-<script src="/widget.js" data-title="Hashvapah Pro" defer></script>
+<script src="/widget.js" data-slug="zruyc" defer></script>
 </body>
 </html>

@@ -9,6 +9,9 @@ const Env = z.object({
   // LLM (chat) adapter
   LLM_PROVIDER: z.enum(['ollama', 'openai', 'fake']).default('ollama'),
   OLLAMA_URL: z.string().default('http://localhost:11434'),
+  // Context window for Ollama chat models (tokens). Answers need ~8k, the teacher ~32k.
+  OLLAMA_NUM_CTX: z.coerce.number().default(8192),
+  TEACHER_NUM_CTX: z.coerce.number().default(32768),
   LLM_MODEL: z.string().default('gemma4:31b'),
   LLM_TEMPERATURE: z.coerce.number().default(0.1),
   LLM_TIMEOUT_MS: z.coerce.number().default(120_000),

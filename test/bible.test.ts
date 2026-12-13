@@ -15,7 +15,7 @@ const fullBible = SECTIONS.map((s) => `## ${s.mark} ${s.ru}\n- line`).join('\n\n
 describe('bible sources', () => {
   it('puts every source type into the prompt and counts them', () => {
     const { text, counts } = sourcesText(sources);
-    expect(text).toContain('15 000 AMD (1 ժամ)');
+    expect(text).toContain('15 000 ֏ (1 ժամ)');
     expect(text).toContain('after consultation');
     expect(text).toContain('Operator: Բարև ձեզ');
     expect(text).toContain('Do you work on Sunday?');
@@ -60,7 +60,7 @@ describe('compileBible', () => {
   });
   it('refuses to run without any data', async () => {
     const empty = { company: { name: 'X' }, kb: [], prices: [], documents: [], dialogs: [], unanswered: [] };
-    await expect(compileBible({ name: 't', chat: async () => fullBible }, empty)).rejects.toThrow('Нет данных');
+    await expect(compileBible({ name: 't', chat: async () => fullBible }, empty)).rejects.toThrow('Տվյալներ չկան');
   });
 });
 
