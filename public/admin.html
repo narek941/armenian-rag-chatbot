@@ -910,27 +910,27 @@ const VIEWS = {
       enabled: h('input', { type: 'checkbox', checked: w ? w.enabled : true }),
     };
     const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
-      if (!/^[0-9]{5,30}$/.test(f.phone.value.trim())) throw new Error('Phone number ID՝ միայն թվեր');
+      if (!/^[0-9]{5,30}$/.test(f.phone.value.trim())) throw new Error('Համարի ID՝ միայն թվեր');
       check(await sb.rpc('whatsapp_save', { p_company: C.id, p_phone_number_id: f.phone.value.trim(), p_display_phone: f.display.value.trim(),
         p_graph_url: f.graph.value.trim(), p_token: f.token.value.trim(), p_app_secret: f.appSecret.value.trim(), p_enabled: f.enabled.checked }));
       toast('Պահպանված է'); await VIEWS.channels(pane);
     }) }, 'Պահպանել');
     const mock = h('button', { class: 'btn', onclick: () => { f.graph.value = 'http://localhost:3010/v23.0'; if (!f.phone.value) f.phone.value = '1234567890'; } }, 'Լրացնել տեղական մոկի համար');
-    const copy = (txt) => h('button', { class: 'btn s', onclick: () => navigator.clipboard.writeText(txt).then(() => toast('Պատճենված է')) }, 'Պատճենել');
+    const copy = (txt) => h('button', { class: 'btn s', style: 'flex:0 0 auto', onclick: () => navigator.clipboard.writeText(txt).then(() => toast('Պատճենված է')) }, 'Պատճենել');
     pane.replaceChildren(
       h('div', { class: 'card' }, h('h2', {}, window.icon('whatsapp', 20), ' WhatsApp'),
         h('p', { class: 'muted' }, 'Հաճախորդները գրում են ձեր WhatsApp համարին, բոտը պատասխանում է ուղեցույցով և գիտելիքների բազայով։ Զրույցները հայտնվում են «Զրույցներ» բաժնում, որտեղից օպերատորը կարող է պատասխանել հենց WhatsApp-ում։ Օպերատորների պատասխաններից ուսուցիչը սովորում է ուղեցույցի համար։'),
-        w ? h('div', { class: 'row', style: 'align-items:center;margin-bottom:12px' }, h('span', { class: w.enabled ? 'tag' : 'tag w' }, w.enabled ? 'Միացված է' : 'Անջատված է'),
+        w ? h('div', { style: 'display:flex;gap:10px;align-items:center;margin-bottom:12px' }, h('span', { class: w.enabled ? 'tag' : 'tag w' }, w.enabled ? 'Միացված է' : 'Անջատված է'),
           h('span', { class: 'muted' }, w.display_phone || w.phone_number_id)) : null,
-        h('div', { class: 'row' }, field('Phone number ID', f.phone), field('Համարը (ցուցադրման համար)', f.display)),
-        field('Graph API հասցե', f.graph, h('div', { class: 'muted', style: 'font-size:12.5px' }, 'Meta՝ https://graph.facebook.com/v23.0 · տեղական մոկ (ama4devs)՝ http://localhost:3010/v23.0')),
-        h('div', { class: 'row' }, field('Access token', f.token), field('App secret (ստորագրության ստուգում)', f.appSecret)),
+        h('div', { class: 'row' }, field('Համարի ID (Meta՝ Phone number ID)', f.phone), field('Համարը (ցուցադրման համար)', f.display)),
+        field('API հասցե (Graph API)', f.graph, h('div', { class: 'muted', style: 'font-size:12.5px' }, 'Meta՝ https://graph.facebook.com/v23.0 · տեղական մոկ (ama4devs)՝ http://localhost:3010/v23.0')),
+        h('div', { class: 'row' }, field('Մուտքի բանալի (Access token)', f.token), field('Հավելվածի գաղտնիք (App secret)', f.appSecret)),
         h('label', { style: 'display:flex;gap:8px;align-items:center;margin:4px 0 8px' }, f.enabled, 'Բոտը պատասխանում է WhatsApp-ում'),
         h('div', { class: 'actions' }, save, mock)),
-      h('div', { class: 'card' }, h('h2', {}, 'Webhook'),
-        h('p', { class: 'muted' }, 'Meta-ի հավելվածում (WhatsApp → Configuration) կամ մոկում նշեք այս հասցեն և Verify token-ը, բաժանորդագրվեք «messages» դաշտին։'),
-        field('Callback URL', h('div', { class: 'row', style: 'align-items:center' }, h('code', { style: 'flex:1;padding:8px 10px;word-break:break-all' }, hook), copy(hook))),
-        w ? field('Verify token', h('div', { class: 'row', style: 'align-items:center' }, h('code', { style: 'flex:1;padding:8px 10px;word-break:break-all' }, w.verify_token), copy(w.verify_token))) : h('p', { class: 'muted' }, 'Verify token-ը կհայտնվի պահպանելուց հետո։')));
+      h('div', { class: 'card' }, h('h2', {}, 'Վեբհուկ'),
+        h('p', { class: 'muted' }, 'Meta-ի հավելվածում (WhatsApp → Configuration) կամ մոկում նշեք այս հասցեն և ստուգման բանալին, բաժանորդագրվեք «messages» դաշտին։'),
+        field('Հասցե (Callback URL)', h('div', { class: 'row', style: 'align-items:center' }, h('code', { style: 'flex:1;padding:8px 10px;word-break:break-all' }, hook), copy(hook))),
+        w ? field('Ստուգման բանալի (Verify token)', h('div', { class: 'row', style: 'align-items:center' }, h('code', { style: 'flex:1;padding:8px 10px;word-break:break-all' }, w.verify_token), copy(w.verify_token))) : h('p', { class: 'muted' }, 'Ստուգման բանալին կհայտնվի պահպանելուց հետո։')));
   },
 
   async handoff(pane) {

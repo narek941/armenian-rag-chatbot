@@ -13,7 +13,7 @@ describe('multi-tenant retrieval', () => {
     expect(ctx.map((c) => c.id)).toEqual(['a', 'price:p']);
     expect(ctx[0].vecScore).toBe(0.9);
     expect(ctx[0].source).toBe('Acme'); // empty source falls back to the company name
-    expect(ctx[1].text).toContain('15 000 AMD (1 ժամ)');
+    expect(ctx[1].text).toContain('15 000 ֏ (1 ժամ)');
   });
 
   it('accepts only safe slugs', () => {

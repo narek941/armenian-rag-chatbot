@@ -38,7 +38,7 @@ const LANG_NAME: Record<BibleLang, string> = { hy: 'Armenian (Armenian script)',
 // The prompt must fit the teacher's context comfortably; dialogs are cut first, documents next.
 const MAX_SOURCE_CHARS = 150_000;
 
-const fmtAmd = (n: number | null) => (n == null ? 'after consultation (no fixed price)' : n === 0 ? 'free (0 AMD)' : `${n.toLocaleString('en-US').replaceAll(',', ' ')} AMD`);
+const fmtAmd = (n: number | null) => (n == null ? 'after consultation (no fixed price)' : n === 0 ? 'free (0 ֏)' : `${n.toLocaleString('en-US').replaceAll(',', ' ')} ֏`);
 
 /** Turns the raw sources into numbered plain-text sections for the prompt. */
 export function sourcesText(s: BibleSources, max = MAX_SOURCE_CHARS): { text: string; counts: Record<string, number> } {
