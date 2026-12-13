@@ -86,7 +86,7 @@ async function run(btn, fn) {
   try { await fn(); } catch (e) { console.error(e); toast(e.message, true); } finally { if (btn) btn.disabled = false; }
 }
 const fmt = (n) => Number(n).toLocaleString('ru-RU').replace(/ /g, ' ');
-const fdate = (d) => new Date(d).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'hy-AM');
+const fdate = (d) => new Date(d).toLocaleDateString('hy-AM');
 
 let session = null, methods = { card: false, invoice: true, invoiceDetails: '' }, invoiceNote = null;
 

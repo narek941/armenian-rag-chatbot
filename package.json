@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "dev:web": "tsx scripts/dev-web.ts",
     "start": "tsx src/server.ts",
     "migrate": "tsx scripts/migrate.ts",
     "ingest": "tsx scripts/ingest.ts",
@@ -18,7 +19,10 @@
     "bible": "tsx scripts/bible.ts",
     "recall": "tsx scripts/recall.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "demo:seed": "node scripts/demo-seed.mjs",
+    "demo:replay": "tsx scripts/whatsapp-replay.ts",
+    "eval:company": "tsx scripts/eval-company.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",

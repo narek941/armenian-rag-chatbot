@@ -17,7 +17,7 @@ const pub = {
 };
 writeFileSync(`${out}/static/config.js`, `window.APP_CONFIG = ${JSON.stringify(pub)};\n`);
 
-for (const name of ['chat', 'admin', 'telegram', 'billing']) {
+for (const name of ['chat', 'admin', 'telegram', 'billing', 'whatsapp']) {
   const dir = `${out}/functions/api/${name}.func`;
   mkdirSync(dir, { recursive: true });
   await build({

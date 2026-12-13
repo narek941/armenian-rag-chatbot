@@ -7,3 +7,4 @@ reports/
 *.log
 .DS_Store
 .vercel/
+.dev-web/

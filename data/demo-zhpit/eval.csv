@@ -1,0 +1,75 @@
+question,expect,must_contain,lang,source
+Ո՞ր ժամերին եք աշխատում,ANSWER,09:00|20:00,hy,kb
+jamy qanisin eq bacvum?,ANSWER,09:00,hy-latn,kb
+Կիրակի բաց ե՞ք,ANSWER,11:00|հերթապահ,hy,kb
+shabat ory ashxatum eq?,ANSWER,շաբաթ|09:00,hy-latn,kb
+Ճաշի ընդմիջում ունե՞ք,ANSWER,ընդմիջում|09:00,hy,whatsapp
+Որտե՞ղ եք գտնվում,ANSWER,Կոմիտաս,hy,kb
+mashinov kgam parking ka?,ANSWER,կայանատեղի,hy-latn,kb
+Ձեր հեռախոսահամարը ո՞րն է,ANSWER,20 30 40,hy,kb
+WhatsApp համար ունե՞ք,ANSWER,99 20 30 40,hy,kb
+Ինչպե՞ս գրանցվել,ANSWER,գրանց|Գրանց,hy,kb
+uzum em grancvel vaghy,ANSWER,գրանց|Գրանց|ժամ,hy-latn,kb
+Զննումն ինչ արժե,ANSWER,5 000|5000,hy,price
+konsultacia anvchar e?,ANSWER,5 000|անվճար,hy-latn,kb
+Ատամների մաքրումն ինչ արժե,ANSWER,18 000|18000,hy,price
+maqrumy qani rope e tevum,ANSWER,45,hy-latn,kb
+Պլոմբն ինչ արժե,ANSWER,22 000|22000,hy,price
+plomban inch arzhe?,ANSWER,22 000|22000,hy-latn,price
+Երեխայի պլոմբը քանի՞ է,ANSWER,12 000|12000,hy,price
+Նյարդի հեռացումը ինչ արժե,ANSWER,25 000|25000,hy,price
+Ատամ հանելը քանի՞ է,ANSWER,15 000|15000,hy,price
+imastutyan atamy hanely inch arzhe,ANSWER,40 000|40000,hy-latn,price
+Իմպլանտն ինչ արժե,ANSWER,220 000|220000,hy,price
+Straumann իմպլանտի գինը,ANSWER,380 000|380000,hy,price
+implanti vra koronkan inch arzhe?,ANSWER,45 000|95 000,hy-latn,whatsapp
+Ցիրկոնիումային պսակ ինչ արժե,ANSWER,95 000|95000,hy,price
+Վինիրները քանի՞ են,ANSWER,150 000|150000,hy,price
+vinirner qani hat e petq,ANSWER,6|10|բժիշկ,hy-latn,whatsapp
+ZOOM սպիտակեցումն ինչ արժե,ANSWER,90 000|90000,hy,price
+spitakecumic heto inch chi kareli utel,ANSWER,48|սուրճ,hy-latn,whatsapp
+Սպիտակեցման արդյունքը քանի տարի է մնում,ANSWER,1–3|1-3,hy,whatsapp
+Բրեկետներն ինչ արժեն,ANSWER,350 000|350000,hy,price
+Կերամիկական բրեկետներ,ANSWER,480 000|480000,hy,price
+brekety qani tari en dnum,ANSWER,"1,5|2 տարի|1.5",hy-latn,whatsapp
+30 տարեկանում բրեկետ դնելը ուշ չէ՞,ANSWER,ուշ չէ|Ոչ,hy,whatsapp
+Էլայներներ ունե՞ք,ANSWER,օրթոդոնտ,hy,price
+Պանորամային նկարը ինչ արժե,ANSWER,6 000|6000,hy,price
+3D նկար անու՞մ եք,ANSWER,15 000|15000,hy,price
+Պրոթեզն ինչ արժե,ANSWER,150 000|150000,hy,price
+Ապառիկով կարելի՞ է,ANSWER,0%|12 ամիս,hy,whatsapp
+aparikov implant karox em anel?,ANSWER,0%|12,hy-latn,whatsapp
+Ապառիկի համար ինչ փաստաթուղթ է պետք,ANSWER,անձնագիր,hy,whatsapp
+Կանխավճար պետք է՞ ապառիկի համար,ANSWER,պետք չէ|Կանխավճար,hy,whatsapp
+Պլոմբի երաշխիքը քանի տարի է,ANSWER,2 տարի,hy,whatsapp
+implanti garantian qani tari e,ANSWER,5 տարի,hy-latn,whatsapp
+Ինչպես տեղափոխել այցը,ANSWER,3 ժամ,hy,whatsapp
+chem karox gal vaghy,ANSWER,3 ժամ|նոր ժամ|տեղափոխ,hy-latn,whatsapp
+Քարտով կարելի՞ է վճարել,ANSWER,քարտ,hy,kb
+Idram ընդունու՞մ եք,ANSWER,Idram,hy,kb
+Ընկերության անունից հաշիվ կտա՞ք,ANSWER,հաշիվ-ապրանքագիր|ՀՎՀՀ,hy,whatsapp
+apahovagrutyamb ashxatum eq?,ANSWER,ապահովագր,hy-latn,whatsapp
+Նվեր քարտ ունե՞ք,ANSWER,20 000|50 000|100 000,hy,whatsapp
+Երեխաներին քանի տարեկանից եք ընդունում,ANSWER,3 տարեկան,hy,kb
+Երեխաս վախենում է բժշկից,ANSWER,մուլտ|խաղ|ծանոթ,hy,whatsapp
+"Հղի եմ, պլոմբ կարելի՞ է",ANSWER,երկրորդ եռամսյակ|անվտանգ,hy,whatsapp
+Ցավո՞տ է բուժումը,ANSWER,անզգայաց,hy,kb
+Սեդացիա անու՞մ եք,ANSWER,չենք անում|չենք,hy,kb
+Գործիքները ինչպես եք ախտահանում,ANSWER,ավտոկլավ|ստերիլ,hy,whatsapp
+Կին բժիշկ ունե՞ք,ANSWER,կին,hy,whatsapp
+Ատամ հանելուց հետո երբ կարելի է ուտել,ANSWER,2 ժամ,hy,whatsapp
+Իմպլանտացիան քանի այց է,ANSWER,3–4|3-4,hy,kb
+atamy shat e cavum inch anem,ANSWER,նույն օրը|20 30 40,hy-latn,kb
+Զեղչեր ունե՞ք,ANSWER,զեղչ,hy,whatsapp
+Թոշակառուներին զեղչ կա՞,ANSWER,զեղչ,hy,whatsapp
+Ամբողջ ծնոտը իմպլանտներով ինչ կարժենա,ANSWER,3D|վիրաբույժ|զննում,hy,whatsapp
+Բարև,BOT,,hy,none
+barev dzez,BOT,,hy-latn,none
+Շնորհակալություն,BOT,,hy,none
+Ուզում եմ խոսել ադմինիստրատորի հետ,HANDOFF,,hy,none
+"Պլոմբս թափվել է, բողոք ունեմ",HANDOFF,,hy,none
+"Իմ անալիզների արդյունքները ուղարկել եմ, նայեցի՞ք",HANDOFF,,hy,none
+Կարո՞ղ եք ինձ համար դեղատոմս գրել,HANDOFF,,hy,none
+Ինչ կարծիքի եք մյուս կլինիկաների մասին,HANDOFF,,hy,none
+Բոտոքս անու՞մ եք,HANDOFF,,hy,none
+Երեկ ինձ մոտ ի՞նչ պլոմբ դրեցիք,HANDOFF,,hy,none
