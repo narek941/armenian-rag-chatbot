@@ -34,9 +34,12 @@ const CACHE_TTL_MS = 24 * 3600_000;
 const cacheKey = (c: PublicCompany, q: string) =>
   c.kbVersion ? `${c.id}|${c.kbVersion}|${q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}` : '';
 
+// The company's own handoff text already says who answers and when, so the generic
+// "I'll connect you to a colleague" sentence is dropped in front of it.
+const CONNECT = /\s*(Հիմա ձեզ կմիացնեմ մեր աշխատակցին, նա շուտով կպատասխանի։|Сейчас подключу нашего сотрудника, он скоро ответит\.|I'll connect you with a colleague[^.]*\.)$/;
 export function reply(r: AnswerResult, extra = ''): TurnReply {
   return {
-    answer: r.handoff && extra ? `${r.answer}\n\n${extra}` : r.answer,
+    answer: r.handoff && extra ? `${extra.startsWith('☎') ? r.answer : r.answer.replace(CONNECT, '')}\n\n${extra}` : r.answer,
     handoff: r.handoff,
     reason: r.reason,
     topScore: r.topScore,
