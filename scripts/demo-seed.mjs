@@ -4,14 +4,16 @@
 //
 //   node scripts/demo-seed.mjs <owner e-mail> [--no-dialogs] > demo.sql   (run it in the Supabase SQL Editor)
 //   node scripts/demo-seed.mjs --owners-of=<slug> > demo.sql                (same owners as an existing company)
+//   --dir=data/zruyc: another company folder (company.json, kb.csv, prices.csv; whatsapp.json optional)
 //
 // The owner must already have an account (sign up at /start or /admin first). Safe to run twice:
 // the company is recreated from scratch.
 import { readFileSync } from 'node:fs';
 import { parse } from 'csv-parse/sync';
 
-const dir = 'data/demo-zhpit';
-const email = process.argv[2];
+const dir = process.argv.find((a) => a.startsWith('--dir='))?.slice(6) ?? 'data/demo-zhpit';
+import { existsSync } from 'node:fs';
+const email = process.argv.slice(2).find((a) => a.includes('@') || a.startsWith('--owners-of='));
 const ownersOf = email?.startsWith('--owners-of=') ? email.slice(12) : '';
 if (!email || (!email.includes('@') && !ownersOf)) {
   console.error('usage: node scripts/demo-seed.mjs <owner e-mail>|--owners-of=<slug> [--no-dialogs]');
@@ -22,7 +24,7 @@ const read = (f) => parse(readFileSync(`${dir}/${f}`, 'utf8'), { columns: (h) =>
 const t = (s) => `'${String(s ?? '').replaceAll("'", "''")}'`;
 const d = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s ?? '') ? `'${s}'` : 'null');
 const co = JSON.parse(readFileSync(`${dir}/company.json`, 'utf8'));
-const wa = JSON.parse(readFileSync(`${dir}/whatsapp.json`, 'utf8'));
+const wa = existsSync(`${dir}/whatsapp.json`) ? JSON.parse(readFileSync(`${dir}/whatsapp.json`, 'utf8')) : { conversations: [] };
 const cid = `(select id from public.companies where slug = ${t(co.slug)})`;
 
 const owners = ownersOf
@@ -47,9 +49,10 @@ const pr = read('prices.csv');
 out.push('insert into public.prices (company_id, item, aliases, price_amd, price_note, source, verified_at) values');
 out.push(pr.map((r) => `  (${cid}, ${t(r.item)}, ${t(r.aliases)}, ${/^\d+$/.test(r.price_amd ?? '') ? r.price_amd : 'null'}, ${t(r.price_note)}, ${t(r.source)}, ${d(r.verified_at)})`).join(',\n') + ';');
 
-out.push(`insert into public.company_whatsapp (company_id, phone_number_id, display_phone, graph_url, access_token)
-values (${cid}, ${t(co.whatsapp.phone_number_id)}, ${t(co.whatsapp.display_phone)}, ${t(co.whatsapp.graph_url)}, 'mock-token')
-on conflict (phone_number_id) do update set company_id = excluded.company_id, display_phone = excluded.display_phone, graph_url = excluded.graph_url;`);
+// A local mock address can't work on the deployed site: the number is saved there switched off.
+if (co.whatsapp) out.push(`insert into public.company_whatsapp (company_id, phone_number_id, display_phone, graph_url, access_token, enabled)
+values (${cid}, ${t(co.whatsapp.phone_number_id)}, ${t(co.whatsapp.display_phone)}, ${t(co.whatsapp.graph_url)}, 'mock-token', ${!/localhost|127\.0\.0\.1/.test(co.whatsapp.graph_url) || process.argv.includes('--local')})
+on conflict (phone_number_id) do update set company_id = excluded.company_id, display_phone = excluded.display_phone, graph_url = excluded.graph_url, enabled = excluded.enabled;`);
 
 if (withDialogs) {
   // Each conversation: started some days ago, one message per minute; the administrator's answers are

@@ -81,5 +81,7 @@ describe('human request', () => {
   it('detects requests for a person in three languages', () => {
     for (const q of ['Ուզում եմ խոսել մարդու հետ', 'Can I talk to a real person?', 'Соедините с оператором', 'karox em xosel mardu het?']) expect(wantsHuman(q)).toBe(true);
     expect(wantsHuman('Ինչքա՞ն արժե ՍՊԸ գրանցումը')).toBe(false);
+    for (const q of ['Օպերատոր', 'operator', 'Կարո՞ղ եմ խոսել օպերատորի հետ', 'позовите оператора']) expect(wantsHuman(q)).toBe(true);
+    for (const q of ['Քանի՞ օպերատոր կարելի է ավելացնել', 'operatorner qani hat kareli e?', 'Сколько операторов в тарифе?']) expect(wantsHuman(q)).toBe(false);
   });
 });

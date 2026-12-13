@@ -62,8 +62,10 @@ export function smallTalkReply(kind: Kind, lang: Lang, business: string): string
 
 /** "I want to talk to a person": hand off at once, without searching or asking a model. */
 const HUMAN = [
-  /մարդու\s+հետ/u, /աշխատակցի\s+հետ/u, /օպերատոր/u, /mardu\s+het/, /ashxatakci\s+het/, /operator/,
-  /оператор/, /(живым|живой|реальным)\s+(человек|сотрудник)/, /с\s+человеком/, /с\s+менеджером/,
+  /մարդու\s+հետ/u, /աշխատակցի\s+հետ/u, /mardu\s+het/, /ashxatakci\s+het/,
+  // "operator" only as a request ("talk to an operator", a bare "operator"), not "how many operators can I add".
+  /^\s*(օպերատոր|operator|оператор)\S{0,2}[\s?!.։]*$/u, /օպերատորի\s+հետ/u, /օպերատոր(ին)?\s+(եմ\s+)?(ուզ|կանչ|միաց|տվեք)/u,
+  /operatori\s+het/, /operator(in)?\s+(em\s+)?(uz|kanch|miac|tveq)/, /с\s+оператором/, /(позовите|позови|дайте|нужен|хочу)\s+оператор/, /оператора\s*(пожалуйста|,|$)/, /(живым|живой|реальным)\s+(человек|сотрудник)/, /с\s+человеком/, /с\s+менеджером/,
   /real\s+person/, /human\s+(agent|being)?/, /talk\s+to\s+(a\s+)?(person|someone|agent)/,
 ];
 export function wantsHuman(text: string): boolean {
