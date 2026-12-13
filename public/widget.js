@@ -3,7 +3,7 @@
  *   <script src="https://YOUR-DEPLOYMENT/widget.js" defer></script>
  * Company bot (settings from the admin page):
  *   <script src="https://YOUR-DEPLOYMENT/widget.js" data-slug="your-company" defer></script>
- * Optional attributes: data-title="..." data-color="#c2410c" data-greeting="..." data-api="https://.../api/chat"
+ * Optional attributes: data-title="..." data-color="#047857" data-greeting="..." data-api="https://.../api/chat"
  * data-open="true" opens the chat right away (used on the company's own bot page).
  */
 (function () {
@@ -23,7 +23,7 @@
     .then(start);
 
   function start(info) {
-  var COLOR = script.dataset.color || info.color || '#c2410c';
+  var COLOR = script.dataset.color || info.color || '#047857';
   var TITLE = script.dataset.title || info.business || 'Օնլայն օգնական';
   var GREETING = script.dataset.greeting || info.greeting || DEFAULT_GREETING;
   var KEY = 'rag-chat-history' + (SLUG ? ':' + SLUG : '');
@@ -42,7 +42,7 @@
     '.rc-btn,.rc-panel,.rc-panel *{box-sizing:border-box}' +
     '.rc-btn{position:fixed;right:20px;bottom:20px;height:56px;min-width:56px;padding:0 18px 0 16px;border-radius:28px;border:0;cursor:pointer;box-shadow:0 8px 24px rgba(28,25,23,.28);z-index:2147483000;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font:600 15px/1 Inter,"Noto Sans Armenian",-apple-system,system-ui,sans-serif;transition:transform .15s ease,box-shadow .15s ease}' +
     '.rc-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(28,25,23,.32)}' +
-    '.rc-btn:focus-visible{outline:3px solid #fdba74;outline-offset:3px}' +
+    '.rc-btn:focus-visible{outline:3px solid #6ee7b7;outline-offset:3px}' +
     '.rc-btn svg{width:24px;height:24px;flex:0 0 auto}' +
     '.rc-btn .rc-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #fff;display:none}' +
     '.rc-btn.rc-unread .rc-dot{display:block}' +
@@ -79,7 +79,7 @@
     '.rc-chip:hover{filter:brightness(.97)}' +
     '.rc-contact{align-self:stretch;background:#fff;border:1px solid #e9e5e1;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}' +
     '.rc-contact input{border:1px solid #d8d2cc;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}' +
-    '.rc-contact input:focus{outline:none;border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.2)}' +
+    '.rc-contact input:focus{outline:none;border-color:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.2)}' +
     '.rc-contact button{border:0;border-radius:10px;color:#fff;padding:9px;cursor:pointer;font:inherit;font-weight:600}' +
     '.rc-form{display:flex;gap:8px;padding:12px;border-top:1px solid #e9e5e1;background:#fff;align-items:flex-end}' +
     '.rc-in{flex:1;border:1px solid #d8d2cc;border-radius:14px;padding:10px 12px;font:inherit;font-size:15px;outline:none;resize:none;max-height:120px;min-height:42px;line-height:1.4}' +

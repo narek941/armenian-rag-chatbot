@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка бота</title>
-<meta name="theme-color" content="#c2410c">
+<meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
@@ -749,7 +749,7 @@ const VIEWS = {
         h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Версия ${b.version} `, h('span', { class: cls }, st)),
           h('div', { class: 'muted', style: 'text-align:right' }, b.origin === 'teacher' ? `учитель ${b.model}` : 'вручную', ' · ', fmt(b.created_at))),
         b.origin === 'teacher' ? h('div', { class: 'muted' }, `Прочитано: база ${src.kb ?? 0}, цены ${src.prices ?? 0}, документы ${src.documents ?? 0}, диалоги ${src.dialogs ?? 0}, вопросы без ответа ${src.unanswered ?? 0}${src.ms ? ` · ${Math.round(src.ms / 1000)} с` : ''}`) : null,
-        b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#fff7ed;border-color:#fed7aa;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
+        b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#ecfdf5;border-color:#a7f3d0;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
         ta,
         h('div', { class: 'actions' }, b.status !== 'published' ? pub : null, save, b.status === 'published' ? unpub : null, b.status === 'draft' ? del : null,
           h('span', { class: 'muted' }, 'Проверьте цены и факты перед публикацией. Проверить ответы бота: вкладка «Виджет и тест».')));
