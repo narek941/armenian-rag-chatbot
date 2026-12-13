@@ -151,15 +151,15 @@ export async function compileBible(teacher: LlmAdapter, s: BibleSources, lang: B
   const t0 = Date.now();
   const { text, counts } = sourcesText(s);
   if (!counts.kb && !counts.prices && !counts.documents && !counts.dialogs) {
-    throw new Error('Нет данных: добавьте базу знаний, цены, документы или дождитесь диалогов с операторами.');
+    throw new Error('Տվյալներ չկան․ ավելացրեք գիտելիքների բազա, գներ, փաստաթղթեր կամ սպասեք օպերատորների զրույցներին։');
   }
   const company = s.company?.name || 'the company';
   const content = cleanBible(await teacher.chat(buildBiblePrompt(company, text, lang)));
-  if (content.length < 50) throw new Error('Модель-учитель вернула пустой ответ, попробуйте ещё раз.');
+  if (content.length < 50) throw new Error('Ուսուցիչ մոդելը դատարկ պատասխան վերադարձրեց, փորձեք կրկին։');
   const notes: string[] = [];
   const nums = unknownNumbers(content, text);
-  if (nums.length) notes.push(`Числа, которых нет в источниках (проверьте!): ${nums.slice(0, 30).join(', ')}`);
+  if (nums.length) notes.push(`Թվեր, որոնք չկան աղբյուրներում (ստուգեք)՝ ${nums.slice(0, 30).join(', ')}`);
   const missing = missingSections(content);
-  if (missing.length) notes.push(`Нет разделов: ${missing.join(' ')}`);
+  if (missing.length) notes.push(`Բացակայող բաժիններ՝ ${missing.join(' ')}`);
   return { content: content.slice(0, 60_000), model: teacher.name, notes: notes.join('\n'), sources: counts, ms: Date.now() - t0 };
 }

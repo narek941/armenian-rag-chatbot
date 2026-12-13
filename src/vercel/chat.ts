@@ -76,7 +76,7 @@ async function recordTurn(row: Record<string, unknown>, model: string | null, co
 const siteUrl = (req: IncomingMessage) =>
   (process.env.PUBLIC_URL ?? `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`).replace(/\/+$/, '');
 const dialogLink = (req: IncomingMessage, c: PublicCompany, conversation?: string) => ({
-  text: 'Открыть диалог',
+  text: 'Բացել զրույցը',
   url: `${siteUrl(req)}/admin/${c.slug}#dialogs${conversation ? `/${conversation}` : ''}`,
 });
 
@@ -173,7 +173,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const r = await rpc<{ ok: boolean; conversation?: string; notify?: number[] }>(sb, 'conversation_contact', {
         p_company: company.id, p_key: key, p_name: name, p_contact: contact,
       }).catch(() => ({ ok: false }) as { ok: boolean; conversation?: string; notify?: number[] });
-      if (r.ok) await notifyAll(r.notify, `📞 ${company.name}: клиент оставил контакт\n${name ? name + ', ' : ''}${contact}`, dialogLink(req, company, r.conversation));
+      if (r.ok) await notifyAll(r.notify, `📞 ${company.name}՝ հաճախորդը թողել է կոնտակտ\n${name ? name + ', ' : ''}${contact}`, dialogLink(req, company, r.conversation));
       return send(res, r.ok ? 200 : 404, { ok: r.ok });
     }
     if (!allowed(`${slug}:${clientIp(req)}`)) return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
@@ -196,7 +196,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         p_company: company.id, p_key: conv, p_text: message, p_contact: contact,
       }).catch(() => ({ status: 'bot' }) as { status: string; conversation?: string; notify?: number[] });
       if (st.status === 'operator') {
-        await notifyAll(st.notify, `💬 ${company.name}: новое сообщение клиента\n«${message.slice(0, 500)}»`, dialogLink(req, company, st.conversation));
+        await notifyAll(st.notify, `💬 ${company.name}՝ հաճախորդի նոր հաղորդագրություն\n«${message.slice(0, 500)}»`, dialogLink(req, company, st.conversation));
         return send(res, 200, { answer: null, operator: true, status: 'operator', handoff: false, reason: 'operator', sources: [], latencyMs: 0, model: null });
       }
     }
@@ -226,7 +226,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (t.handoff) {
       await notifyAll(
         t.notify,
-        `🙋 ${company.name}: бот передал клиента оператору\nВопрос: «${message.slice(0, 500)}»${contact ? `\nКонтакт: ${contact}` : ''}`,
+        `🙋 ${company.name}՝ բոտը հաճախորդին փոխանցեց օպերատորին\nՀարց՝ «${message.slice(0, 500)}»${contact ? `\nԿոնտակտ՝ ${contact}` : ''}`,
         dialogLink(req, company, t.conversation),
       );
     }

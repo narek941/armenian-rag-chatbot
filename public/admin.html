@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="hy">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Админка бота</title>
+<title>Բոտի ադմին վահանակ</title>
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,7 +91,7 @@
 </style>
 </head>
 <body>
-<div class="top"><div class="in"><a class="logo" href="/"><i></i><span>Zruyc AI</span></a><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Выйти</button></div></div>
+<div class="top"><div class="in"><a class="logo" href="/"><i></i><span>Zruyc AI</span></a><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Ելք</button></div></div>
 <main id="app" class="solo"></main>
 <div id="toast"></div>
 <script src="/config.js"></script>
@@ -106,7 +106,7 @@ for (const m of ['replaceChildren', 'append']) {
 }
 const cfg = window.APP_CONFIG || {};
 const app = document.getElementById('app');
-if (!cfg.supabaseUrl) { app.textContent = 'Supabase не настроен на сервере (SUPABASE_URL).'; throw new Error('no supabase'); }
+if (!cfg.supabaseUrl) { app.textContent = 'Supabase-ը սերվերում կարգավորված չէ (SUPABASE_URL)։'; throw new Error('no supabase'); }
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
 // ---------- tiny DOM helpers (textContent only: user data is never parsed as HTML) ----------
@@ -143,7 +143,7 @@ async function run(btn, fn) {
 }
 const today = () => new Date().toISOString().slice(0, 10);
 const splitLines = (s) => s.split(/\n|\|/).map((x) => x.trim()).filter(Boolean);
-const fmtPrice = (n) => (n == null ? 'после консультации' : n === 0 ? 'бесплатно' : n.toLocaleString('ru-RU') + ' ֏');
+const fmtPrice = (n) => (n == null ? 'խորհրդատվությունից հետո' : n === 0 ? 'անվճար' : n.toLocaleString('ru-RU') + ' ֏');
 
 // Minimal CSV parser (quotes, commas, newlines in quotes) for imports.
 function parseCsv(text) {
@@ -179,7 +179,7 @@ async function api(action, body) {
     body: JSON.stringify({ action, ...body }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Ошибка ' + r.status);
+  if (!r.ok) throw new Error(j.error || 'Սխալ ' + r.status);
   return j;
 }
 function slugFromPath() { const m = location.pathname.match(/^\/admin\/([a-z0-9-]+)/); return m ? m[1] : ''; }
@@ -209,36 +209,36 @@ async function route() {
 function renderAuth() {
   document.body.classList.add('entry');
   const email = h('input', { type: 'email', placeholder: 'email@company.am', autocomplete: 'email' });
-  const pass = h('input', { type: 'password', placeholder: 'Пароль (мин. 8 символов)', autocomplete: 'current-password' });
+  const pass = h('input', { type: 'password', placeholder: 'Գաղտնաբառ (առնվազն 8 նիշ)', autocomplete: 'current-password' });
   const msg = h('div', { class: 'muted', style: 'margin-top:10px' });
   const login = h('button', { class: 'btn p', onclick: () => run(login, async () => {
     check(await sb.auth.signInWithPassword({ email: email.value.trim(), password: pass.value }));
-  }) }, 'Войти');
+  }) }, 'Մուտք գործել');
   const signup = h('button', { class: 'btn', onclick: () => run(signup, async () => {
-    if (pass.value.length < 8) throw new Error('Пароль должен быть не короче 8 символов');
+    if (pass.value.length < 8) throw new Error('Գաղտնաբառը պետք է լինի առնվազն 8 նիշ');
     const d = check(await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { emailRedirectTo: location.origin + location.pathname } }));
-    msg.textContent = d.session ? '' : 'Готово. Подтвердите e-mail по ссылке из письма, затем войдите.';
-  }) }, 'Регистрация');
+    msg.textContent = d.session ? '' : 'Պատրաստ է։ Հաստատեք էլ. փոստը նամակի հղումով, ապա մուտք գործեք։';
+  }) }, 'Գրանցում');
   const reset = h('button', { class: 'btn l', onclick: () => run(reset, async () => {
-    if (!email.value.trim()) throw new Error('Введите e-mail');
+    if (!email.value.trim()) throw new Error('Մուտքագրեք էլ. փոստը');
     check(await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + '/admin' }));
-    msg.textContent = 'Письмо для смены пароля отправлено.';
-  }) }, 'Забыли пароль?');
+    msg.textContent = 'Գաղտնաբառի փոփոխման նամակն ուղարկված է։';
+  }) }, 'Մոռացե՞լ եք գաղտնաբառը');
   pass.onkeydown = (e) => { if (e.key === 'Enter') login.click(); };
   app.replaceChildren(h('div', { class: 'auth card' },
     h('a', { class: 'logo', href: '/', style: 'margin-bottom:22px' }, h('i'), 'Zruyc AI'),
-    h('h1', {}, 'Вход для компаний'),
-    h('div', { class: 'muted' }, 'Каждая компания настраивает своего бота: база знаний, цены, приветствие, контакты.'),
-    field('E-mail', email), field('Пароль', pass),
+    h('h1', {}, 'Մուտք ընկերությունների համար'),
+    h('div', { class: 'muted' }, 'Յուրաքանչյուր ընկերություն կարգավորում է իր բոտը՝ գիտելիքների բազա, գներ, ողջույն, կոնտակտներ։'),
+    field('Էլ. փոստ', email), field('Գաղտնաբառ', pass),
     h('div', { class: 'actions' }, login, signup, reset), msg,
-    h('div', { class: 'muted', style: 'margin-top:18px' }, 'Новая компания? ', h('a', { href: '/start' }, 'Пройдите быструю настройку за 10 минут'))));
+    h('div', { class: 'muted', style: 'margin-top:18px' }, 'Նո՞ր ընկերություն եք ', h('a', { href: '/start' }, 'Կարգավորեք 10 րոպեում'))));
 }
 
 // Password recovery link lands here with a recovery session: ask for the new password.
 sb.auth.onAuthStateChange(async (ev) => {
   if (ev !== 'PASSWORD_RECOVERY') return;
-  const p = prompt('Новый пароль (мин. 8 символов)');
-  if (p && p.length >= 8) { const r = await sb.auth.updateUser({ password: p }); toast(r.error ? r.error.message : 'Пароль изменён', !!r.error); }
+  const p = prompt('Նոր գաղտնաբառ (առնվազն 8 նիշ)');
+  if (p && p.length >= 8) { const r = await sb.auth.updateUser({ password: p }); toast(r.error ? r.error.message : 'Գաղտնաբառը փոխված է', !!r.error); }
 });
 
 // ---------- company list ----------
@@ -250,57 +250,57 @@ async function myCompanies() {
 async function renderCompanies() {
   const list = await myCompanies().catch((e) => { toast(e.message, true); return []; });
   if (list.length === 1 && !sessionStorage.getItem('stay-list')) { sessionStorage.setItem('stay-list', '1'); return go('/admin/' + list[0].slug); }
-  const name = h('input', { placeholder: 'Например: Hashvapah Pro' });
+  const name = h('input', { placeholder: 'Օրինակ՝ Hashvapah Pro' });
   const slug = h('input', { placeholder: 'hashvapah-pro' });
   name.oninput = () => { if (!slug.dataset.touched) slug.value = name.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); };
   slug.oninput = () => { slug.dataset.touched = '1'; };
   const create = h('button', { class: 'btn p', onclick: () => run(create, async () => {
     const s = slug.value.trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)) throw new Error('Slug: латинские буквы, цифры и дефис, 2–40 символов');
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)) throw new Error('Հասցե՝ լատինատառ, թվեր և գծիկ, 2–40 նիշ');
     check(await sb.rpc('create_company', { p_slug: s, p_name: name.value.trim() || s }));
     go('/admin/' + s);
-  }) }, 'Создать компанию');
+  }) }, 'Ստեղծել ընկերություն');
   app.replaceChildren(
-    h('h1', {}, 'Мои компании'),
+    h('h1', {}, 'Իմ ընկերությունները'),
     h('div', { class: 'card' },
       list.length ? list.map((c) => h('a', { class: 'company-link', href: '/admin/' + c.slug, onclick: (e) => { e.preventDefault(); go('/admin/' + c.slug); } },
         h('span', { class: 'av', style: 'background:' + (c.color || 'var(--brand)') }, (c.name || c.slug).slice(0, 1).toUpperCase()),
         h('span', { style: 'flex:1;min-width:0' }, h('b', {}, c.name), ' ', h('span', { class: 'muted' }, '/' + c.slug)), h('span', { class: 'tag plain' }, roleName(c.role))))
-        : h('div', { class: 'muted' }, 'Пока нет компаний. Создайте свою или попросите владельца пригласить вас по e-mail.')),
-    h('div', { class: 'card' }, h('h2', {}, 'Новая компания'),
-      h('div', { class: 'row' }, field('Название', name), field('Адрес (slug): бот будет по ссылке /slug', slug)),
+        : h('div', { class: 'muted' }, 'Դեռ ընկերություններ չկան։ Ստեղծեք ձերը կամ խնդրեք սեփականատիրոջը հրավիրել ձեզ էլ. փոստով։')),
+    h('div', { class: 'card' }, h('h2', {}, 'Նոր ընկերություն'),
+      h('div', { class: 'row' }, field('Անվանում', name), field('Հասցե (slug)՝ բոտը հասանելի կլինի /slug հղումով', slug)),
       h('div', { class: 'actions' }, create)));
 }
-const roleName = (r) => ({ owner: 'владелец', admin: 'админ', staff: 'сотрудник' }[r] || r);
+const roleName = (r) => ({ owner: 'սեփականատեր', admin: 'ադմին', staff: 'աշխատակից' }[r] || r);
 
 // ---------- company console ----------
 let C = null; // current company row + role
 // [id, label, admin only, icon, group]
 const TABS = [
-  ['dialogs', 'Диалоги', false, 'inbox', 'Работа'], ['log', 'Журнал', true, 'list', 'Работа'],
-  ['kb', 'База знаний', true, 'database', 'Знания бота'], ['prices', 'Цены', true, 'tag', 'Знания бота'], ['bible', 'Библия', true, 'book', 'Знания бота'],
-  ['questionnaire', 'Анкета', false, 'clipboard', 'Знания бота'], ['review', 'Проверка', true, 'checkCircle', 'Знания бота'],
-  ['settings', 'Компания', true, 'building', 'Настройки'], ['handoff', 'Если бот не знает', true, 'help', 'Настройки'],
-  ['widget', 'Виджет и тест', false, 'code', 'Настройки'], ['team', 'Команда', true, 'users', 'Настройки'],
+  ['dialogs', 'Զրույցներ', false, 'inbox', 'Աշխատանք'], ['log', 'Մատյան', true, 'list', 'Աշխատանք'],
+  ['kb', 'Գիտելիքների բազա', true, 'database', 'Բոտի գիտելիքները'], ['prices', 'Գներ', true, 'tag', 'Բոտի գիտելիքները'], ['bible', 'Ուղեցույց', true, 'book', 'Բոտի գիտելիքները'],
+  ['questionnaire', 'Հարցաշար', false, 'clipboard', 'Բոտի գիտելիքները'], ['review', 'Ստուգում', true, 'checkCircle', 'Բոտի գիտելիքները'],
+  ['settings', 'Ընկերություն', true, 'building', 'Կարգավորումներ'], ['handoff', 'Եթե բոտը չգիտի', true, 'help', 'Կարգավորումներ'],
+  ['widget', 'Վիջեթ և թեստ', false, 'code', 'Կարգավորումներ'], ['team', 'Թիմ', true, 'users', 'Կարգավորումներ'],
 ];
 
 async function renderCompany(slug) {
   const company = check(await sb.from('companies').select('*').eq('slug', slug).maybeSingle());
   if (!company) {
-    app.replaceChildren(h('div', { class: 'card' }, h('h1', {}, 'Нет доступа'),
-      h('p', {}, `Компания /${slug} не найдена или вы не её участник.`),
-      h('button', { class: 'btn', onclick: () => go('/admin') }, '← Мои компании')));
+    app.replaceChildren(h('div', { class: 'card' }, h('h1', {}, 'Մուտք չկա'),
+      h('p', {}, `Ընկերությունը /${slug} չի գտնվել կամ դուք դրա անդամ չեք։`),
+      h('button', { class: 'btn', onclick: () => go('/admin') }, '← Իմ ընկերությունները')));
     return;
   }
   const me = check(await sb.from('company_members').select('role').eq('company_id', company.id).eq('user_id', session.user.id).single());
   C = { ...company, role: me.role, admin: me.role !== 'staff' };
-  document.title = C.name + ' · админка';
+  document.title = C.name + ' · ադմին';
   const tabs = TABS.filter(([, , adminOnly]) => C.admin || !adminOnly);
   const pane = h('div', { class: 'pane', id: 'pane' });
   const status = h('span', { class: 'index-st' });
   const title = h('h1', {});
   let lastGroup = null;
-  const nav = h('nav', { class: 'tabs', 'aria-label': 'Разделы' }, tabs.flatMap(([id, label, , ic, grp]) => {
+  const nav = h('nav', { class: 'tabs', 'aria-label': 'Բաժիններ' }, tabs.flatMap(([id, label, , ic, grp]) => {
     const out = [];
     if (grp !== lastGroup) { out.push(h('div', { class: 'grp' }, grp)); lastGroup = grp; }
     out.push(h('button', { 'data-t': id, onclick: () => { shell.classList.remove('nav-open'); show(id); } }, window.icon(ic, 18), h('span', {}, label)));
@@ -311,8 +311,8 @@ async function renderCompany(slug) {
     title.textContent = (tabs.find((x) => x[0] === id) || [])[1] || '';
     currentTab = id;
     if (!(id === 'dialogs' && location.hash.startsWith('#dialogs/'))) location.hash = id;
-    pane.replaceChildren(h('div', { class: 'muted' }, 'Загрузка…'));
-    try { await VIEWS[id](pane); } catch (e) { console.error(e); pane.replaceChildren(h('div', { class: 'note bad' }, 'Ошибка: ' + e.message)); }
+    pane.replaceChildren(h('div', { class: 'muted' }, 'Բեռնվում է…'));
+    try { await VIEWS[id](pane); } catch (e) { console.error(e); pane.replaceChildren(h('div', { class: 'note bad' }, 'Սխալ՝ ' + e.message)); }
   }
   const color = C.color || 'var(--brand)';
   const sidebar = h('aside', { class: 'sidebar' },
@@ -321,16 +321,16 @@ async function renderCompany(slug) {
         h('div', {}, h('b', {}, C.name), h('a', { class: 'muted', href: '/' + C.slug, target: '_blank' }, '/' + C.slug + ' ↗')))),
     nav,
     h('div', { class: 'sb-foot' },
-      C.admin ? h('a', { href: '/billing/' + C.slug }, window.icon('card', 16), 'Тариф и оплата') : null,
-      h('button', { class: 'lnk', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, window.icon('grid', 16), 'Все компании'),
-      h('button', { class: 'lnk', onclick: async () => { await sb.auth.signOut(); go('/admin'); } }, window.icon('logout', 16), 'Выйти'),
+      C.admin ? h('a', { href: '/billing/' + C.slug }, window.icon('card', 16), 'Փաթեթ և վճարում') : null,
+      h('button', { class: 'lnk', onclick: () => { sessionStorage.setItem('stay-list', '1'); go('/admin'); } }, window.icon('grid', 16), 'Բոլոր ընկերությունները'),
+      h('button', { class: 'lnk', onclick: async () => { await sb.auth.signOut(); go('/admin'); } }, window.icon('logout', 16), 'Ելք'),
       h('span', { class: 'who' }, session.user.email + ' · ' + roleName(C.role))));
-  const menuBtn = h('button', { class: 'btn s menu-btn', 'aria-label': 'Меню', onclick: () => shell.classList.toggle('nav-open') }, window.icon('menu', 18));
+  const menuBtn = h('button', { class: 'btn s menu-btn', 'aria-label': 'Մենյու', onclick: () => shell.classList.toggle('nav-open') }, window.icon('menu', 18));
   const shell = h('div', { class: 'console' }, sidebar,
     h('div', { class: 'main' },
       h('div', { class: 'main-head' }, menuBtn, title, h('span', { class: 'sp' }), status,
-        C.admin ? h('button', { class: 'btn s', title: 'Обновить индекс', onclick: (e) => run(e.currentTarget, () => reindex(true)) }, window.icon('refresh', 15), h('span', { class: 'lbl' }, 'Обновить индекс')) : null,
-        h('a', { class: 'btn s', title: 'Открыть бота', href: '/' + C.slug, target: '_blank' }, window.icon('external', 15), h('span', { class: 'lbl' }, 'Открыть бота'))),
+        C.admin ? h('button', { class: 'btn s', title: 'Թարմացնել ինդեքսը', onclick: (e) => run(e.currentTarget, () => reindex(true)) }, window.icon('refresh', 15), h('span', { class: 'lbl' }, 'Թարմացնել ինդեքսը')) : null,
+        h('a', { class: 'btn s', title: 'Բացել բոտը', href: '/' + C.slug, target: '_blank' }, window.icon('external', 15), h('span', { class: 'lbl' }, 'Բացել բոտը'))),
       pane));
   shell.addEventListener('click', (e) => { if (e.target === shell && shell.classList.contains('nav-open')) shell.classList.remove('nav-open'); });
   document.body.classList.add('in-console'); app.className = '';
@@ -342,7 +342,7 @@ async function renderCompany(slug) {
   dialogBadge(nav);
 }
 
-// Red counter on the «Диалоги» tab: dialogs waiting for an operator.
+// Red counter on the «Զրույցներ» tab: dialogs waiting for an operator.
 let currentTab = null, badgeTimer = null;
 async function dialogBadge(nav) {
   clearTimeout(badgeTimer);
@@ -364,27 +364,27 @@ async function telegramCard() {
     const linkOut = h('div');
     const linkBtn = h('button', { class: 'btn p', onclick: () => run(linkBtn, async () => {
       const r = await api('telegram_link', { companyId: C.id });
-      linkOut.replaceChildren(h('div', { style: 'margin-top:10px' }, 'Откройте ссылку в телефоне с Telegram и нажмите «Start»: ',
+      linkOut.replaceChildren(h('div', { style: 'margin-top:10px' }, 'Բացեք հղումը Telegram ունեցող հեռախոսում և սեղմեք «Start»՝ ',
         h('a', { href: r.url, target: '_blank' }, r.url)),
-        h('div', { class: 'muted' }, 'Ссылка действует 24 часа, её можно переслать нескольким операторам.'));
-    }) }, 'Подключить Telegram');
+        h('div', { class: 'muted' }, 'Հղումը գործում է 24 ժամ, այն կարելի է ուղարկել մի քանի օպերատորի։'));
+    }) }, 'Միացնել Telegram');
     const testBtn = h('button', { class: 'btn', onclick: () => run(testBtn, async () => {
       const r = await api('telegram_test', { companyId: C.id });
-      toast(r.sent ? `Отправлено в ${r.sent} чат(а)` : 'Не отправлено: нет подключённых чатов', !r.sent);
-    }) }, 'Тестовое уведомление');
-    const refreshBtn = h('button', { class: 'btn s', onclick: () => draw() }, 'Обновить список');
-    box.replaceChildren(h('h2', {}, 'Уведомления в Telegram'),
-      h('div', { class: 'muted' }, 'Когда бот передаёт клиента человеку, операторы получают сообщение в Telegram с вопросом клиента, его контактом и ссылкой на диалог. Отвечать клиенту — во вкладке «Диалоги».'),
-      chats.length ? h('table', { style: 'margin-top:10px' }, h('tr', {}, h('th', {}, 'Оператор'), h('th', {}, 'Подключён'), h('th', {})),
+      toast(r.sent ? `Ուղարկված է ${r.sent} չաթի` : 'Չի ուղարկվել՝ միացված չաթեր չկան', !r.sent);
+    }) }, 'Փորձնական ծանուցում');
+    const refreshBtn = h('button', { class: 'btn s', onclick: () => draw() }, 'Թարմացնել ցանկը');
+    box.replaceChildren(h('h2', {}, 'Ծանուցումներ Telegram-ում'),
+      h('div', { class: 'muted' }, 'Երբ բոտը հաճախորդին փոխանցում է մարդու, օպերատորները Telegram-ում ստանում են հաճախորդի հարցը, կոնտակտը և զրույցի հղումը։ Հաճախորդին պատասխանեք «Զրույցներ» բաժնում։'),
+      chats.length ? h('table', { style: 'margin-top:10px' }, h('tr', {}, h('th', {}, 'Օպերատոր'), h('th', {}, 'Միացված է'), h('th', {})),
         chats.map((c) => h('tr', {}, h('td', {}, c.name || String(c.chat_id)), h('td', {}, new Date(c.created_at).toLocaleDateString('ru-RU')),
           h('td', {}, h('button', { class: 'btn d s', onclick: (e) => run(e.target, async () => {
             check(await sb.from('company_telegram').delete().eq('company_id', C.id).eq('chat_id', c.chat_id)); draw();
-          }) }, 'Отключить')))))
-        : h('div', { style: 'margin-top:10px' }, 'Пока никто не подключён.'),
+          }) }, 'Անջատել')))))
+        : h('div', { style: 'margin-top:10px' }, 'Դեռ ոչ ոք միացված չէ։'),
       h('div', { class: 'actions' }, linkBtn, chats.length ? testBtn : null, refreshBtn), linkOut);
   }
-  await draw().catch((e) => box.replaceChildren(h('h2', {}, 'Уведомления в Telegram'),
-    h('div', { class: 'muted' }, 'Недоступно: в базе нет таблиц диалогов. Выполните supabase/migrations/20261208_004_dialogs.sql. (' + e.message + ')')));
+  await draw().catch((e) => box.replaceChildren(h('h2', {}, 'Ծանուցումներ Telegram-ում'),
+    h('div', { class: 'muted' }, 'Հասանելի չէ՝ բազայում զրույցների աղյուսակներ չկան։ Գործարկեք supabase/migrations/20261208_004_dialogs.sql։ (' + e.message + ')')));
   return box;
 }
 
@@ -393,52 +393,52 @@ let indexStatus = null;
 async function reindex(loud) {
   if (!C?.admin) return;
   const pending = check(await sb.rpc('pending_embeddings', { p_company: C.id, p_limit: 500 }));
-  if (!pending.length) { if (indexStatus) indexStatus.textContent = '✓ индекс актуален'; if (loud) toast('Индекс актуален'); return; }
-  if (indexStatus) indexStatus.textContent = `⏳ индексирую ${pending.length}…`;
+  if (!pending.length) { if (indexStatus) indexStatus.textContent = '✓ ինդեքսը թարմ է'; if (loud) toast('Ինդեքսը թարմ է'); return; }
+  if (indexStatus) indexStatus.textContent = `⏳ ինդեքսավորում եմ ${pending.length}…`;
   try {
     const r = await api('reindex', { companyId: C.id });
-    if (indexStatus) indexStatus.textContent = r.pending ? `⏳ осталось ${r.pending}` : '✓ индекс актуален';
+    if (indexStatus) indexStatus.textContent = r.pending ? `⏳ մնաց ${r.pending}` : '✓ ինդեքսը թարմ է';
     if (r.pending) setTimeout(() => reindex(false), 500);
-    else if (loud) toast(`Проиндексировано: ${r.embedded}`);
+    else if (loud) toast(`Ինդեքսավորված է՝ ${r.embedded}`);
   } catch (e) {
-    if (indexStatus) indexStatus.textContent = '⚠ индекс не обновлён';
-    toast('Индекс: ' + e.message, true);
+    if (indexStatus) indexStatus.textContent = '⚠ ինդեքսը թարմացված չէ';
+    toast('Ինդեքս՝ ' + e.message, true);
   }
 }
 
-const BIBLE_TEMPLATE = `## 🏢 О компании
+const BIBLE_TEMPLATE = `## 🏢 Ընկերության մասին
 —
 
-## 💰 Услуги и цены
+## 💰 Ծառայություններ և գներ
 —
 
-## 📋 Правила и условия
+## 📋 Կանոններ և պայմաններ
 —
 
-## ❓ Частые вопросы
+## ❓ Հաճախ տրվող հարցեր
 —
 
-## 🗣 Тон и стиль общения
+## 🗣 Շփման ոճ
 —
 
-## 🙋 Когда передавать человеку
+## 🙋 Երբ փոխանցել աշխատակցին
 —
 
-## 🚫 Чего нельзя говорить и обещать
+## 🚫 Ինչ չի կարելի ասել կամ խոստանալ
 —
 
-## 🕳 Пробелы: чего не хватает
+## 🕳 Բացթողումներ
 —`;
 
 const VIEWS = {
   // ----- dialogs: conversations handed off to a person -----
   async dialogs(pane) {
-    const STATUS = { waiting: ['ждёт оператора', 'tag r'], operator: ['у оператора', 'tag w'], bot: ['бот', 'tag plain'] };
-    const filter = h('select', { 'aria-label': 'Фильтр диалогов' }, h('option', { value: 'open' }, 'Ждут и в работе'), h('option', { value: 'all' }, 'Все диалоги'));
+    const STATUS = { waiting: ['սպասում է օպերատորին', 'tag r'], operator: ['օպերատորի մոտ', 'tag w'], bot: ['բոտ', 'tag plain'] };
+    const filter = h('select', { 'aria-label': 'Զրույցների զտիչ' }, h('option', { value: 'open' }, 'Սպասող և ընթացիկ'), h('option', { value: 'all' }, 'Բոլոր զրույցները'));
     const listBox = h('div', { class: 'dlg-list', role: 'list' });
-    const view = h('div', { class: 'ib-conv' }, h('div', { class: 'ib-empty' }, h('div', {}, h('div', { class: 'empty' }, h('div', { class: 'ico' }, window.icon('inbox', 22)), 'Выберите диалог слева.'))));
+    const view = h('div', { class: 'ib-conv' }, h('div', { class: 'ib-empty' }, h('div', {}, h('div', { class: 'empty' }, h('div', { class: 'ico' }, window.icon('inbox', 22)), 'Ընտրեք զրույցը ձախ կողմում։'))));
     const side = h('aside', { class: 'ib-side' });
-    const initial = (c) => ((c.customer_name || c.customer_contact || 'К').trim().slice(0, 1) || 'К').toUpperCase();
+    const initial = (c) => ((c.customer_name || c.customer_contact || 'Հ').trim().slice(0, 1) || 'Հ').toUpperCase();
     let selected = (location.hash.match(/^#dialogs\/([0-9a-f-]{36})/) || [])[1] || null;
     let lastMsgId = 0, timer = null;
     const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -453,12 +453,12 @@ const VIEWS = {
         onclick: () => open(c.id), onkeydown: (e) => { if (e.key === 'Enter') open(c.id); } },
         h('span', { class: 'av' }, initial(c)),
         h('div', { class: 'bd' },
-          h('div', { class: 'top-l' }, h('b', {}, c.customer_name || c.customer_contact || 'Клиент'), h('span', { class: 'muted' }, fmt(c.last_message_at))),
+          h('div', { class: 'top-l' }, h('b', {}, c.customer_name || c.customer_contact || 'Հաճախորդ'), h('span', { class: 'muted' }, fmt(c.last_message_at))),
           h('div', { class: 't' }, c.last_question || '…'),
           h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]))))
         : [h('div', { class: 'empty' }, h('div', { class: 'ico' }, window.icon('inbox', 22)), filter.value === 'open'
-            ? 'Сейчас никто не ждёт оператора. Когда бот передаст клиента человеку, диалог появится здесь (и придёт уведомление в Telegram, если он подключён).'
-            : 'Диалогов пока нет.')]));
+            ? 'Այժմ ոչ ոք չի սպասում օպերատորին։ Երբ բոտը հաճախորդին փոխանցի մարդու, զրույցը կհայտնվի այստեղ (և ծանուցում կգա Telegram-ով, եթե այն միացված է)։'
+            : 'Զրույցներ դեռ չկան։')]));
       listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.toggle('on', e.dataset.id === selected));
     }
 
@@ -467,43 +467,43 @@ const VIEWS = {
       history.replaceState({}, '', location.pathname + '#dialogs/' + id);
       listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.remove('on'));
       const conv = check(await sb.from('conversations').select('*').eq('id', id).maybeSingle());
-      if (!conv) { view.replaceChildren(h('div', { class: 'ib-empty' }, 'Диалог не найден.')); return; }
+      if (!conv) { view.replaceChildren(h('div', { class: 'ib-empty' }, 'Զրույցը չի գտնվել։')); return; }
       listBox.querySelectorAll('.dlg-item').forEach((e) => e.classList.toggle('on', e.dataset.id === id));
       const chat = h('div', { class: 'chat', role: 'log', 'aria-live': 'polite' });
-      const input = h('textarea', { placeholder: 'Ответ клиенту… (Enter — отправить, Shift+Enter — новая строка)', style: 'min-height:60px' });
+      const input = h('textarea', { placeholder: 'Պատասխան հաճախորդին… (Enter՝ ուղարկել, Shift+Enter՝ նոր տող)', style: 'min-height:60px' });
       const sendBtn = h('button', { class: 'btn p', onclick: () => run(sendBtn, async () => {
         const text = input.value.trim(); if (!text) return;
         check(await sb.rpc('operator_reply', { p_conversation: id, p_text: text }));
         input.value = ''; await refresh(); loadList();
-      }) }, window.icon('send', 16), 'Отправить');
+      }) }, window.icon('send', 16), 'Ուղարկել');
       input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); } };
       const backBtn = h('button', { class: 'btn', onclick: () => run(backBtn, async () => {
         check(await sb.rpc('conversation_set_status', { p_conversation: id, p_status: 'bot' }));
-        toast('Диалог возвращён боту'); await refresh(); loadList();
-      }) }, 'Вернуть боту');
+        toast('Զրույցը վերադարձվել է բոտին'); await refresh(); loadList();
+      }) }, 'Վերադարձնել բոտին');
       const head = h('div', { class: 'ib-head' });
       view.replaceChildren(head, chat, h('div', { class: 'ib-compose' }, input, h('div', { class: 'actions', style: 'margin-top:10px' }, sendBtn, backBtn,
-        h('span', { class: 'muted' }, 'Пока вы ведёте диалог, бот молчит. «Вернуть боту» — бот снова отвечает сам.'))));
+        h('span', { class: 'muted' }, 'Մինչ դուք եք վարում զրույցը, բոտը լռում է։ «Վերադարձնել բոտին»՝ բոտը կրկին ինքն է պատասխանում։'))));
 
       async function refresh() {
         const c = check(await sb.from('conversations').select('status, customer_name, customer_contact, created_at').eq('id', id).single());
-        head.replaceChildren(h('b', {}, c.customer_name || c.customer_contact || 'Клиент'), h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]),
-          h('span', { class: 'muted', style: 'margin-left:auto' }, 'начат ' + fmt(c.created_at)));
+        head.replaceChildren(h('b', {}, c.customer_name || c.customer_contact || 'Հաճախորդ'), h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]),
+          h('span', { class: 'muted', style: 'margin-left:auto' }, 'սկսված ' + fmt(c.created_at)));
         const kv = (ic, text) => h('div', { class: 'kv' }, window.icon(ic, 16), h('span', {}, text));
-        side.replaceChildren(...[h('span', { class: 'av' }, initial(c)), h('h3', {}, c.customer_name || 'Клиент'),
+        side.replaceChildren(...[h('span', { class: 'av' }, initial(c)), h('h3', {}, c.customer_name || 'Հաճախորդ'),
           h('div', { class: 'muted', style: 'margin-bottom:12px' }, STATUS[c.status][0]),
-          kv('phone', c.customer_contact || 'контакт не оставлен'),
-          kv('chat', { web: 'Чат на сайте', telegram: 'Telegram', instagram: 'Instagram', whatsapp: 'WhatsApp' }[conv.channel] || conv.channel || 'Чат на сайте'),
-          kv('clock', 'Начат ' + fmt(c.created_at)),
-          c.customer_contact && /^[+\d][\d\s()-]{5,}$/.test(c.customer_contact) ? h('a', { class: 'btn s', style: 'margin-top:14px', href: 'tel:' + c.customer_contact.replace(/[^+\d]/g, '') }, window.icon('phone', 15), 'Позвонить') : null,
-          c.customer_contact && c.customer_contact.includes('@') ? h('a', { class: 'btn s', style: 'margin-top:14px', href: 'mailto:' + c.customer_contact }, window.icon('mail', 15), 'Написать') : null].filter(Boolean));
+          kv('phone', c.customer_contact || 'կոնտակտ չի թողել'),
+          kv('chat', { web: 'Չաթ կայքում', telegram: 'Telegram', instagram: 'Instagram', whatsapp: 'WhatsApp' }[conv.channel] || conv.channel || 'Չաթ կայքում'),
+          kv('clock', 'Սկսված է ' + fmt(c.created_at)),
+          c.customer_contact && /^[+\d][\d\s()-]{5,}$/.test(c.customer_contact) ? h('a', { class: 'btn s', style: 'margin-top:14px', href: 'tel:' + c.customer_contact.replace(/[^+\d]/g, '') }, window.icon('phone', 15), 'Զանգել') : null,
+          c.customer_contact && c.customer_contact.includes('@') ? h('a', { class: 'btn s', style: 'margin-top:14px', href: 'mailto:' + c.customer_contact }, window.icon('mail', 15), 'Գրել') : null].filter(Boolean));
         backBtn.style.display = c.status === 'bot' ? 'none' : '';
         const msgs = check(await sb.from('conversation_messages').select('id, role, body, author_name, created_at')
           .eq('conversation_id', id).gt('id', lastMsgId).order('id').limit(500));
         for (const m of msgs) {
           lastMsgId = m.id;
           const cls = { customer: 'm bot', bot: 'm bot hand', operator: 'm op', system: 'm sys' }[m.role];
-          const who = { customer: 'Клиент', bot: '🤖 Бот', operator: '👤 ' + (m.author_name || 'Оператор'), system: '' }[m.role];
+          const who = { customer: 'Հաճախորդ', bot: '🤖 Բոտ', operator: '👤 ' + (m.author_name || 'Օպերատոր'), system: '' }[m.role];
           chat.append(h('div', { class: cls, style: m.role === 'customer' ? 'align-self:flex-start' : m.role === 'bot' ? 'align-self:flex-start;background:var(--sunken);border-color:var(--line)' : '' },
             who ? h('span', { class: 'who' }, who + ' · ' + fmt(m.created_at)) : null, m.body));
         }
@@ -516,7 +516,7 @@ const VIEWS = {
 
     filter.onchange = () => loadList();
     pane.replaceChildren(
-      h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Здесь диалоги, которые бот передал человеку. Ответ оператора сразу появляется у клиента в чате на сайте.'),
+      h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Այստեղ են զրույցները, որոնք բոտը փոխանցել է մարդու։ Օպերատորի պատասխանն անմիջապես երևում է հաճախորդի չաթում։'),
       h('div', { class: 'inbox' }, h('div', { class: 'ib-list' }, h('div', { class: 'ib-tools' }, filter), listBox), view, side));
     await loadList();
     if (selected) await open(selected);
@@ -540,22 +540,22 @@ const VIEWS = {
       const patch = { name: f.name.value.trim(), about: f.about.value.trim(), greeting: f.greeting.value.trim(), color: f.color.value,
         contact_phone: f.contact_phone.value.trim(), contact_email: f.contact_email.value.trim(), active: f.active.checked };
       check(await sb.from('companies').update(patch).eq('id', C.id));
-      Object.assign(C, patch); toast('Сохранено');
-    }) }, 'Сохранить');
-    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'О компании'),
-      h('div', { class: 'row' }, field('Название (бот так представляется)', f.name), field('Цвет виджета', f.color)),
-      field('Коротко о компании (на странице бота)', f.about),
-      field('Приветствие в чате (пусто = стандартное)', f.greeting),
-      h('div', { class: 'row' }, field('Телефон', f.contact_phone), field('E-mail', f.contact_email)),
-      h('label', {}, f.active, ' Бот включён'),
+      Object.assign(C, patch); toast('Պահպանված է');
+    }) }, 'Պահպանել');
+    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Ընկերության մասին'),
+      h('div', { class: 'row' }, field('Անվանում (բոտն այսպես է ներկայանում)', f.name), field('Վիջեթի գույնը', f.color)),
+      field('Կարճ ընկերության մասին (բոտի էջում)', f.about),
+      field('Ողջույնը չաթում (դատարկ՝ ստանդարտ)', f.greeting),
+      h('div', { class: 'row' }, field('Հեռախոս', f.contact_phone), field('Էլ. փոստ', f.contact_email)),
+      h('label', {}, f.active, ' Բոտը միացված է'),
       h('div', { class: 'actions' }, save),
-      h('p', { class: 'muted' }, 'Факты (часы, адрес, услуги) добавляйте во вкладку «База знаний»: бот отвечает только по ней.')));
+      h('p', { class: 'muted' }, 'Փաստերը (ժամեր, հասցե, ծառայություններ) ավելացրեք «Գիտելիքների բազա» բաժնում․ բոտը պատասխանում է միայն դրանով։')));
   },
 
   // ----- knowledge base -----
   async kb(pane) {
     const rows = check(await sb.from('kb_entries').select('*').eq('company_id', C.id).order('topic').order('question'));
-    const filter = h('input', { placeholder: 'Поиск…' });
+    const filter = h('input', { placeholder: 'Որոնում…' });
     const list = h('div', { class: 'list' });
     const editor = h('div');
     const draw = () => {
@@ -563,47 +563,47 @@ const VIEWS = {
       list.replaceChildren(...rows.filter((r) => !q || (r.question + r.answer + r.topic + r.phrasings).toLowerCase().includes(q)).map((r) =>
         h('div', { class: 'item' },
           h('div', { class: 'grow' }, h('div', {}, r.topic ? h('span', { class: 'tag' }, r.topic) : null), h('div', { class: 'q' }, r.question), h('div', { class: 'a' }, r.answer),
-            h('div', { class: 'muted' }, (r.source || '') + (r.verified_at ? ' · проверено ' + r.verified_at : ''))),
-          h('button', { class: 'btn s', onclick: () => edit(r) }, 'Изменить'))));
-      if (!list.children.length) list.append(h('div', { class: 'muted' }, 'Пусто. Добавьте первый вопрос-ответ или импортируйте CSV.'));
+            h('div', { class: 'muted' }, (r.source || '') + (r.verified_at ? ' · ստուգված ' + r.verified_at : ''))),
+          h('button', { class: 'btn s', onclick: () => edit(r) }, 'Փոխել'))));
+      if (!list.children.length) list.append(h('div', { class: 'muted' }, 'Դատարկ է։ Ավելացրեք առաջին հարց-պատասխանը կամ ներմուծեք CSV։'));
     };
     const edit = (r) => {
       r = r || { topic: '', question: '', phrasings: '', answer: '', source: '', verified_at: today() };
       const f = { topic: h('input', { value: r.topic }), question: h('input', { value: r.question }),
-        phrasings: h('textarea', { value: splitLines(r.phrasings || '').join('\n'), placeholder: 'По одной на строку: армянский, латиница, русский…\nKaneq asel inch jamov eq ashxatum?\nКакой у вас график?' }),
-        answer: h('textarea', { value: r.answer }), source: h('input', { value: r.source, placeholder: 'Сайт, прайс, сотрудник…' }), verified_at: h('input', { type: 'date', value: r.verified_at || '' }) };
+        phrasings: h('textarea', { value: splitLines(r.phrasings || '').join('\n'), placeholder: 'Մեկական՝ յուրաքանչյուր տողում․ հայերեն, լատինատառ…\nKaneq asel inch jamov eq ashxatum?\nԻնչ ժամերի եք աշխատում' }),
+        answer: h('textarea', { value: r.answer }), source: h('input', { value: r.source, placeholder: 'Կայք, գնացուցակ, աշխատակից…' }), verified_at: h('input', { type: 'date', value: r.verified_at || '' }) };
       const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
         const row = { company_id: C.id, topic: f.topic.value.trim(), question: f.question.value.trim(), phrasings: splitLines(f.phrasings.value).join(' | '),
           answer: f.answer.value.trim(), source: f.source.value.trim(), verified_at: f.verified_at.value || null };
-        if (!row.question || !row.answer) throw new Error('Нужны вопрос и ответ');
+        if (!row.question || !row.answer) throw new Error('Անհրաժեշտ են հարց և պատասխան');
         if (r.id) check(await sb.from('kb_entries').update(row).eq('id', r.id));
         else check(await sb.from('kb_entries').insert(row));
-        toast('Сохранено'); await VIEWS.kb(pane); reindex(false);
-      }) }, 'Сохранить');
+        toast('Պահպանված է'); await VIEWS.kb(pane); reindex(false);
+      }) }, 'Պահպանել');
       const del = r.id ? h('button', { class: 'btn d', onclick: () => run(del, async () => {
-        if (!confirm('Удалить этот вопрос-ответ?')) return;
-        check(await sb.from('kb_entries').delete().eq('id', r.id)); toast('Удалено'); await VIEWS.kb(pane);
-      }) }, 'Удалить') : null;
-      editor.replaceChildren(h('div', { class: 'card' }, h('h2', {}, r.id ? 'Изменить' : 'Новый вопрос-ответ'),
-        h('div', { class: 'row' }, field('Тема', f.topic), field('Источник', f.source), field('Проверено', f.verified_at)),
-        field('Вопрос (как обычно спрашивают)', f.question), field('Другие формулировки', f.phrasings),
-        field('Ответ (только проверенные факты, цены и номера точно как есть)', f.answer),
-        h('div', { class: 'actions' }, save, del, h('button', { class: 'btn', onclick: () => editor.replaceChildren() }, 'Отмена'))));
+        if (!confirm('Ջնջե՞լ այս հարց-պատասխանը')) return;
+        check(await sb.from('kb_entries').delete().eq('id', r.id)); toast('Ջնջված է'); await VIEWS.kb(pane);
+      }) }, 'Ջնջել') : null;
+      editor.replaceChildren(h('div', { class: 'card' }, h('h2', {}, r.id ? 'Փոխել' : 'Նոր հարց-պատասխան'),
+        h('div', { class: 'row' }, field('Թեմա', f.topic), field('Աղբյուր', f.source), field('Ստուգված է', f.verified_at)),
+        field('Հարց (ինչպես սովորաբար հարցնում են)', f.question), field('Այլ ձևակերպումներ', f.phrasings),
+        field('Պատասխան (միայն ստուգված փաստեր, գներն ու համարները՝ ճշգրիտ)', f.answer),
+        h('div', { class: 'actions' }, save, del, h('button', { class: 'btn', onclick: () => editor.replaceChildren() }, 'Չեղարկել'))));
       editor.scrollIntoView({ behavior: 'smooth' });
     };
     const imp = h('button', { class: 'btn', onclick: () => run(imp, async () => {
       const text = await pickFile('.csv,text/csv'); if (!text) return;
       const data = parseCsv(text).filter((r) => r.question && r.answer).map((r) => ({ company_id: C.id, topic: r.topic || '', question: r.question,
         phrasings: r.phrasings || '', answer: r.answer, source: r.source || '', verified_at: /^\d{4}-\d{2}-\d{2}$/.test(r.verified_at || '') ? r.verified_at : null }));
-      if (!data.length) throw new Error('В CSV нет строк с колонками question и answer');
-      if (!confirm(`Добавить ${data.length} вопросов-ответов?`)) return;
-      check(await sb.from('kb_entries').insert(data)); toast(`Импортировано: ${data.length}`); await VIEWS.kb(pane); reindex(true);
-    }) }, 'Импорт CSV');
+      if (!data.length) throw new Error('CSV-ում question և answer սյունակներով տողեր չկան');
+      if (!confirm(`Ավելացնե՞լ ${data.length} հարց-պատասխան`)) return;
+      check(await sb.from('kb_entries').insert(data)); toast(`Ներմուծված է՝ ${data.length}`); await VIEWS.kb(pane); reindex(true);
+    }) }, 'Ներմուծել CSV');
     filter.oninput = draw;
     pane.replaceChildren(editor, h('div', { class: 'card' },
-      h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `База знаний · ${rows.length}`), filter,
-        h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => edit(null) }, '+ Добавить'), ' ', imp)),
-      h('div', { class: 'muted', style: 'margin-top:6px' }, 'CSV: колонки topic, question, phrasings (через |), answer, source, verified_at'), list));
+      h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Գիտելիքների բազա · ${rows.length}`), filter,
+        h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => edit(null) }, '+ Ավելացնել'), ' ', imp)),
+      h('div', { class: 'muted', style: 'margin-top:6px' }, 'CSV՝ topic, question, phrasings (| նշանով), answer, source, verified_at սյունակներ'), list));
     draw();
   },
 
@@ -612,21 +612,21 @@ const VIEWS = {
     const rows = check(await sb.from('prices').select('id,item,aliases,price_amd,price_note,source,verified_at').eq('company_id', C.id).order('item'));
     const body = h('tbody');
     const line = (r) => {
-      const f = { item: h('input', { value: r.item, 'aria-label': 'Услуга' }), aliases: h('input', { value: r.aliases, placeholder: 'другие названия через |', 'aria-label': 'Другие названия' }),
-        price: h('input', { value: r.price_amd ?? '', placeholder: 'пусто = после консультации', inputmode: 'numeric', 'aria-label': 'Цена, ֏' }),
-        note: h('input', { value: r.price_note, placeholder: 'от, за час…', 'aria-label': 'Примечание' }), source: h('input', { value: r.source, 'aria-label': 'Источник' }) };
+      const f = { item: h('input', { value: r.item, 'aria-label': 'Ծառայություն' }), aliases: h('input', { value: r.aliases, placeholder: 'այլ անվանումներ | նշանով', 'aria-label': 'Այլ անվանումներ' }),
+        price: h('input', { value: r.price_amd ?? '', placeholder: 'դատարկ՝ խորհրդատվությունից հետո', inputmode: 'numeric', 'aria-label': 'Գին, ֏' }),
+        note: h('input', { value: r.price_note, placeholder: 'սկսած, ժամը…', 'aria-label': 'Նշում' }), source: h('input', { value: r.source, 'aria-label': 'Աղբյուր' }) };
       const save = h('button', { class: 'btn s p', onclick: () => run(save, async () => {
         const p = f.price.value.replace(/[\s,]/g, '');
-        if (p && !/^\d+$/.test(p)) throw new Error('Цена: только число в драмах');
+        if (p && !/^\d+$/.test(p)) throw new Error('Գին՝ միայն թիվ դրամով');
         const row = { company_id: C.id, item: f.item.value.trim(), aliases: f.aliases.value.trim(), price_amd: p ? Number(p) : null,
           price_note: f.note.value.trim(), source: f.source.value.trim(), verified_at: today() };
-        if (!row.item) throw new Error('Нужна услуга');
+        if (!row.item) throw new Error('Նշեք ծառայությունը');
         if (r.id) check(await sb.from('prices').update(row).eq('id', r.id));
         else { const ins = check(await sb.from('prices').insert(row).select('id').single()); r.id = ins.id; }
-        toast('Сохранено'); reindex(false);
+        toast('Պահպանված է'); reindex(false);
       }) }, '✓');
       const del = h('button', { class: 'btn s d', onclick: () => run(del, async () => {
-        if (r.id) { if (!confirm('Удалить цену?')) return; check(await sb.from('prices').delete().eq('id', r.id)); }
+        if (r.id) { if (!confirm('Ջնջե՞լ գինը')) return; check(await sb.from('prices').delete().eq('id', r.id)); }
         tr.remove();
       }) }, '✕');
       const tr = h('tr', {}, h('td', {}, f.item), h('td', {}, f.aliases), h('td', { style: 'width:130px' }, f.price), h('td', {}, f.note), h('td', {}, f.source), h('td', { style: 'white-space:nowrap' }, save, ' ', del));
@@ -638,15 +638,15 @@ const VIEWS = {
       const data = parseCsv(text).filter((r) => r.item).map((r) => { const n = (r.price_amd || '').replace(/[\s,]/g, '');
         return { company_id: C.id, item: r.item, aliases: r.aliases || '', price_amd: /^\d+$/.test(n) ? Number(n) : null, price_note: r.price_note || '', source: r.source || '',
           verified_at: /^\d{4}-\d{2}-\d{2}$/.test(r.verified_at || '') ? r.verified_at : null }; });
-      if (!data.length) throw new Error('В CSV нет колонки item');
-      if (!confirm(`Добавить ${data.length} цен?`)) return;
-      check(await sb.from('prices').insert(data)); toast(`Импортировано: ${data.length}`); await VIEWS.prices(pane); reindex(true);
-    }) }, 'Импорт CSV');
+      if (!data.length) throw new Error('CSV-ում item սյունակ չկա');
+      if (!confirm(`Ավելացնե՞լ ${data.length} գին`)) return;
+      check(await sb.from('prices').insert(data)); toast(`Ներմուծված է՝ ${data.length}`); await VIEWS.prices(pane); reindex(true);
+    }) }, 'Ներմուծել CSV');
     pane.replaceChildren(h('div', { class: 'card' },
-      h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, 'Цены (бот называет их дословно, ничего не считает)'),
-        h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => { const tr = line({ item: '', aliases: '', price_amd: null, price_note: '', source: '' }); body.prepend(tr); tr.querySelector('input').focus(); } }, '+ Добавить'), ' ', imp)),
-      h('table', {}, h('thead', {}, h('tr', {}, ['Услуга', 'Другие названия', 'Цена, ֏', 'Примечание', 'Источник', ''].map((x) => h('th', {}, x)))), body),
-      h('div', { class: 'muted', style: 'margin-top:8px' }, 'CSV: item, aliases, price_amd, price_note, source, verified_at. Нажмите ✓, чтобы сохранить строку.')));
+      h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, 'Գներ (բոտը նշում է դրանք բառացի, ոչինչ չի հաշվում)'),
+        h('div', { style: 'flex:0 0 auto' }, h('button', { class: 'btn p', onclick: () => { const tr = line({ item: '', aliases: '', price_amd: null, price_note: '', source: '' }); body.prepend(tr); tr.querySelector('input').focus(); } }, '+ Ավելացնել'), ' ', imp)),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Ծառայություն', 'Այլ անվանումներ', 'Գին, ֏', 'Նշում', 'Աղբյուր', ''].map((x) => h('th', {}, x)))), body),
+      h('div', { class: 'muted', style: 'margin-top:8px' }, 'CSV՝ item, aliases, price_amd, price_note, source, verified_at։ Սեղմեք ✓՝ տողը պահպանելու համար։')));
   },
 
   // ----- «библия»: the teacher model compiles the company guide; the bot answers from the published version -----
@@ -656,57 +656,56 @@ const VIEWS = {
       versions = check(await sb.from('company_bibles').select('id, version, status, origin, model, notes, sources, created_at, published_at')
         .eq('company_id', C.id).order('version', { ascending: false }).limit(50));
     } catch (e) {
-      pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Библия'),
-        h('p', {}, 'В базе ещё нет таблиц библии. Выполните supabase/migrations/20261212_005_bible.sql в SQL Editor Supabase.'),
+      pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Ուղեցույց'),
+        h('p', {}, 'Բազայում դեռ ուղեցույցի աղյուսակներ չկան։ Գործարկեք supabase/migrations/20261212_005_bible.sql-ը Supabase-ի SQL Editor-ում։'),
         h('div', { class: 'muted' }, e.message)));
       return;
     }
     const docs = check(await sb.from('company_documents').select('id, title, kind, created_at, content').eq('company_id', C.id).order('created_at', { ascending: false }));
-    const STATUS = { published: ['опубликована', 'tag ok'], draft: ['черновик', 'tag w'], archived: ['архив', 'tag plain'] };
+    const STATUS = { published: ['հրապարակված', 'tag ok'], draft: ['սևագիր', 'tag w'], archived: ['արխիվ', 'tag plain'] };
     const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     const reload = () => VIEWS.bible(pane);
 
     // Teacher: generate a new version.
-    const lang = h('select', {}, h('option', { value: 'hy' }, 'Армянский'), h('option', { value: 'ru' }, 'Русский'), h('option', { value: 'en' }, 'English'));
-    lang.value = localStorage.getItem('bible-lang') || 'hy';
+    // The product speaks Armenian only: the bible is always written in Armenian.
+    const lang = { value: 'hy' };
     const progress = h('span', { class: 'muted' });
     const gen = h('button', { class: 'btn p', onclick: () => run(gen, async () => {
-      localStorage.setItem('bible-lang', lang.value);
       const t0 = Date.now();
-      const tick = setInterval(() => (progress.textContent = `⏳ учитель читает данные и пишет библию… ${Math.round((Date.now() - t0) / 1000)} с (обычно 1–3 минуты)`), 1000);
+      const tick = setInterval(() => (progress.textContent = `⏳ ուսուցիչը կարդում է տվյալները և գրում ուղեցույցը… ${Math.round((Date.now() - t0) / 1000)} վ (սովորաբար 1–3 րոպե)`), 1000);
       try {
         const r = await api('bible_generate', { companyId: C.id, lang: lang.value });
-        toast(`Готов черновик v${r.version}`);
+        toast(`Սևագիր v${r.version}-ը պատրաստ է`);
         progress.textContent = '';
         await reload();
         openVersion(r.id);
       } finally { clearInterval(tick); progress.textContent = ''; }
-    }) }, '✨ Сгенерировать новую версию');
-    const teacherCard = h('div', { class: 'card' }, h('h2', {}, 'Библия компании'),
-      h('p', { class: 'muted' }, 'Модель-учитель читает всё, что знает о компании: базу знаний, цены, документы ниже, диалоги операторов с клиентами и вопросы, на которые бот не смог ответить. Из этого она пишет «библию»: факты, услуги и цены, правила, частые вопросы, тон общения, когда звать человека и чего нельзя обещать. Бот отвечает клиентам по опубликованной версии. Раздел 🕳 «Пробелы» видите только вы: это то, что стоит добавить в базу.'),
-      h('div', { class: 'row', style: 'align-items:flex-end' }, field('Язык библии', lang), h('div', { style: 'flex:2' }, gen)), progress);
+    }) }, '✨ Ստեղծել նոր տարբերակ');
+    const teacherCard = h('div', { class: 'card' }, h('h2', {}, 'Ընկերության ուղեցույցը'),
+      h('p', { class: 'muted' }, 'Ուսուցիչ մոդելը կարդում է այն ամենը, ինչ գիտի ընկերության մասին՝ գիտելիքների բազան, գները, ներքևի փաստաթղթերը, օպերատորների զրույցները հաճախորդների հետ և այն հարցերը, որոնց բոտը չի կարողացել պատասխանել։ Դրանից նա գրում է ուղեցույց՝ փաստեր, ծառայություններ և գներ, կանոններ, հաճախ տրվող հարցեր, շփման ոճ, երբ կանչել մարդու և ինչ չի կարելի խոստանալ։ Բոտը հաճախորդներին պատասխանում է հրապարակված տարբերակով։ 🕳 «Բացթողումներ» բաժինը տեսնում եք միայն դուք․ դա այն է, ինչ արժե ավելացնել բազայում։'),
+      h('div', { class: 'row', style: 'align-items:flex-end' }, h('div', { style: 'flex:2' }, gen)), progress);
 
     // Documents for the teacher.
-    const dTitle = h('input', { placeholder: 'Название: прайс 2027, правила записи, экспорт чата Instagram…' });
-    const dKind = h('select', {}, h('option', { value: 'text' }, 'Текст / документ'), h('option', { value: 'csv' }, 'Таблица CSV'), h('option', { value: 'chat' }, 'Переписка с клиентами'));
-    const dBody = h('textarea', { placeholder: 'Вставьте текст или загрузите файл (.txt, .md, .csv, .json)', style: 'min-height:120px' });
+    const dTitle = h('input', { placeholder: 'Անվանում՝ գնացուցակ 2027, գրանցման կանոններ, Instagram չաթի արտահանում…' });
+    const dKind = h('select', {}, h('option', { value: 'text' }, 'Տեքստ / փաստաթուղթ'), h('option', { value: 'csv' }, 'CSV աղյուսակ'), h('option', { value: 'chat' }, 'Նամակագրություն հաճախորդների հետ'));
+    const dBody = h('textarea', { placeholder: 'Տեղադրեք տեքստը կամ բեռնեք ֆայլ (.txt, .md, .csv, .json)', style: 'min-height:120px' });
     const load = h('button', { class: 'btn', onclick: () => run(load, async () => {
       const i = h('input', { type: 'file', accept: '.txt,.md,.csv,.json,.html,text/*' });
       i.onchange = async () => {
         const f = i.files[0]; if (!f) return;
-        if (f.size > 400_000) return toast('Файл больше 400 КБ: разбейте на части', true);
+        if (f.size > 400_000) return toast('Ֆայլը 400 ԿԲ-ից մեծ է․ բաժանեք մասերի', true);
         dBody.value = await f.text();
         if (!dTitle.value) dTitle.value = f.name;
         if (/\.csv$/i.test(f.name)) dKind.value = 'csv';
       };
       i.click();
-    }) }, 'Загрузить файл');
+    }) }, 'Բեռնել ֆայլ');
     const addDoc = h('button', { class: 'btn p', onclick: () => run(addDoc, async () => {
       const row = { company_id: C.id, title: dTitle.value.trim(), kind: dKind.value, content: dBody.value.trim() };
-      if (!row.title || !row.content) throw new Error('Нужны название и текст');
-      if (row.content.length > 200000) throw new Error('Не больше 200 000 символов в одном документе');
-      check(await sb.from('company_documents').insert(row)); toast('Документ добавлен'); await reload();
-    }) }, 'Добавить документ');
+      if (!row.title || !row.content) throw new Error('Անհրաժեշտ են անվանում և տեքստ');
+      if (row.content.length > 200000) throw new Error('Մեկ փաստաթղթում՝ ոչ ավելի, քան 200 000 նիշ');
+      check(await sb.from('company_documents').insert(row)); toast('Փաստաթուղթն ավելացված է'); await reload();
+    }) }, 'Ավելացնել փաստաթուղթ');
     // Import of messenger chat exports (parsed and scrubbed here in the browser, see /chat-import.js).
     const impOut = h('div');
     const imp = h('button', { class: 'btn', onclick: () => run(imp, async () => {
@@ -718,7 +717,7 @@ const VIEWS = {
       const ci = await import('/chat-import.js');
       const chats = [];
       for (const f of files) {
-        if (f.size > 300_000_000) { toast(`${f.name}: больше 300 МБ, выгрузите без медиа`, true); continue; }
+        if (f.size > 300_000_000) { toast(`${f.name}՝ 300 ՄԲ-ից մեծ է, արտահանեք առանց մեդիայի`, true); continue; }
         if (/\.zip$/i.test(f.name)) {
           const { default: JSZip } = await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
           const zip = await JSZip.loadAsync(f);
@@ -728,94 +727,94 @@ const VIEWS = {
           }
         } else chats.push(...ci.parseFile(f.name, await f.text()));
       }
-      if (!chats.length) throw new Error('Не нашёл переписок. Нужен JSON из Telegram Desktop, Instagram/Facebook («Скачать информацию», JSON) или .txt из WhatsApp.');
+      if (!chats.length) throw new Error('Նամակագրություն չգտա։ Անհրաժեշտ է JSON Telegram Desktop-ից, Instagram/Facebook-ից («Ներբեռնել տեղեկությունները», JSON) կամ .txt WhatsApp-ից։');
       const people = ci.senders(chats);
-      const owner = h('select', {}, people.slice(0, 50).map((p) => h('option', { value: p.name }, `${p.name} (${p.chats} чат.)`)));
+      const owner = h('select', {}, people.slice(0, 50).map((p) => h('option', { value: p.name }, `${p.name} (${p.chats} չաթ)`)));
       owner.value = ci.guessOwner(chats);
       const preview = h('pre', { class: 'code', style: 'max-height:260px;overflow:auto' });
       const stats = h('div', { class: 'muted' });
       let doc;
       const redraw = () => {
         doc = ci.toDocument(chats, owner.value);
-        stats.textContent = `Найдено чатов: ${chats.length}. С ответами компании: ${doc.chats} (${doc.messages} сообщ.)${doc.skipped ? `, пропущено ${doc.skipped}` : ''}. Телефоны, e-mail, карты и имена клиентов скрыты.`;
+        stats.textContent = `Գտնված չաթեր՝ ${chats.length}։ Ընկերության պատասխաններով՝ ${doc.chats} (${doc.messages} հաղորդագրություն)${doc.skipped ? `, բաց թողնված՝ ${doc.skipped}` : ''}։ Հաճախորդների հեռախոսները, էլ. փոստը, քարտերը և անունները թաքցված են։`;
         preview.textContent = doc.text.slice(0, 3000) + (doc.text.length > 3000 ? '\n…' : '');
       };
       owner.onchange = redraw; redraw();
       const sources = [...new Set(chats.map((c) => c.source))].join(', ');
       const saveImp = h('button', { class: 'btn p', onclick: () => run(saveImp, async () => {
-        if (!doc.chats) throw new Error('Нет чатов, где отвечала компания: выберите другого собеседника');
-        check(await sb.from('company_documents').insert({ company_id: C.id, kind: 'chat', title: `Переписки: ${sources}, ${doc.chats} чат., ${today()}`, content: doc.text }));
-        toast('Переписки добавлены'); await reload();
-      }) }, 'Сохранить для учителя');
-      impOut.replaceChildren(h('div', { class: 'card', style: 'margin-top:10px' }, h('h2', {}, 'Импорт переписок'),
-        field('Кто из собеседников — компания (ваш аккаунт)', owner), stats, preview,
-        h('div', { class: 'actions' }, saveImp, h('button', { class: 'btn', onclick: () => impOut.replaceChildren() }, 'Отмена'))));
-    }) }, '📥 Импорт переписок');
-    const howTo = h('details', { class: 'muted', style: 'margin-top:8px' }, h('summary', {}, 'Как выгрузить переписки из мессенджеров'),
+        if (!doc.chats) throw new Error('Չկան չաթեր, որտեղ ընկերությունը պատասխանել է․ ընտրեք մեկ այլ զրուցակցի');
+        check(await sb.from('company_documents').insert({ company_id: C.id, kind: 'chat', title: `Նամակագրություն՝ ${sources}, ${doc.chats} չաթ, ${today()}`, content: doc.text }));
+        toast('Նամակագրությունն ավելացված է'); await reload();
+      }) }, 'Պահպանել ուսուցչի համար');
+      impOut.replaceChildren(h('div', { class: 'card', style: 'margin-top:10px' }, h('h2', {}, 'Նամակագրության ներմուծում'),
+        field('Զրուցակիցներից ո՞րն է ընկերությունը (ձեր հաշիվը)', owner), stats, preview,
+        h('div', { class: 'actions' }, saveImp, h('button', { class: 'btn', onclick: () => impOut.replaceChildren() }, 'Չեղարկել'))));
+    }) }, '📥 Ներմուծել նամակագրություն');
+    const howTo = h('details', { class: 'muted', style: 'margin-top:8px' }, h('summary', {}, 'Ինչպես արտահանել նամակագրությունը մեսենջերներից'),
       h('ul', {},
-        h('li', {}, 'Telegram: Telegram Desktop → Настройки → Продвинутые → «Экспорт данных Telegram» → личные чаты, формат JSON → файл result.json. Или один чат: ⋮ → «Экспорт истории чата» → JSON.'),
-        h('li', {}, 'Instagram и Facebook: Центр аккаунтов → «Ваша информация и разрешения» → «Скачать информацию» → только «Сообщения», формат JSON → загрузите .zip целиком.'),
-        h('li', {}, 'WhatsApp: откройте чат → ⋮ / имя контакта → «Экспорт чата» → «Без медиа» → .txt. Можно выбрать несколько файлов сразу.'),
-        h('li', {}, 'Файлы разбираются прямо в браузере: на сервер уходит только очищенный текст диалогов, где отвечала компания.')));
-    const docsCard = h('div', { class: 'card' }, h('h2', {}, 'Документы для учителя'),
-      h('div', { class: 'muted' }, 'Всё, чего нет в базе знаний: прайсы, договоры, правила, описания услуг, выгрузки переписок из мессенджеров. Учитель берёт отсюда факты и тон. Не загружайте пароли и личные данные клиентов.'),
+        h('li', {}, 'Telegram՝ Telegram Desktop → Կարգավորումներ → Լրացուցիչ → «Export Telegram data» → անձնական չաթեր, JSON ձևաչափ → result.json ֆայլ։ Կամ մեկ չաթ՝ ⋮ → «Export chat history» → JSON։'),
+        h('li', {}, 'Instagram և Facebook՝ Հաշիվների կենտրոն → «Ձեր տեղեկությունները և թույլտվությունները» → «Ներբեռնել տեղեկությունները» → միայն «Հաղորդագրություններ», JSON ձևաչափ → բեռնեք ամբողջ .zip-ը։'),
+        h('li', {}, 'WhatsApp՝ բացեք չաթը → ⋮ / կոնտակտի անունը → «Export chat» → «Without media» → .txt։ Կարելի է ընտրել միանգամից մի քանի ֆայլ։'),
+        h('li', {}, 'Ֆայլերը մշակվում են հենց բրաուզերում․ սերվեր է գնում միայն այն զրույցների մաքրված տեքստը, որտեղ պատասխանել է ընկերությունը։')));
+    const docsCard = h('div', { class: 'card' }, h('h2', {}, 'Փաստաթղթեր ուսուցչի համար'),
+      h('div', { class: 'muted' }, 'Այն ամենը, ինչ չկա գիտելիքների բազայում՝ գնացուցակներ, պայմանագրեր, կանոններ, ծառայությունների նկարագրություններ, մեսենջերների նամակագրություն։ Ուսուցիչն այստեղից վերցնում է փաստերն ու ոճը։ Մի՛ բեռնեք գաղտնաբառեր և հաճախորդների անձնական տվյալներ։'),
       docs.length ? h('table', { style: 'margin-top:10px' }, h('tbody', {}, docs.map((d) => h('tr', {},
-        h('td', {}, h('b', {}, d.title), ' ', h('span', { class: 'tag' }, { text: 'текст', csv: 'CSV', chat: 'переписка' }[d.kind] || d.kind)),
-        h('td', { class: 'muted' }, `${d.content.length.toLocaleString('ru-RU')} симв.`), h('td', { class: 'muted' }, fmt(d.created_at)),
+        h('td', {}, h('b', {}, d.title), ' ', h('span', { class: 'tag' }, { text: 'տեքստ', csv: 'CSV', chat: 'նամակագրություն' }[d.kind] || d.kind)),
+        h('td', { class: 'muted' }, `${d.content.length.toLocaleString('ru-RU')} նիշ`), h('td', { class: 'muted' }, fmt(d.created_at)),
         h('td', { style: 'text-align:right' }, h('button', { class: 'btn s d', onclick: (e) => run(e.target, async () => {
-          if (!confirm(`Удалить «${d.title}»?`)) return;
+          if (!confirm(`Ջնջե՞լ «${d.title}»-ը`)) return;
           check(await sb.from('company_documents').delete().eq('id', d.id)); await reload();
         }) }, '✕'))))))
-        : h('div', { style: 'margin-top:10px' }, 'Пока нет документов.'),
-      h('div', { class: 'row' }, field('Название', dTitle), h('div', { style: 'flex:0 0 200px' }, field('Тип', dKind))),
-      field('Текст', dBody), h('div', { class: 'actions' }, addDoc, load, imp), howTo, impOut);
+        : h('div', { style: 'margin-top:10px' }, 'Փաստաթղթեր դեռ չկան։'),
+      h('div', { class: 'row' }, field('Անվանում', dTitle), h('div', { style: 'flex:0 0 200px' }, field('Տեսակ', dKind))),
+      field('Տեքստ', dBody), h('div', { class: 'actions' }, addDoc, load, imp), howTo, impOut);
 
     // Versions + editor.
-    const editor = h('div', { class: 'card' }, h('div', { class: 'muted' }, versions.length ? 'Выберите версию.' : 'Версий пока нет: нажмите «Сгенерировать новую версию» или напишите библию вручную.'));
+    const editor = h('div', { class: 'card' }, h('div', { class: 'muted' }, versions.length ? 'Ընտրեք տարբերակը։' : 'Տարբերակներ դեռ չկան․ սեղմեք «Ստեղծել նոր տարբերակ» կամ գրեք ձեռքով։'));
     async function openVersion(id) {
       const b = check(await sb.from('company_bibles').select('*').eq('id', id).single());
-      const ta = h('textarea', { value: b.content, 'aria-label': 'Текст библии', style: 'min-height:520px;font-family:ui-monospace,monospace;font-size:13px' });
+      const ta = h('textarea', { value: b.content, 'aria-label': 'Ուղեցույցի տեքստը', style: 'min-height:520px;font-family:ui-monospace,monospace;font-size:13px' });
       const [st, cls] = STATUS[b.status] || [b.status, 'tag'];
       const src = b.sources || {};
       const pub = h('button', { class: 'btn p', onclick: () => run(pub, async () => {
-        if (ta.value !== b.content) throw new Error('Есть несохранённые правки: сначала «Сохранить как новую версию»');
-        if (!confirm(`Опубликовать v${b.version}? Бот сразу начнёт отвечать по ней.`)) return;
-        check(await sb.rpc('bible_publish', { p_bible: b.id })); toast(`v${b.version} опубликована`); await reload(); openVersion(b.id);
-      }) }, '🚀 Опубликовать');
+        if (ta.value !== b.content) throw new Error('Կան չպահպանված փոփոխություններ․ նախ սեղմեք «Պահպանել որպես նոր տարբերակ»');
+        if (!confirm(`Հրապարակե՞լ v${b.version}-ը։ Բոտն անմիջապես կսկսի պատասխանել դրանով։`)) return;
+        check(await sb.rpc('bible_publish', { p_bible: b.id })); toast(`v${b.version} հրապարակված`); await reload(); openVersion(b.id);
+      }) }, '🚀 Հրապարակել');
       const save = h('button', { class: 'btn', onclick: () => run(save, async () => {
-        const text = ta.value.trim(); if (!text) throw new Error('Пусто');
-        const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: text, p_origin: 'manual', p_model: '', p_notes: `правка v${b.version}`, p_sources: {} }));
-        toast(`Сохранено как v${r.version}`); await reload(); openVersion(r.id);
-      }) }, 'Сохранить как новую версию');
+        const text = ta.value.trim(); if (!text) throw new Error('Դատարկ');
+        const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: text, p_origin: 'manual', p_model: '', p_notes: `խմբագրում v${b.version}`, p_sources: {} }));
+        toast(`Պահպանված է որպես v${r.version}`); await reload(); openVersion(r.id);
+      }) }, 'Պահպանել որպես նոր տարբերակ');
       const unpub = h('button', { class: 'btn d', onclick: () => run(unpub, async () => {
-        if (!confirm('Снять библию с публикации? Бот будет отвечать только по базе знаний.')) return;
+        if (!confirm('Հանե՞լ հրապարակումից։ Բոտը կպատասխանի միայն գիտելիքների բազայով։')) return;
         check(await sb.rpc('bible_unpublish', { p_company: C.id })); await reload();
-      }) }, 'Снять с публикации');
+      }) }, 'Հանել հրապարակումից');
       const del = h('button', { class: 'btn d', onclick: () => run(del, async () => {
-        if (!confirm(`Удалить черновик v${b.version}?`)) return;
+        if (!confirm(`Ջնջե՞լ v${b.version} սևագիրը`)) return;
         check(await sb.from('company_bibles').delete().eq('id', b.id)); await reload();
-      }) }, 'Удалить черновик');
+      }) }, 'Ջնջել սևագիրը');
       editor.replaceChildren(
-        h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Версия ${b.version} `, h('span', { class: cls }, st)),
-          h('div', { class: 'muted', style: 'text-align:right' }, b.origin === 'teacher' ? `учитель ${b.model}` : 'вручную', ' · ', fmt(b.created_at))),
-        b.origin === 'teacher' ? h('div', { class: 'muted' }, `Прочитано: база ${src.kb ?? 0}, цены ${src.prices ?? 0}, документы ${src.documents ?? 0}, диалоги ${src.dialogs ?? 0}, вопросы без ответа ${src.unanswered ?? 0}${src.ms ? ` · ${Math.round(src.ms / 1000)} с` : ''}`) : null,
+        h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Տարբերակ ${b.version} `, h('span', { class: cls }, st)),
+          h('div', { class: 'muted', style: 'text-align:right' }, b.origin === 'teacher' ? `ուսուցիչ ${b.model}` : 'ձեռքով', ' · ', fmt(b.created_at))),
+        b.origin === 'teacher' ? h('div', { class: 'muted' }, `Կարդացված է՝ բազա ${src.kb ?? 0}, գներ ${src.prices ?? 0}, փաստաթղթեր ${src.documents ?? 0}, զրույցներ ${src.dialogs ?? 0}, անպատասխան հարցեր ${src.unanswered ?? 0}${src.ms ? ` · ${Math.round(src.ms / 1000)} վ` : ''}`) : null,
         b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#ecfdf5;border-color:#a7f3d0;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
         ta,
         h('div', { class: 'actions' }, b.status !== 'published' ? pub : null, save, b.status === 'published' ? unpub : null, b.status === 'draft' ? del : null,
-          h('span', { class: 'muted' }, 'Проверьте цены и факты перед публикацией. Проверить ответы бота: вкладка «Виджет и тест».')));
+          h('span', { class: 'muted' }, 'Ստուգեք գներն ու փաստերը հրապարակելուց առաջ։ Բոտի պատասխանները ստուգեք «Վիջեթ և թեստ» բաժնում։')));
     }
-    const list = h('div', { class: 'card' }, h('h2', {}, 'Версии'),
+    const list = h('div', { class: 'card' }, h('h2', {}, 'Տարբերակներ'),
       versions.length ? h('table', {}, h('tbody', {}, versions.map((v) => {
         const [st, cls] = STATUS[v.status] || [v.status, 'tag'];
         return h('tr', { style: 'cursor:pointer', onclick: () => run(null, () => openVersion(v.id)) },
           h('td', {}, h('b', {}, 'v' + v.version)), h('td', {}, h('span', { class: cls }, st)),
-          h('td', { class: 'muted' }, v.origin === 'teacher' ? 'учитель' : 'вручную'), h('td', { class: 'muted' }, fmt(v.created_at)),
+          h('td', { class: 'muted' }, v.origin === 'teacher' ? 'ուսուցիչ' : 'ձեռքով'), h('td', { class: 'muted' }, fmt(v.created_at)),
           h('td', {}, v.notes && v.origin === 'teacher' ? '⚠' : ''));
-      }))) : h('div', { class: 'muted' }, 'Пусто.'),
+      }))) : h('div', { class: 'muted' }, 'Դատարկ։'),
       h('div', { class: 'actions' }, h('button', { class: 'btn s', onclick: () => run(null, async () => {
         const r = check(await sb.rpc('bible_save', { p_company: C.id, p_content: BIBLE_TEMPLATE, p_origin: 'manual', p_model: '', p_notes: '', p_sources: {} }));
         await reload(); openVersion(r.id);
-      }) }, '+ Написать вручную')));
+      }) }, '+ Գրել ձեռքով')));
 
     pane.replaceChildren(teacherCard, h('div', { class: 'dlg' }, list, editor), docsCard);
     const pubV = versions.find((v) => v.status === 'published') || versions[0];
@@ -827,39 +826,39 @@ const VIEWS = {
     const qs = check(await sb.from('questionnaire').select('*').eq('company_id', C.id).order('sort'));
     const mine = check(await sb.from('kb_candidates').select('ref').eq('company_id', C.id).eq('origin', 'questionnaire').eq('created_by', session.user.id));
     const done = new Set(mine.map((m) => m.ref));
-    const author = h('input', { placeholder: 'Ваше имя / Ձեր անունը', value: localStorage.getItem('author') || '' });
+    const author = h('input', { placeholder: 'Ձեր անունը', value: localStorage.getItem('author') || '' });
     const inputs = [];
     const cards = qs.map((q) => {
-      const ta = h('textarea', { placeholder: 'Ответьте своими словами, как клиенту. Пропустите, если не знаете.' });
+      const ta = h('textarea', { placeholder: 'Պատասխանեք ձեր բառերով, ինչպես հաճախորդին։ Բաց թողեք, եթե չգիտեք։' });
       inputs.push([q, ta]);
       const del = C.admin ? h('button', { class: 'btn s d', onclick: () => run(del, async () => {
-        if (!confirm('Убрать вопрос из анкеты?')) return; check(await sb.from('questionnaire').delete().eq('id', q.id)); await VIEWS.questionnaire(pane);
+        if (!confirm('Հանե՞լ հարցը հարցաշարից')) return; check(await sb.from('questionnaire').delete().eq('id', q.id)); await VIEWS.questionnaire(pane);
       }) }, '✕') : null;
       return h('div', { class: 'card' }, h('div', { class: 'row', style: 'align-items:flex-start' },
-        h('div', {}, q.topic ? h('span', { class: 'tag' }, q.topic) : null, done.has(q.id) ? h('span', { class: 'tag w', style: 'margin-left:6px' }, 'вы уже отвечали') : null,
+        h('div', {}, q.topic ? h('span', { class: 'tag' }, q.topic) : null, done.has(q.id) ? h('span', { class: 'tag w', style: 'margin-left:6px' }, 'դուք արդեն պատասխանել եք') : null,
           h('div', { style: 'font-weight:600' }, q.question), h('div', { class: 'muted' }, q.question_ru)), h('div', { style: 'flex:0 0 auto' }, del)), ta);
     });
     const send = h('button', { class: 'btn p', onclick: () => run(send, async () => {
-      if (!author.value.trim()) throw new Error('Укажите имя');
+      if (!author.value.trim()) throw new Error('Նշեք անունը');
       localStorage.setItem('author', author.value.trim());
       const rows = inputs.filter(([, ta]) => ta.value.trim()).map(([q, ta]) => ({ company_id: C.id, origin: 'questionnaire', question: q.question, alt_question: q.question_ru,
         answer: ta.value.trim(), author: author.value.trim(), topic: q.topic, ref: q.id, created_by: session.user.id }));
-      if (!rows.length) throw new Error('Нет ни одного ответа');
-      check(await sb.from('kb_candidates').insert(rows)); toast(`Отправлено на проверку: ${rows.length}`); await VIEWS.questionnaire(pane);
-    }) }, 'Отправить ответы');
+      if (!rows.length) throw new Error('Ոչ մի պատասխան չկա');
+      check(await sb.from('kb_candidates').insert(rows)); toast(`Ուղարկված է ստուգման՝ ${rows.length}`); await VIEWS.questionnaire(pane);
+    }) }, 'Ուղարկել պատասխանները');
     let addBox = null;
     if (C.admin) {
-      const t = h('input', { placeholder: 'Тема' }), q = h('input', { placeholder: 'Вопрос (армянский)' }), ru = h('input', { placeholder: 'Вопрос (русский)' });
+      const t = h('input', { placeholder: 'Թեմա' }), q = h('input', { placeholder: 'Հարց (հայերեն)' }), ru = h('input', { placeholder: 'Հարց (ռուսերեն)' });
       const add = h('button', { class: 'btn', onclick: () => run(add, async () => {
-        if (!q.value.trim()) throw new Error('Введите вопрос');
+        if (!q.value.trim()) throw new Error('Մուտքագրեք հարցը');
         check(await sb.from('questionnaire').insert({ company_id: C.id, topic: t.value.trim(), question: q.value.trim(), question_ru: ru.value.trim(), sort: (qs.at(-1)?.sort ?? 0) + 1 }));
         await VIEWS.questionnaire(pane);
-      }) }, '+ Вопрос в анкету');
-      addBox = h('div', { class: 'card' }, h('h2', {}, 'Добавить вопрос в анкету'), h('div', { class: 'row' }, t, q, ru), h('div', { class: 'actions' }, add));
+      }) }, '+ Հարց հարցաշարում');
+      addBox = h('div', { class: 'card' }, h('h2', {}, 'Ավելացնել հարց հարցաշարում'), h('div', { class: 'row' }, t, q, ru), h('div', { class: 'actions' }, add));
     }
-    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Анкета для сотрудников'),
-      h('div', { class: 'muted' }, 'Сотрудники отвечают на типичные вопросы клиентов. Ответы попадают в «Проверку», в базу бота только после одобрения. Пригласите сотрудников во вкладке «Команда».'),
-      field('Имя', author)), ...cards, h('div', { class: 'actions' }, send), addBox);
+    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Հարցաշար աշխատակիցների համար'),
+      h('div', { class: 'muted' }, 'Աշխատակիցները պատասխանում են հաճախորդների բնորոշ հարցերին։ Պատասխանները գնում են «Ստուգում», իսկ բոտի բազա՝ միայն հաստատելուց հետո։ Հրավիրեք աշխատակիցներին «Թիմ» բաժնում։'),
+      field('Անուն', author)), ...cards, h('div', { class: 'actions' }, send), addBox);
   },
 
   // ----- review queue -----
@@ -867,42 +866,42 @@ const VIEWS = {
     const rows = check(await sb.from('kb_candidates').select('*').eq('company_id', C.id).eq('status', 'pending').order('created_at'));
     const cards = rows.map((c) => {
       const f = { topic: h('input', { value: c.topic }), question: h('input', { value: c.question }),
-        phrasings: h('textarea', { value: [c.alt_question].filter(Boolean).join('\n'), placeholder: 'Другие формулировки, по одной на строку' }),
-        answer: h('textarea', { value: c.answer }), source: h('input', { value: c.origin === 'operator' ? `Оператор: ${c.author}` : `Анкета: ${c.author}` }) };
+        phrasings: h('textarea', { value: [c.alt_question].filter(Boolean).join('\n'), placeholder: 'Այլ ձևակերպումներ, մեկական՝ յուրաքանչյուր տողում' }),
+        answer: h('textarea', { value: c.answer }), source: h('input', { value: c.origin === 'operator' ? `Օպերատոր՝ ${c.author}` : `Հարցաշար՝ ${c.author}` }) };
       const ok = h('button', { class: 'btn p', onclick: () => run(ok, async () => {
         const entry = check(await sb.from('kb_entries').insert({ company_id: C.id, topic: f.topic.value.trim(), question: f.question.value.trim(),
           phrasings: splitLines(f.phrasings.value).join(' | '), answer: f.answer.value.trim(), source: f.source.value.trim(), verified_at: today() }).select('id').single());
         check(await sb.from('kb_candidates').update({ status: 'approved', kb_entry_id: entry.id, reviewed_at: new Date().toISOString() }).eq('id', c.id));
-        toast('Добавлено в базу знаний'); await VIEWS.review(pane); reindex(false);
-      }) }, 'Одобрить → в базу');
+        toast('Ավելացված է գիտելիքների բազայում'); await VIEWS.review(pane); reindex(false);
+      }) }, 'Հաստատել → բազա');
       const no = h('button', { class: 'btn d', onclick: () => run(no, async () => {
         check(await sb.from('kb_candidates').update({ status: 'rejected', reviewed_at: new Date().toISOString() }).eq('id', c.id));
         await VIEWS.review(pane);
-      }) }, 'Отклонить');
+      }) }, 'Մերժել');
       return h('div', { class: 'card' },
-        h('div', { class: 'muted' }, h('span', { class: 'tag' }, c.origin === 'operator' ? 'ответ оператора' : 'анкета'), ' ', c.author, ' · ', new Date(c.created_at).toLocaleString('ru-RU')),
-        h('div', { class: 'row' }, field('Тема', f.topic), field('Источник', f.source)),
-        field('Вопрос', f.question), field('Другие формулировки', f.phrasings), field('Ответ (отредактируйте при необходимости)', f.answer),
+        h('div', { class: 'muted' }, h('span', { class: 'tag' }, c.origin === 'operator' ? 'օպերատորի պատասխան' : 'հարցաշար'), ' ', c.author, ' · ', new Date(c.created_at).toLocaleString('ru-RU')),
+        h('div', { class: 'row' }, field('Թեմա', f.topic), field('Աղբյուր', f.source)),
+        field('Հարց', f.question), field('Այլ ձևակերպումներ', f.phrasings), field('Պատասխան (խմբագրեք անհրաժեշտության դեպքում)', f.answer),
         h('div', { class: 'actions' }, ok, no));
     });
-    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, `Проверка · ${rows.length}`),
-      h('div', { class: 'muted' }, 'Ответы сотрудников из анкеты. Одобренное сразу попадает в базу знаний бота.')),
-      ...(cards.length ? cards : [h('div', { class: 'card muted' }, 'Очередь пуста.')]));
+    pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, `Ստուգում · ${rows.length}`),
+      h('div', { class: 'muted' }, 'Աշխատակիցների պատասխանները հարցաշարից։ Հաստատվածն անմիջապես հայտնվում է բոտի գիտելիքների բազայում։')),
+      ...(cards.length ? cards : [h('div', { class: 'card muted' }, 'Հերթը դատարկ է։')]));
   },
 
   // ----- hand-off settings -----
   async handoff(pane) {
-    const f = { handoff_text: h('textarea', { value: C.handoff_text, placeholder: 'Например: Позвоните нам: +374 ... или оставьте номер, мы перезвоним.' }),
+    const f = { handoff_text: h('textarea', { value: C.handoff_text, placeholder: 'Օրինակ՝ Զանգահարեք մեզ՝ +374 ... կամ թողեք ձեր համարը, մենք հետ կզանգենք։' }),
       allowed: h('input', { value: C.allowed_origins }) };
     const save = h('button', { class: 'btn p', onclick: () => run(save, async () => {
       check(await sb.from('companies').update({ handoff_text: f.handoff_text.value.trim(), allowed_origins: f.allowed.value.trim() || '*' }).eq('id', C.id));
-      C.handoff_text = f.handoff_text.value.trim(); C.allowed_origins = f.allowed.value.trim() || '*'; toast('Сохранено');
-    }) }, 'Сохранить');
+      C.handoff_text = f.handoff_text.value.trim(); C.allowed_origins = f.allowed.value.trim() || '*'; toast('Պահպանված է');
+    }) }, 'Պահպանել');
     pane.replaceChildren(
-      h('div', { class: 'card' }, h('h2', {}, 'Когда бот не знает ответа'),
-        h('div', { class: 'muted' }, 'Бот не угадывает: если ответа нет в базе, он извиняется, даёт клиенту этот текст и телефон компании и предлагает оставить контакт. Диалог попадает во вкладку «Диалоги», где оператор может ответить клиенту прямо в чат. Такие вопросы видны и в «Журнале»: по ним удобно пополнять базу знаний.'),
-        field('Текст при передаче', f.handoff_text),
-        field('Сайты, где можно встроить виджет (через запятую, * = любые)', f.allowed),
+      h('div', { class: 'card' }, h('h2', {}, 'Երբ բոտը չգիտի պատասխանը'),
+        h('div', { class: 'muted' }, 'Բոտը չի գուշակում․ եթե պատասխանը բազայում չկա, նա ներողություն է խնդրում, տալիս է այս տեքստը և ընկերության հեռախոսը և առաջարկում թողնել կոնտակտ։ Զրույցը հայտնվում է «Զրույցներ» բաժնում, որտեղ օպերատորը կարող է պատասխանել հենց չաթում։ Այդ հարցերը երևում են նաև «Մատյանում»․ դրանցով հարմար է լրացնել բազան։'),
+        field('Փոխանցման տեքստը', f.handoff_text),
+        field('Կայքեր, որտեղ կարելի է տեղադրել վիջեթը (ստորակետով, *՝ ցանկացած)', f.allowed),
         h('div', { class: 'actions' }, save)),
       await telegramCard());
   },
@@ -910,9 +909,9 @@ const VIEWS = {
   // ----- widget + test chat -----
   async widget(pane) {
     const code = `<script src="${location.origin}/widget.js" data-slug="${C.slug}" defer></` + 'script>';
-    const copy = h('button', { class: 'btn s', onclick: () => navigator.clipboard.writeText(code).then(() => toast('Скопировано')) }, 'Копировать');
+    const copy = h('button', { class: 'btn s', onclick: () => navigator.clipboard.writeText(code).then(() => toast('Պատճենված է')) }, 'Պատճենել');
     const log = h('div', { class: 'chat' });
-    const input = h('input', { placeholder: 'Спросите бота так, как спросил бы клиент…' });
+    const input = h('input', { placeholder: 'Հարցրեք բոտին այնպես, ինչպես կհարցներ հաճախորդը…' });
     const hist = [];
     const add = (cls, text) => { const m = h('div', { class: 'm ' + cls }, text); log.append(m); log.scrollTop = log.scrollHeight; return m; };
     const ask = h('button', { class: 'btn p', onclick: () => run(ask, async () => {
@@ -921,49 +920,49 @@ const VIEWS = {
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ slug: C.slug, message: q, history: hist.slice(-6), channel: 'test' }) });
       const j = await r.json(); wait.remove();
-      if (!r.ok) throw new Error(j.error || 'Ошибка');
-      add('bot' + (j.handoff ? ' hand' : ''), j.answer + (j.handoff ? `\n\n[передача: ${j.reason}]` : `\n\n[${j.reason} · ${j.model ? j.model.replace(/^api:/, '') : 'без модели'} · ${(j.latencyMs / 1000).toFixed(1)} с]`));
+      if (!r.ok) throw new Error(j.error || 'Սխալ');
+      add('bot' + (j.handoff ? ' hand' : ''), j.answer + (j.handoff ? `\n\n[փոխանցում՝ ${j.reason}]` : `\n\n[${j.reason} · ${j.model ? j.model.replace(/^api:/, '') : 'առանց մոդելի'} · ${(j.latencyMs / 1000).toFixed(1)} վ]`));
       hist.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
-    }) }, 'Спросить');
+    }) }, 'Հարցնել');
     input.onkeydown = (e) => { if (e.key === 'Enter') ask.click(); };
     pane.replaceChildren(h('div', { class: 'grid2' },
-      h('div', { class: 'card' }, h('h2', {}, 'Код для сайта'),
-        h('div', { class: 'muted' }, 'Вставьте одну строку перед </body> на своём сайте. Название, цвет и приветствие берутся из настроек.'),
+      h('div', { class: 'card' }, h('h2', {}, 'Կոդ կայքի համար'),
+        h('div', { class: 'muted' }, 'Տեղադրեք մեկ տող </body>-ից առաջ ձեր կայքում։ Անվանումը, գույնը և ողջույնը վերցվում են կարգավորումներից։'),
         h('pre', { class: 'code' }, code), copy,
-        h('h2', { style: 'margin-top:16px' }, 'Страница бота'),
+        h('h2', { style: 'margin-top:16px' }, 'Բոտի էջը'),
         h('div', {}, h('a', { href: '/' + C.slug, target: '_blank' }, location.origin + '/' + C.slug)),
-        h('div', { class: 'muted' }, 'Готовая страница с чатом, ценами и частыми вопросами: можно дать ссылку в Instagram или Google Maps.')),
-      h('div', { class: 'card' }, h('h2', {}, 'Тест бота'), log, h('div', { class: 'actions' }, input, ask))));
+        h('div', { class: 'muted' }, 'Պատրաստի էջ՝ չաթով, գներով և հաճախ տրվող հարցերով․ հղումը կարելի է դնել Instagram-ում կամ Google Maps-ում։')),
+      h('div', { class: 'card' }, h('h2', {}, 'Բոտի թեստ'), log, h('div', { class: 'actions' }, input, ask))));
   },
 
   // ----- team -----
   async team(pane) {
     const members = check(await sb.rpc('list_members', { p_company: C.id }));
     const invites = check(await sb.from('company_invites').select('*').eq('company_id', C.id).order('created_at'));
-    const email = h('input', { type: 'email', placeholder: 'email сотрудника', 'aria-label': 'E-mail сотрудника' });
-    const role = h('select', { 'aria-label': 'Роль' }, h('option', { value: 'staff' }, 'сотрудник (анкета, тест)'), h('option', { value: 'admin' }, 'админ (всё, кроме владельца)'));
+    const email = h('input', { type: 'email', placeholder: 'աշխատակցի էլ. փոստ', 'aria-label': 'Աշխատակցի էլ. փոստ' });
+    const role = h('select', { 'aria-label': 'Դեր' }, h('option', { value: 'staff' }, 'աշխատակից (հարցաշար, թեստ)'), h('option', { value: 'admin' }, 'ադմին (ամեն ինչ, բացի սեփականատիրոջից)'));
     const inv = h('button', { class: 'btn p', onclick: () => run(inv, async () => {
-      const e = email.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error('Неверный e-mail');
+      const e = email.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error('Սխալ էլ. փոստ');
       check(await sb.from('company_invites').upsert({ company_id: C.id, email: e, role: role.value }));
-      toast('Приглашение сохранено'); await VIEWS.team(pane);
-    }) }, 'Пригласить');
+      toast('Հրավերը պահպանված է'); await VIEWS.team(pane);
+    }) }, 'Հրավիրել');
     pane.replaceChildren(
-      h('div', { class: 'card' }, h('h2', {}, 'Участники'),
+      h('div', { class: 'card' }, h('h2', {}, 'Մասնակիցներ'),
         h('table', {}, h('tbody', {}, members.map((m) => {
           const rm = m.user_id !== session.user.id && m.role !== 'owner' ? h('button', { class: 'btn s d', onclick: () => run(rm, async () => {
-            if (!confirm('Убрать ' + m.email + '?')) return;
+            if (!confirm('Հեռացնե՞լ ' + m.email)) return;
             check(await sb.from('company_members').delete().eq('company_id', C.id).eq('user_id', m.user_id)); await VIEWS.team(pane);
-          }) }, 'Убрать') : null;
+          }) }, 'Հեռացնել') : null;
           return h('tr', {}, h('td', {}, m.email), h('td', {}, h('span', { class: 'tag' }, roleName(m.role))), h('td', { style: 'text-align:right' }, rm));
         })))),
-      h('div', { class: 'card' }, h('h2', {}, 'Пригласить'),
-        h('div', { class: 'muted' }, 'Человек регистрируется на ' + location.origin + '/admin с этим e-mail и сразу получает доступ к компании.'),
+      h('div', { class: 'card' }, h('h2', {}, 'Հրավիրել'),
+        h('div', { class: 'muted' }, 'Մարդը գրանցվում է ' + location.origin + '/admin հասցեում այս էլ. փոստով և անմիջապես ստանում է մուտք ընկերություն։'),
         h('div', { class: 'row' }, email, role, h('div', { style: 'flex:0 0 auto' }, inv)),
         invites.length ? h('table', { style: 'margin-top:10px' }, h('tbody', {}, invites.map((i) => {
           const rm = h('button', { class: 'btn s d', onclick: () => run(rm, async () => {
             check(await sb.from('company_invites').delete().eq('company_id', C.id).eq('email', i.email)); await VIEWS.team(pane);
-          }) }, 'Отменить');
-          return h('tr', {}, h('td', {}, i.email), h('td', {}, h('span', { class: 'tag w' }, 'ждёт регистрации · ' + roleName(i.role))), h('td', { style: 'text-align:right' }, rm));
+          }) }, 'Չեղարկել');
+          return h('tr', {}, h('td', {}, i.email), h('td', {}, h('span', { class: 'tag w' }, 'սպասում է գրանցման · ' + roleName(i.role))), h('td', { style: 'text-align:right' }, rm));
         }))) : null));
   },
 
@@ -975,25 +974,25 @@ const VIEWS = {
       let q = sb.from('chat_log').select('*').eq('company_id', C.id).order('created_at', { ascending: false }).limit(100);
       if (onlyHand.checked) q = q.eq('handed_off', true);
       const rows = check(await q);
-      const modelName = (m) => (m == null ? 'мгновенно' : m === 'cache' ? 'кэш' : m.replace(/^api:/, ''));
+      const modelName = (m) => (m == null ? 'ակնթարթային' : m === 'cache' ? 'քեշ' : m.replace(/^api:/, ''));
       // Router summary: who answered and how fast.
       const groups = {};
       for (const r of rows) { const g = (groups[modelName(r.model)] ??= { n: 0, ms: 0 }); g.n++; g.ms += r.latency_ms || 0; }
       const total = rows.length || 1;
       const stats = h('div', { class: 'row', style: 'margin-bottom:10px' }, Object.entries(groups).sort((a, b) => b[1].n - a[1].n).map(([k, g]) =>
         h('div', { class: 'card', style: 'margin:0;padding:10px' }, h('div', { class: 'muted' }, k),
-          h('b', {}, `${Math.round((100 * g.n) / total)}%`), h('span', { class: 'muted' }, ` · ${g.n} · ср. ${(g.ms / g.n / 1000).toFixed(1)} с`))));
-      box.replaceChildren(rows.length ? stats : '', h('table', {}, h('thead', {}, h('tr', {}, ['Время', 'Канал', 'Вопрос', 'Ответ', 'Кто ответил', ''].map((x) => h('th', {}, x)))),
+          h('b', {}, `${Math.round((100 * g.n) / total)}%`), h('span', { class: 'muted' }, ` · ${g.n} · միջ. ${(g.ms / g.n / 1000).toFixed(1)} վ`))));
+      box.replaceChildren(rows.length ? stats : '', h('table', {}, h('thead', {}, h('tr', {}, ['Ժամանակ', 'Ալիք', 'Հարց', 'Պատասխան', 'Ով պատասխանեց', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { class: 'muted', style: 'white-space:nowrap' }, new Date(r.created_at).toLocaleString('ru-RU')),
           h('td', {}, r.channel), h('td', {}, r.question), h('td', { style: 'white-space:pre-wrap' }, r.answer),
-          h('td', { class: 'muted', style: 'white-space:nowrap' }, modelName(r.model), h('br'), ((r.latency_ms || 0) / 1000).toFixed(1) + ' с'),
-          h('td', {}, r.handed_off ? h('span', { class: 'tag w' }, 'передан · ' + (r.reason || '')) : h('span', { class: 'tag' }, r.reason || 'ответ')))))));
-      if (!rows.length) box.replaceChildren(h('div', { class: 'muted' }, 'Пока нет разговоров.'));
+          h('td', { class: 'muted', style: 'white-space:nowrap' }, modelName(r.model), h('br'), ((r.latency_ms || 0) / 1000).toFixed(1) + ' վ'),
+          h('td', {}, r.handed_off ? h('span', { class: 'tag w' }, 'փոխանցված · ' + (r.reason || '')) : h('span', { class: 'tag' }, r.reason || 'պատասխան')))))));
+      if (!rows.length) box.replaceChildren(h('div', { class: 'muted' }, 'Զրույցներ դեռ չկան։'));
     };
     onlyHand.onchange = () => run(null, load);
-    pane.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, 'Последние 100 вопросов'),
-      h('label', { style: 'flex:0 0 auto;margin:0' }, onlyHand, ' только переданные оператору')),
-      h('div', { class: 'muted', style: 'margin:6px 0 10px' }, 'Переданные вопросы подскажут, что добавить в базу знаний.'), box));
+    pane.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, 'Վերջին 100 հարցերը'),
+      h('label', { style: 'flex:0 0 auto;margin:0' }, onlyHand, ' միայն օպերատորին փոխանցվածները')),
+      h('div', { class: 'muted', style: 'margin:6px 0 10px' }, 'Փոխանցված հարցերը կհուշեն, թե ինչ ավելացնել գիտելիքների բազայում։'), box));
     await load();
   },
 };

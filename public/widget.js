@@ -111,7 +111,7 @@
     '<div class="rc-log" role="log" aria-live="polite"></div>' +
     '<form class="rc-form"><textarea class="rc-in" rows="1" maxlength="1000" placeholder="Գրեք ձեր հարցը…" aria-label="Հաղորդագրություն" autocomplete="off"></textarea>' +
     '<button class="rc-send" aria-label="Ուղարկել"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button></form>' +
-    '<div class="rc-foot">' + (SLUG ? 'Պատասխանները՝ միայն ընկերության գիտելիքների բազայից' : 'Դեմո · ответы только из базы знаний') + '</div>';
+    '<div class="rc-foot">' + (SLUG ? 'Պատասխանները՝ միայն ընկերության գիտելիքների բազայից' : 'Դեմո · պատասխանները՝ միայն գիտելիքների բազայից') + '</div>';
   panel.querySelector('.rc-head').style.background = COLOR;
   panel.querySelector('.rc-send').style.background = COLOR;
   panel.querySelector('.rc-title').textContent = TITLE;
@@ -177,7 +177,7 @@
         (u.messages || []).forEach(function (m) {
           state.after = Math.max(state.after, m.id);
           if (m.role === 'operator') add({ text: m.text, op: true, author: m.author });
-          else if (m.text === 'Диалог возвращён боту') add({ sys: true, text: 'Զրույցը կրկին վարում է վիրտուալ օգնականը' });
+          else if (m.text === 'Диалог возвращён боту' || m.text === 'Զրույցը վերադարձվել է բոտին') add({ sys: true, text: 'Զրույցը կրկին վարում է վիրտուալ օգնականը' });
           else return; // other system notes (e.g. the customer's own contact) are for operators only
           if (!panel.classList.contains('open')) btn.classList.add('rc-unread');
         });

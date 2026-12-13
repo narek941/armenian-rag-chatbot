@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start</title>
+<title>Կարգավորում</title>
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +64,6 @@
 <body>
 <div class="top"><div class="in">
   <a class="logo" href="/"><i></i><span id="brand"></span></a><span class="sp"></span>
-  <div class="lang" id="lang"></div>
   <button class="btn l" id="logout" style="display:none"></button>
 </div></div>
 <main class="shell">
@@ -88,10 +87,9 @@ const appEl = document.getElementById('app');
 // replaceChildren() would print null as text: drop empty parts.
 const app = { replaceChildren: (...kids) => appEl.replaceChildren(...kids.flat().filter((k) => k != null && k !== false)), set textContent(v) { appEl.textContent = v; } };
 const I18N = window.APP_I18N;
-let lang = localStorage.getItem('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'hy');
-if (!I18N[lang]) lang = 'hy';
-const t = (k, vars) => { let s = I18N[lang][k] ?? I18N.ru[k] ?? k; if (vars && typeof s === 'string') for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
-if (!cfg.supabaseUrl) { app.textContent = 'Supabase is not configured on the server (SUPABASE_URL).'; throw new Error('no supabase'); }
+const lang = 'hy'; // Armenian only
+const t = (k, vars) => { let s = I18N.hy[k] ?? k; if (vars && typeof s === 'string') for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+if (!cfg.supabaseUrl) { app.textContent = 'Supabase-ը սերվերում կարգավորված չէ (SUPABASE_URL)։'; throw new Error('no supabase'); }
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
 // ---------- helpers (textContent only: user data is never parsed as HTML) ----------
@@ -164,8 +162,6 @@ function chrome() {
   document.documentElement.lang = lang;
   document.title = t('brand') + ' · ' + t('steps')[step];
   document.getElementById('brand').textContent = t('brand');
-  const lb = document.getElementById('lang'); lb.replaceChildren();
-  [['hy', 'Հայ'], ['ru', 'Рус'], ['en', 'Eng']].forEach(([id, label]) => lb.append(h('button', { class: id === lang ? 'on' : '', onclick: () => { lang = id; localStorage.setItem('lang', id); draw(); } }, label)));
   const lo = document.getElementById('logout'); lo.textContent = t('logout'); lo.style.display = session ? '' : 'none';
   const steps = t('steps');
   document.getElementById('prog').replaceChildren(...steps.map((s, i) => h('li', { class: i < step ? 'done' : i === step ? 'on' : '', 'aria-current': i === step ? 'step' : null }, s)));

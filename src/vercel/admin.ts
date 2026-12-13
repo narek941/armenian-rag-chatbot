@@ -67,7 +67,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     try {
       if (body.action === 'telegram_test') {
         const chats = await rpc<number[]>(sb, 'telegram_chats_admin', { p_company: companyId }, jwt);
-        const sent = await notifyAll(chats, '🔔 Тестовое уведомление: Telegram подключён.');
+        const sent = await notifyAll(chats, '🔔 Փորձնական ծանուցում՝ Telegram-ը միացված է։');
         return send(res, 200, { ok: true, sent });
       }
       const code = await rpc<string>(sb, 'telegram_new_link', { p_company: companyId }, jwt);

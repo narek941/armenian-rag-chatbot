@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI chat</title>
+<title>AI չաթ</title>
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,17 +56,17 @@
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
     .then(function (x) {
       if (!x.ok) {
-        app.innerHTML = '<div class="nf"><h1>404</h1><p>Ընկերությունը չի գտնվել · Компания не найдена</p></div>';
+        app.innerHTML = '<div class="nf"><h1>404</h1><p>Ընկերությունը չի գտնվել</p></div>';
         return;
       }
       var d = x.j;
-      document.title = d.business + ' · AI chat';
+      document.title = d.business + ' · AI չաթ';
       document.documentElement.style.setProperty('--c', d.color || '#047857');
       app.replaceChildren();
       var h = el('header'); h.className = 'biz';
       var av = el('div', (d.business || '?').slice(0, 1).toUpperCase()); av.className = 'av'; h.appendChild(av);
       h.appendChild(el('h1', d.business));
-      h.appendChild(el('p', d.about || 'Հարցեր ունե՞ք։ Գրեք չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։ · Есть вопросы? Напишите в чат.'));
+      h.appendChild(el('p', d.about || 'Հարցեր ունե՞ք։ Գրեք չաթում՝ հայերեն, լատինատառ կամ ռուսերեն։'));
       if (d.contactPhone || d.contactEmail) {
         var c = el('div'); c.className = 'contacts';
         if (d.contactPhone) { var a = el('a', '☎ ' + d.contactPhone); a.href = 'tel:' + d.contactPhone.replace(/[^+\d]/g, ''); c.appendChild(a); }
@@ -97,7 +97,7 @@
       w.dataset.slug = slug; w.dataset.open = 'true';
       document.body.appendChild(w);
     })
-    .catch(function () { app.innerHTML = '<div class="nf"><p>Կապի խնդիր · Ошибка соединения</p></div>'; });
+    .catch(function () { app.innerHTML = '<div class="nf"><p>Կապի խնդիր</p></div>'; });
 })();
 </script>
 </body>

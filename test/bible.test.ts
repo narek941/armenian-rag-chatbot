@@ -60,7 +60,7 @@ describe('compileBible', () => {
   });
   it('refuses to run without any data', async () => {
     const empty = { company: { name: 'X' }, kb: [], prices: [], documents: [], dialogs: [], unanswered: [] };
-    await expect(compileBible({ name: 't', chat: async () => fullBible }, empty)).rejects.toThrow('Нет данных');
+    await expect(compileBible({ name: 't', chat: async () => fullBible }, empty)).rejects.toThrow('Տվյալներ չկան');
   });
 });
 

@@ -28,15 +28,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const name = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ') || msg.from?.username || '';
   const code = text.match(/^\/start\s+([a-f0-9]{16,64})$/i)?.[1];
-  let reply = 'Этот бот присылает уведомления, когда чат-бот передаёт клиента оператору. Отвечать клиенту нужно в админке, во вкладке «Диалоги».\n\nЧтобы подключиться, откройте ссылку из админки: вкладка «Если бот не знает» → «Подключить Telegram».';
+  let reply = 'Այս բոտը ծանուցում է ուղարկում, երբ չաթ-բոտը հաճախորդին փոխանցում է օպերատորին։ Հաճախորդին պատասխանեք ադմին վահանակի «Զրույցներ» բաժնում։\n\nՄիանալու համար բացեք հղումը ադմին վահանակից՝ «Եթե բոտը չգիտի» → «Միացնել Telegram»։';
   if (code) {
     const r = await rpc<{ ok: boolean; company?: string }>(sb, 'telegram_link', { p_code: code, p_chat_id: chatId, p_name: name }).catch((e) => {
       console.error(e);
       return { ok: false } as { ok: boolean; company?: string };
     });
     reply = r.ok
-      ? `✅ Готово. Сюда будут приходить уведомления о клиентах компании «${r.company}», которых бот передал оператору.`
-      : 'Ссылка устарела или неверна. Создайте новую в админке: «Если бот не знает» → «Подключить Telegram».';
+      ? `✅ Պատրաստ է։ Այստեղ կգան ծանուցումներ «${r.company}» ընկերության այն հաճախորդների մասին, որոնց բոտը փոխանցել է օպերատորին։`
+      : 'Հղումը հնացել է կամ սխալ է։ Ստեղծեք նորը ադմին վահանակում՝ «Եթե բոտը չգիտի» → «Միացնել Telegram»։';
   }
   await sendText(token, chatId, reply).catch((e) => console.error(e));
   return send(res, 200, { ok: true });
