@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Start</title>
-<meta name="theme-color" content="#c2410c">
+<meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
@@ -22,7 +22,7 @@
   ol.prog li.done::before { content: "✓"; background: var(--brand-soft); border-color: var(--brand-line); color: var(--brand); }
   ol.prog li.done::after { background: var(--brand-line); }
   ol.prog li.on { color: var(--ink); font-weight: 650; }
-  ol.prog li.on::before { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 4px rgba(234,88,12,.15); }
+  ol.prog li.on::before { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 4px rgba(5,150,105,.15); }
   .side-note { margin-top: 26px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); display: flex; gap: 10px; }
   .side-note svg { color: var(--brand); flex: 0 0 auto; margin-top: 1px; }
   .mprog { display: none; }
@@ -224,7 +224,7 @@ function viewCompany() {
   const slugHint = h('div', { class: 'hint' }, ' ');
   const type = h('select', {}, Object.entries(t('types')).map(([k, v]) => h('option', { value: k }, v)));
   const phone = h('input', { type: 'tel', placeholder: '+374 ...' });
-  const color = h('input', { type: 'color', value: '#c2410c' });
+  const color = h('input', { type: 'color', value: '#047857' });
   const greeting = h('input', { maxlength: 300 });
   // Live preview of the chat widget (name, colour, greeting).
   const pvTitle = h('span', {}), pvMsg = h('div', { class: 'pm' }), pvHead = h('div', { class: 'ph' }, h('i', {}, window.icon('bot', 16)), pvTitle);

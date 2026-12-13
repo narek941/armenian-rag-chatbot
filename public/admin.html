@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка бота</title>
-<meta name="theme-color" content="#c2410c">
+<meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
@@ -37,20 +37,6 @@
   nav.tabs button:hover { background: var(--sunken); color: var(--ink); }
   nav.tabs button.on { background: var(--brand-soft); color: var(--brand-hover); font-weight: 650; }
   nav.tabs button.on svg { color: var(--brand); }
-  /* Dark sidebar, matching the landing page and app bar. */
-  .sidebar { background: #0c0a09; border-right-color: #0c0a09; color: #e7e5e4; }
-  .sidebar .logo, .sidebar .logo:hover { color: #f5f3f1; }
-  .sb-head { border-bottom-color: rgba(255,255,255,.08); }
-  .sb-co { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); }
-  .sb-co b { color: #f5f3f1; } .sb-co .muted, .sb-co a { color: #a8a29e; }
-  nav.tabs .grp { color: #a8a29e; }
-  nav.tabs button { color: #d6d3d1; } nav.tabs button svg { color: #a8a29e; }
-  nav.tabs button:hover { background: rgba(255,255,255,.06); color: #fff; }
-  nav.tabs button.on { background: rgba(251,146,60,.16); color: #fed7aa; } nav.tabs button.on svg { color: #fb923c; }
-  .sidebar .sb-foot { border-top-color: rgba(255,255,255,.08); }
-  .sidebar .sb-foot .who { color: #a8a29e; }
-  .sidebar .sb-foot a, .sidebar .sb-foot button.lnk { color: #d6d3d1; }
-  .sidebar .sb-foot a:hover, .sidebar .sb-foot button.lnk:hover { color: #fed7aa; }
   .sb-foot { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
   .sb-foot .who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sb-foot a, .sb-foot button.lnk { display: flex; align-items: center; gap: 8px; color: var(--ink-2); text-decoration: none; background: none; border: 0; font: inherit; padding: 4px 0; cursor: pointer; }
@@ -763,7 +749,7 @@ const VIEWS = {
         h('div', { class: 'row', style: 'align-items:center' }, h('h2', { style: 'margin:0' }, `Версия ${b.version} `, h('span', { class: cls }, st)),
           h('div', { class: 'muted', style: 'text-align:right' }, b.origin === 'teacher' ? `учитель ${b.model}` : 'вручную', ' · ', fmt(b.created_at))),
         b.origin === 'teacher' ? h('div', { class: 'muted' }, `Прочитано: база ${src.kb ?? 0}, цены ${src.prices ?? 0}, документы ${src.documents ?? 0}, диалоги ${src.dialogs ?? 0}, вопросы без ответа ${src.unanswered ?? 0}${src.ms ? ` · ${Math.round(src.ms / 1000)} с` : ''}`) : null,
-        b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#fff7ed;border-color:#fed7aa;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
+        b.notes && b.origin === 'teacher' ? h('div', { class: 'card', style: 'background:#ecfdf5;border-color:#a7f3d0;margin:10px 0;white-space:pre-wrap' }, '⚠ ', b.notes) : null,
         ta,
         h('div', { class: 'actions' }, b.status !== 'published' ? pub : null, save, b.status === 'published' ? unpub : null, b.status === 'draft' ? del : null,
           h('span', { class: 'muted' }, 'Проверьте цены и факты перед публикацией. Проверить ответы бота: вкладка «Виджет и тест».')));

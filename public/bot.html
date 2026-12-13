@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI chat</title>
-<meta name="theme-color" content="#c2410c">
+<meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
 <link rel="stylesheet" href="/ui.css">
 <style>
-  :root { --c: #c2410c; }
+  :root { --c: #047857; }
   body { background: var(--bg); }
   .demo { background: var(--ink); color: #f5eee8; text-align: center; padding: 9px 12px; font-size: 13.5px; }
-  .demo a { color: #fdba74; }
+  .demo a { color: #6ee7b7; }
   header.biz { position: relative; padding: 56px 20px 88px; text-align: center; color: #fff; background: var(--c); overflow: hidden; }
   header.biz::after { content: ""; position: absolute; inset: 0; background: radial-gradient(800px 300px at 50% 0%, rgba(255,255,255,.22), transparent 70%), linear-gradient(180deg, transparent 60%, rgba(0,0,0,.12)); }
   header.biz > * { position: relative; z-index: 1; }
@@ -61,7 +61,7 @@
       }
       var d = x.j;
       document.title = d.business + ' · AI chat';
-      document.documentElement.style.setProperty('--c', d.color || '#c2410c');
+      document.documentElement.style.setProperty('--c', d.color || '#047857');
       app.replaceChildren();
       var h = el('header'); h.className = 'biz';
       var av = el('div', (d.business || '?').slice(0, 1).toUpperCase()); av.className = 'av'; h.appendChild(av);
