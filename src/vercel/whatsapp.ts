@@ -16,6 +16,7 @@ import { loadCompany } from '../saas/company.js';
 import { botTurn } from '../saas/turn.js';
 import { markRead, parseWebhook, sendText, toWhatsAppText, validSignature, waKey, type WaCreds, type WaInbound } from '../saas/whatsapp.js';
 import type { Turn } from '../rag/prompt.js';
+import { reportError } from '../ops/alert.js';
 
 const sb = supabaseEnv();
 const secret = () => process.env.WHATSAPP_SECRET ?? '';
@@ -80,7 +81,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (!firstTime(m.id)) continue;
     if (!routes.has(m.phoneNumberId)) {
       routes.set(m.phoneNumberId, await rpc<Route | null>(sb, 'whatsapp_route', { p_secret: secret(), p_phone_number_id: m.phoneNumberId }).catch((e) => {
-        console.error('whatsapp_route', e.message);
+        void reportError('whatsapp: route', e);
         return null;
       }));
     }
@@ -94,7 +95,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     try {
       await handleMessage(req, route, m);
     } catch (e) {
-      console.error('whatsapp message failed', (e as Error).message);
+      await reportError('whatsapp: message failed', e, { phoneNumberId: m.phoneNumberId });
     }
   }
   // Always 200: Meta retries (and eventually disables the webhook) on errors.

@@ -208,7 +208,7 @@ Chatwoot убран из онлайн-версии, но клиент `src/chatw
 - `/start` — мастер: аккаунт → компания (slug) → вопросы-ответы или CSV → код виджета → каналы
   (Telegram-уведомления работают, соцсети пока заглушки «Скоро») → тариф. Тексты в `public/i18n-app.js`.
 - `/billing/<slug>` — тариф, остаток триала, оплата картой (Ameriabank vPOS) или по счёту.
-- Название продукта `Zruyc AI` — заглушка, меняется в двух i18n-файлах.
+- Название продукта `Zruyc AI` — заглушка, меняется в одном месте: `public/brand.js` (там же реквизиты для юридических страниц).
 
 **SQL:** выполнить `supabase/migrations/20261212_signup_billing.sql` в SQL Editor. Каждая новая компания
 получает 14 дней триала тарифа Business; существующие компании — активный Pro без срока.
@@ -251,6 +251,18 @@ TEACHER_TIMEOUT_MS=240000
 TEACHER_PROVIDER=ollama TEACHER_MODEL=gemma4:31b npm run bible -- hashvapah hy
 # vLLM: TEACHER_PROVIDER=openai TEACHER_API_BASE=http://gpu:8000/v1 TEACHER_MODEL=google/gemma-4-31b-it
 ```
+
+## Запуск в продакшн
+
+- Юридические страницы (армянский, черновики на проверке у юриста): `/legal`, `/legal/privacy`,
+  `/legal/terms` (оферта), `/legal/retention`, `/legal/cookies`; короткие `/privacy`, `/terms`, `/cookies`.
+  Что проверить юристу — `docs/LEGAL-REVIEW.md`.
+- При регистрации обязательная галочка согласия (дата и версия текстов — в профиле пользователя).
+- SEO: meta/Open Graph/JSON-LD на лендинге, `robots.txt` и `sitemap.xml` генерируются при сборке из `PUBLIC_URL`.
+- Ошибки: `404.html` для неизвестных адресов, `500.html` для режима обслуживания.
+- Мониторинг: `GET /api/health` для аптайм-монитора, алерты об ошибках в Telegram/вебхук.
+- Автоудаление диалогов старше 12 месяцев — миграция `20261218_007_launch.sql` (pg_cron).
+- Всё про env, порядок миграций, откат и бэкапы — **`docs/RUNBOOK.md`**.
 
 ## Дизайн-система
 

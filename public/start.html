@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Կարգավորում</title>
+<meta name="description" content="Ստեղծեք AI չաթ-բոտ ձեր բիզնեսի համար 10 րոպեում։ 14 օր անվճար, առանց քարտի։">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,6 +61,8 @@
   .preview-label { font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-top: 22px; }
   .actions { margin-top: 26px; }
   .actions .btn.p { min-width: 140px; }
+  #app label.agree { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-weight: 400; font-size: 14px; color: var(--ink-2); line-height: 1.5; cursor: pointer; }
+  #app label.agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--brand); }
 </style>
 </head>
 <body>
@@ -77,8 +81,10 @@
 </main>
 <div id="toast"></div>
 <script src="/config.js"></script>
+<script src="/brand.js"></script>
 <script src="/icons.js"></script>
 <script src="/i18n-app.js"></script>
+<script src="/monitor.js" defer></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -190,11 +196,19 @@ function viewAccount() {
   const email = h('input', { type: 'email', autocomplete: 'email', placeholder: 'name@company.am' });
   const pass = h('input', { type: 'password', autocomplete: mode === 'signup' ? 'new-password' : 'current-password' });
   const msg = h('div', { class: 'hint' });
+  // Consent to the terms and the privacy policy (incl. transfer to the service's providers abroad):
+  // required to sign up; the date and the version of the texts are saved in the user's metadata.
+  const agree = h('input', { type: 'checkbox', id: 'agree' });
+  const consent = mode === 'signup' ? h('label', { class: 'agree', for: 'agree' }, agree,
+    h('span', {}, t('agree_1'), h('a', { href: '/legal/terms', target: '_blank' }, t('agree_terms')), t('agree_2'),
+      h('a', { href: '/legal/privacy', target: '_blank' }, t('agree_privacy')), t('agree_3'))) : null;
   const go = h('button', { class: 'btn p', onclick: () => run(go, async () => {
     const e = email.value.trim();
     if (mode === 'signup') {
       if (pass.value.length < 8) throw new Error(t('pass_short'));
-      const d = check(await sb.auth.signUp({ email: e, password: pass.value, options: { emailRedirectTo: location.origin + '/start' } }));
+      if (!agree.checked) { agree.focus(); throw new Error(t('agree_needed')); }
+      const legal = { terms_version: (window.BRAND || {}).legalVersion || '', terms_accepted_at: new Date().toISOString() };
+      const d = check(await sb.auth.signUp({ email: e, password: pass.value, options: { emailRedirectTo: location.origin + '/start', data: legal } }));
       if (!d.session) { msg.textContent = t('confirm_email'); msg.className = 'hint ok'; }
     } else {
       check(await sb.auth.signInWithPassword({ email: e, password: pass.value }));
@@ -209,7 +223,7 @@ function viewAccount() {
     msg.textContent = t('reset_sent');
   }) }, t('forgot')) : null;
   app.replaceChildren(h('h1', {}, mode === 'signup' ? t('acc_title') : t('login')), h('p', { class: 'sub' }, t('acc_sub')),
-    field(t('email'), email), field(t('password'), pass), h('div', { class: 'actions' }, go, forgot), msg, switcher);
+    field(t('email'), email), field(t('password'), pass), consent, h('div', { class: 'actions' }, go, forgot), msg, switcher);
   email.focus();
 }
 

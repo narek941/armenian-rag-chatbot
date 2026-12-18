@@ -13,6 +13,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
 import { ameriaEnv, initPayment, ourOrderId, paymentDetails, verifyPaid } from '../saas/ameria.js';
 import { query, readJson, send } from './http.js';
+import { reportError } from '../ops/alert.js';
 
 const sb = supabaseEnv();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,7 +68,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       console.log(JSON.stringify({ billing: 'paid', order: order.id, amount: order.amount }));
       return redirect(res, `/billing/${slug}?paid=1`);
     } catch (e) {
-      console.error('billing back', (e as Error).message);
+      await reportError('billing: bank return', e, { slug });
       return redirect(res, slug ? `/billing/${slug}?failed=error` : '/admin');
     }
   }
@@ -112,8 +113,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
     return send(res, 400, { error: 'unknown action' });
   } catch (e) {
-    console.error(e);
     const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+    if (status === 500) await reportError('billing', e);
+    else console.error(e);
     return send(res, status, { error: (e as Error).message.slice(0, 300) });
   }
 }

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI չաթ</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/brand.js"></script>
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +40,7 @@
   footer.pw { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 20px 40px; }
   footer.pw a { color: var(--ink-2); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
   footer.pw .mark { width: 20px; height: 20px; border-radius: 6px; }
+  footer.pw a.lg { font-weight: 500; color: var(--muted); }
   footer.pw .mark::after { left: 4px; top: 5px; width: 12px; height: 8px; } footer.pw .mark::before { display: none; }
   .nf { max-width: 520px; margin: 100px auto; text-align: center; }
   .skeleton { height: 280px; background: var(--c); opacity: .15; }
@@ -45,7 +48,7 @@
 </head>
 <body>
 <div id="app"><div class="skeleton"></div></div>
-<footer class="pw">AI chat · <a href="/" target="_blank"><span class="mark"></span>Zruyc AI</a></footer>
+<footer class="pw">AI chat · <a href="/" target="_blank"><span class="mark"></span><span data-brand="name">Zruyc AI</span></a> · <a class="lg" href="/legal/privacy" target="_blank">Գաղտնիություն</a></footer>
 <script>
 (function () {
   var slug = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -56,7 +59,10 @@
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
     .then(function (x) {
       if (!x.ok) {
-        app.innerHTML = '<div class="nf"><h1>404</h1><p>Ընկերությունը չի գտնվել</p></div>';
+        // Unknown address: a proper "not found" page that search engines skip.
+        var robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex'; document.head.appendChild(robots);
+        document.title = 'Էջը չի գտնվել';
+        app.innerHTML = '<div class="nf"><h1>404</h1><p>Այս հասցեով էջ կամ ընկերություն չկա։</p><p><a class="btn p" href="/">Գլխավոր էջ</a></p></div>';
         return;
       }
       var d = x.j;
@@ -100,5 +106,6 @@
     .catch(function () { app.innerHTML = '<div class="nf"><p>Կապի խնդիր</p></div>'; });
 })();
 </script>
+<script src="/monitor.js" defer></script>
 </body>
 </html>

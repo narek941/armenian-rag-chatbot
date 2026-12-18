@@ -16,6 +16,7 @@ import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
 import { readJson, send } from './http.js';
 import { botUsername, ensureWebhook, notifyAll, telegramToken } from '../saas/telegram.js';
 import { sendText, type WaCreds } from '../saas/whatsapp.js';
+import { reportError } from '../ops/alert.js';
 
 const embedder = createEmbedder();
 const sb = supabaseEnv();
@@ -58,8 +59,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const left = await rpc<unknown[]>(sb, 'pending_embeddings', { p_company: companyId, p_limit: 500 }, jwt);
       return send(res, 200, { ok: true, embedded: done, pending: left.length, ms: Date.now() - started });
     } catch (e) {
-      console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      if (status === 500) await reportError('admin', e);
+      else console.error(e);
       return send(res, status, { error: (e as Error).message.slice(0, 300) });
     }
   }
@@ -77,8 +79,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       await ensureWebhook(token, `${host.replace(/\/+$/, '')}/api/telegram`);
       return send(res, 200, { ok: true, url: `https://t.me/${await botUsername(token)}?start=${code}` });
     } catch (e) {
-      console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      if (status === 500) await reportError('admin', e);
+      else console.error(e);
       return send(res, status, { error: (e as Error).message.slice(0, 300) });
     }
   }
@@ -95,8 +98,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       );
       return send(res, 200, { ok: true, ...saved, notes: b.notes, model: b.model, ms: b.ms });
     } catch (e) {
-      console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      if (status === 500) await reportError('admin', e);
+      else console.error(e);
       return send(res, status, { error: (e as Error).message.slice(0, 300) });
     }
   }
@@ -115,8 +119,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const wamid = await sendText(creds, target.to, text.slice(0, 4096));
       return send(res, 200, { ok: true, id, channel: 'whatsapp', wamid });
     } catch (e) {
-      console.error(e);
       const status = e instanceof SupabaseError && (e.status === 401 || e.status === 403) ? 403 : 500;
+      if (status === 500) await reportError('admin', e);
+      else console.error(e);
       return send(res, status, { error: (e as Error).message.slice(0, 300) });
     }
   }

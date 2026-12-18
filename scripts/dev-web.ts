@@ -15,6 +15,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+// @ts-ignore: plain ESM helper shared with the Vercel build
+import { readBrand, renderHtml, resolve, robotsTxt, siteUrl } from './site.mjs';
 
 const PORT = Number(process.env.WEB_PORT ?? 3000);
 const ROOT = join(process.cwd(), 'public');
@@ -23,7 +25,7 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.mp4': 'video/mp4', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
 };
-const FUNCTIONS = ['chat', 'admin', 'telegram', 'billing', 'whatsapp'] as const;
+const FUNCTIONS = ['chat', 'admin', 'telegram', 'billing', 'whatsapp', 'health'] as const;
 type Handler = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<unknown>;
 const handlers = new Map<string, Promise<Handler>>();
 // Bundled with esbuild exactly like the Vercel build (CSV data inlined), into .dev-web/.
@@ -41,18 +43,13 @@ const load = (name: string) => {
   return handlers.get(name)!;
 };
 
-// Same rewrites as the Vercel build (scripts/build-vercel.mjs).
-function rewrite(path: string): string {
-  if (/^\/admin(?:\/[a-z0-9-]*)?\/?$/.test(path)) return '/admin.html';
-  const m = path.match(/^\/(start|demo)\/?$/);
-  if (m) return `/${m[1]}.html`;
-  if (/^\/billing(?:\/[a-z0-9-]*)?\/?$/.test(path)) return '/billing.html';
-  if (path === '/') return '/index.html';
-  if (/^\/([a-z0-9][a-z0-9-]{1,39})\/?$/.test(path)) return '/bot.html';
-  return path;
-}
 
-async function serveStatic(path: string, res: http.ServerResponse): Promise<boolean> {
+async function serveStatic(path: string, res: http.ServerResponse, status = 200): Promise<boolean> {
+  if (path === '/robots.txt') {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(robotsTxt(siteUrl()));
+    return true;
+  }
   if (path === '/config.js') {
     const pub = { supabaseUrl: process.env.SUPABASE_URL ?? '', supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY ?? '' };
     res.writeHead(200, { 'content-type': TYPES['.js'] });
@@ -66,8 +63,10 @@ async function serveStatic(path: string, res: http.ServerResponse): Promise<bool
   } catch {
     return false;
   }
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
-  res.end(await readFile(file));
+  res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
+  const data = await readFile(file);
+  // Same %BRAND% / %SITE% filling as the Vercel build.
+  res.end(extname(file) === '.html' ? renderHtml(data.toString('utf8'), { brand: readBrand(), site: siteUrl() }) : data);
   return true;
 }
 
@@ -82,7 +81,15 @@ http
         return;
       }
       if (await serveStatic(url.pathname, res)) return;
-      if (await serveStatic(rewrite(url.pathname), res)) return;
+      // Same redirects and rewrites as the Vercel build (scripts/site.mjs).
+      const r = resolve(url.pathname);
+      if (r.redirect) {
+        res.writeHead(308, { location: r.redirect });
+        res.end();
+        return;
+      }
+      if (await serveStatic(r.path, res)) return;
+      if (!url.pathname.startsWith('/api/') && (await serveStatic('/404.html', res, 404))) return;
       res.writeHead(404, { 'content-type': 'text/plain' });
       res.end('not found');
     } catch (e) {

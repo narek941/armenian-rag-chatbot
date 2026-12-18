@@ -3,9 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zruyc AI · AI չաթ հայկական բիզնեսի համար</title>
-<meta name="description" content="AI chat for your website and messengers that answers customers in Armenian, Russian and English, 24/7.">
+<title>%BRAND% · AI չաթ հայկական բիզնեսի համար</title>
+<meta name="description" content="AI չաթ-բոտ ձեր կայքի և WhatsApp-ի համար։ Պատասխանում է հաճախորդներին հայերեն, լատինատառ, ռուսերեն և անգլերեն՝ օրը 24 ժամ, բարդ հարցերը փոխանցում է ձեզ։ 14 օր անվճար։">
+<link rel="canonical" href="%SITE%/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="%BRAND%">
+<meta property="og:locale" content="hy_AM">
+<meta property="og:title" content="%BRAND% · AI չաթ հայկական բիզնեսի համար">
+<meta property="og:description" content="Չաթ-բոտ, որը պատասխանում է ձեր հաճախորդներին վայրկյանների ընթացքում, հայերեն։ 14 օր անվճար։">
+<meta property="og:url" content="%SITE%/">
+<meta property="og:image" content="%SITE%/media/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#faf8f6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"%BRAND%","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"hy","url":"%SITE%/",
+ "description":"AI չաթ-բոտ հայկական բիզնեսի համար՝ կայքում և WhatsApp-ում։",
+ "offers":{"@type":"AggregateOffer","priceCurrency":"AMD","lowPrice":"9900","highPrice":"59900","offerCount":"3"}}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Noto+Sans+Armenian:wght@300..800&display=swap">
@@ -134,8 +149,12 @@
   /* final */
   .final { margin: 110px auto 0; text-align: center; border-radius: 32px; padding: 80px 24px; background: var(--brand-soft); border: 1px solid var(--brand-soft-2); }
   .final .sub { margin-bottom: 30px; }
-  footer { margin-top: 80px; border-top: 1px solid var(--d-line); padding: 28px 0; color: var(--d-muted); font-size: 14px; }
-  footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  footer { margin-top: 80px; border-top: 1px solid var(--d-line); padding: 28px 0 100px; color: var(--d-muted); font-size: 14px; } /* bottom room: the chat button */
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px 28px; flex-wrap: wrap; }
+  footer .fcol { display: flex; flex-direction: column; gap: 8px; }
+  footer .flinks { display: flex; gap: 8px 22px; flex-wrap: wrap; }
+  footer .flinks a, footer .fmail { color: var(--ink-2); text-decoration: none; }
+  footer .flinks a:hover, footer .fmail:hover { color: var(--brand); text-decoration: underline; }
 
   @media (max-width: 960px) {
     nav.top .links { display: none; }
@@ -165,6 +184,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Անցնել բովանդակությանը</a>
 <nav class="top" id="nav">
   <div class="wrap">
     <a class="logo" href="/"><i></i><span data-i="brand"></span></a>
@@ -176,7 +196,7 @@
   </div>
 </nav>
 
-<main>
+<main id="main">
   <header class="hero wrap">
     <h1 id="h1"></h1>
     <p class="sub" data-i="lead"></p>
@@ -239,12 +259,22 @@
 
 <footer>
   <div class="wrap">
-    <a class="logo" href="/"><i></i><span data-i="brand"></span></a>
-    <span><span data-i="made_in"></span> · © <span id="year"></span></span>
+    <div class="fcol">
+      <a class="logo" href="/"><i></i><span data-i="brand"></span></a>
+      <span><span data-i="made_in"></span> · © <span id="year"></span></span>
+    </div>
+    <nav class="flinks" aria-label="Իրավական">
+      <a href="/legal/privacy" data-i="f_privacy"></a>
+      <a href="/legal/terms" data-i="f_terms"></a>
+      <a href="/legal/retention" data-i="f_retention"></a>
+      <a href="/legal/cookies" data-i="f_cookies"></a>
+    </nav>
+    <a class="fmail" data-brand="email" hidden></a>
   </div>
 </footer>
 
 <script src="/config.js"></script>
+<script src="/brand.js"></script>
 <script src="/icons.js"></script>
 <script src="/i18n-landing.js"></script>
 <script>
@@ -385,6 +415,8 @@
 
   render();
   document.getElementById('year').textContent = new Date().getFullYear();
+  // Contact e-mail in the footer only once it is filled in brand.js.
+  if (window.BRAND && window.BRAND.email) document.querySelector('footer .fmail').hidden = false;
 
   // Hero video: autoplay muted unless the visitor prefers reduced motion; a missing file shows the placeholder.
   var hm = document.getElementById('hero-media'), hv = document.getElementById('hero-video'), play = document.getElementById('play');
@@ -416,5 +448,7 @@
 })();
 </script>
 <script src="/widget.js" data-slug="zruyc" defer></script>
+<script src="/monitor.js" defer></script>
+<script src="/consent.js" defer></script>
 </body>
 </html>

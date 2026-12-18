@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Բոտի ադմին վահանակ</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,9 +93,11 @@
 </style>
 </head>
 <body>
-<div class="top"><div class="in"><a class="logo" href="/"><i></i><span>Zruyc AI</span></a><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Ելք</button></div></div>
+<div class="top"><div class="in"><a class="logo" href="/"><i></i><span data-brand="name">Zruyc AI</span></a><span class="sp"></span><span id="who" class="muted"></span><button id="logout" class="btn s" style="display:none">Ելք</button></div></div>
 <main id="app" class="solo"></main>
 <div id="toast"></div>
+<script src="/brand.js"></script>
+<script src="/monitor.js" defer></script>
 <script src="/config.js"></script>
 <script src="/icons.js"></script>
 <script type="module">
@@ -226,7 +230,7 @@ function renderAuth() {
   }) }, 'Մոռացե՞լ եք գաղտնաբառը');
   pass.onkeydown = (e) => { if (e.key === 'Enter') login.click(); };
   app.replaceChildren(h('div', { class: 'auth card' },
-    h('a', { class: 'logo', href: '/', style: 'margin-bottom:22px' }, h('i'), 'Zruyc AI'),
+    h('a', { class: 'logo', href: '/', style: 'margin-bottom:22px' }, h('i'), window.BRAND.name),
     h('h1', {}, 'Մուտք ընկերությունների համար'),
     h('div', { class: 'muted' }, 'Յուրաքանչյուր ընկերություն կարգավորում է իր բոտը՝ գիտելիքների բազա, գներ, ողջույն, կոնտակտներ։'),
     field('Էլ. փոստ', email), field('Գաղտնաբառ', pass),
@@ -316,7 +320,7 @@ async function renderCompany(slug) {
   }
   const color = C.color || 'var(--brand)';
   const sidebar = h('aside', { class: 'sidebar' },
-    h('div', { class: 'sb-head' }, h('a', { class: 'logo', href: '/' }, h('i'), 'Zruyc AI'),
+    h('div', { class: 'sb-head' }, h('a', { class: 'logo', href: '/' }, h('i'), window.BRAND.name),
       h('div', { class: 'sb-co' }, h('span', { class: 'av', style: 'background:' + color }, (C.name || '?').slice(0, 1).toUpperCase()),
         h('div', {}, h('b', {}, C.name), h('a', { class: 'muted', href: '/' + C.slug, target: '_blank' }, '/' + C.slug + ' ↗')))),
     nav,
