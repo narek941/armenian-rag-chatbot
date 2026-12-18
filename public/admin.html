@@ -280,7 +280,7 @@ const TABS = [
   ['dialogs', 'Զրույցներ', false, 'inbox', 'Աշխատանք'], ['log', 'Մատյան', true, 'list', 'Աշխատանք'],
   ['kb', 'Գիտելիքների բազա', true, 'database', 'Բոտի գիտելիքները'], ['prices', 'Գներ', true, 'tag', 'Բոտի գիտելիքները'], ['bible', 'Ուղեցույց', true, 'book', 'Բոտի գիտելիքները'],
   ['questionnaire', 'Հարցաշար', false, 'clipboard', 'Բոտի գիտելիքները'], ['review', 'Ստուգում', true, 'checkCircle', 'Բոտի գիտելիքները'],
-  ['settings', 'Ընկերություն', true, 'building', 'Կարգավորումներ'], ['channels', 'WhatsApp', true, 'whatsapp', 'Կարգավորումներ'], ['handoff', 'Եթե բոտը չգիտի', true, 'help', 'Կարգավորումներ'],
+  ['settings', 'Ընկերություն', true, 'building', 'Կարգավորումներ'], ['channels', 'Ալիքներ', true, 'chat', 'Կարգավորումներ'], ['handoff', 'Եթե բոտը չգիտի', true, 'help', 'Կարգավորումներ'],
   ['widget', 'Վիջեթ և թեստ', false, 'code', 'Կարգավորումներ'], ['team', 'Թիմ', true, 'users', 'Կարգավորումներ'],
 ];
 
@@ -357,6 +357,58 @@ async function dialogBadge(nav) {
 
 
 // Telegram notifications for operators (handoff tab).
+// The company's own Telegram bot for customers (made in @BotFather, token pasted here).
+async function tgBotCard(pane) {
+  const box = h('div', { class: 'card' });
+  let b = null;
+  try { b = check(await sb.rpc('tgbot_get', { p_company: C.id })); }
+  catch (e) {
+    box.append(h('h2', {}, window.icon('telegram', 20), ' Telegram'), h('p', { class: 'muted' },
+      'Բազայում դեռ Telegram բոտերի աղյուսակը չկա։ Գործարկեք supabase/migrations/20261218_007_telegram_bots.sql-ը Supabase-ի SQL Editor-ում։ (' + e.message + ')'));
+    return box;
+  }
+  const redraw = () => VIEWS.channels(pane);
+  box.append(h('h2', {}, window.icon('telegram', 20), ' Telegram'),
+    h('p', { class: 'muted' }, 'Հաճախորդները գրում են ձեր ընկերության Telegram բոտին, բոտը պատասխանում է ուղեցույցով և գիտելիքների բազայով։ Զրույցները հայտնվում են «Զրույցներ» բաժնում, որտեղից օպերատորը պատասխանում է, և պատասխանը գնում է հենց Telegram։'));
+  if (b) {
+    const link = 'https://t.me/' + b.username;
+    const toggle = h('button', { class: 'btn', onclick: () => run(toggle, async () => {
+      check(await sb.rpc('tgbot_set_enabled', { p_company: C.id, p_enabled: !b.enabled })); toast(b.enabled ? 'Բոտը դադարեցված է' : 'Բոտը կրկին պատասխանում է'); await redraw();
+    }) }, b.enabled ? 'Դադարեցնել' : 'Միացնել');
+    const off = h('button', { class: 'btn', onclick: () => run(off, async () => {
+      if (!confirm('Անջատե՞լ @' + b.username + ' բոտը։ Հաճախորդների հաղորդագրություններն այլևս չեն գա։')) return;
+      await api('tgbot_disconnect', { companyId: C.id }); toast('Բոտն անջատված է'); await redraw();
+    }) }, 'Անջատել');
+    box.append(
+      h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px' },
+        h('span', { class: b.enabled ? 'tag ok' : 'tag w' }, b.enabled ? 'Միացված է' : 'Դադարեցված է'),
+        h('a', { href: link, target: '_blank', rel: 'noopener' }, '@' + b.username),
+        h('span', { class: 'muted' }, 'Զրույցներ՝ ' + b.dialogs)),
+      h('div', { class: 'actions' },
+        h('a', { class: 'btn p', href: link, target: '_blank', rel: 'noopener' }, 'Բացել բոտը'),
+        h('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(link).then(() => toast('Պատճենված է')) }, 'Պատճենել հղումը'),
+        toggle, off),
+      h('p', { class: 'muted', style: 'margin-top:12px' }, 'Հղումը տեղադրեք կայքում, Instagram-ի նկարագրությունում կամ այցեքարտում։ Այլ token-ով նոր բոտ միացնելու համար սկզբում անջատեք այս մեկը։'));
+    return box;
+  }
+  const token = h('input', { type: 'password', placeholder: '123456789:AAH…', autocomplete: 'off', spellcheck: 'false' });
+  const connect = h('button', { class: 'btn p', onclick: () => run(connect, async () => {
+    const t = token.value.trim();
+    if (!/^\d{5,15}:[A-Za-z0-9_-]{30,50}$/.test(t)) throw new Error('Սա BotFather-ի token չէ։ Այն այսպիսին է՝ 123456789:AA…');
+    const r = await api('tgbot_connect', { companyId: C.id, token: t });
+    toast('Բոտը միացված է՝ @' + (r.bot && r.bot.username || '')); await redraw();
+  }) }, 'Միացնել բոտը');
+  token.onkeydown = (e) => { if (e.key === 'Enter') connect.click(); };
+  box.append(
+    h('ol', { class: 'muted', style: 'margin:0 0 12px;padding-left:20px;line-height:1.7' },
+      h('li', {}, 'Telegram-ում բացեք ', h('a', { href: 'https://t.me/BotFather', target: '_blank', rel: 'noopener' }, '@BotFather'), ' և ուղարկեք /newbot։'),
+      h('li', {}, 'Գրեք բոտի անունը (օրինակ՝ «' + C.name + '») և հասցեն, որն ավարտվում է «bot»-ով։'),
+      h('li', {}, 'BotFather-ը կուղարկի token (123456789:AA…)։ Պատճենեք այն և տեղադրեք ստորև։')),
+    field('Բոտի token', token, h('div', { class: 'muted', style: 'font-size:12.5px' }, 'Token-ը պահվում է միայն սերվերում և չի ցուցադրվում ադմին վահանակում։')),
+    h('div', { class: 'actions' }, connect));
+  return box;
+}
+
 async function telegramCard() {
   const box = h('div', { class: 'card' });
   async function draw() {
@@ -456,7 +508,8 @@ const VIEWS = {
           h('div', { class: 'top-l' }, h('b', {}, c.customer_name || c.customer_contact || 'Հաճախորդ'), h('span', { class: 'muted' }, fmt(c.last_message_at))),
           h('div', { class: 't' }, c.last_question || '…'),
           h('span', { class: STATUS[c.status][1] }, STATUS[c.status][0]),
-          c.channel === 'whatsapp' ? h('span', { class: 'tag plain', style: 'margin-left:6px' }, window.icon('whatsapp', 12), ' WhatsApp') : null)))
+          c.channel === 'whatsapp' ? h('span', { class: 'tag plain', style: 'margin-left:6px' }, window.icon('whatsapp', 12), ' WhatsApp')
+            : c.channel === 'telegram' ? h('span', { class: 'tag plain', style: 'margin-left:6px' }, window.icon('telegram', 12), ' Telegram') : null)))
         : [h('div', { class: 'empty' }, h('div', { class: 'ico' }, window.icon('inbox', 22)), filter.value === 'open'
             ? 'Այժմ ոչ ոք չի սպասում օպերատորին։ Երբ բոտը հաճախորդին փոխանցի մարդու, զրույցը կհայտնվի այստեղ (և ծանուցում կգա Telegram-ով, եթե այն միացված է)։'
             : 'Զրույցներ դեռ չկան։')]));
@@ -891,12 +944,13 @@ const VIEWS = {
   },
 
   // ----- hand-off settings -----
-  // ----- WhatsApp channel (Cloud API; also a local mock of it) -----
+  // ----- channels: the company's own Telegram bot + WhatsApp (Cloud API; also a local mock of it) -----
   async channels(pane) {
+    const tg = await tgBotCard(pane);
     let w = null;
     try { w = check(await sb.rpc('whatsapp_get', { p_company: C.id })); }
     catch (e) {
-      pane.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'WhatsApp'), h('p', { class: 'muted' },
+      pane.replaceChildren(tg, h('div', { class: 'card' }, h('h2', {}, 'WhatsApp'), h('p', { class: 'muted' },
         'Բազայում դեռ WhatsApp-ի աղյուսակներ չկան։ Գործարկեք supabase/migrations/20261213_006_whatsapp.sql-ը Supabase-ի SQL Editor-ում։ (' + e.message + ')')));
       return;
     }
@@ -917,7 +971,7 @@ const VIEWS = {
     }) }, 'Պահպանել');
     const mock = h('button', { class: 'btn', onclick: () => { f.graph.value = 'http://localhost:3010/v23.0'; if (!f.phone.value) f.phone.value = '1234567890'; } }, 'Լրացնել տեղական մոկի համար');
     const copy = (txt) => h('button', { class: 'btn s', style: 'flex:0 0 auto', onclick: () => navigator.clipboard.writeText(txt).then(() => toast('Պատճենված է')) }, 'Պատճենել');
-    pane.replaceChildren(
+    pane.replaceChildren(tg,
       h('div', { class: 'card' }, h('h2', {}, window.icon('whatsapp', 20), ' WhatsApp'),
         h('p', { class: 'muted' }, 'Հաճախորդները գրում են ձեր WhatsApp համարին, բոտը պատասխանում է ուղեցույցով և գիտելիքների բազայով։ Զրույցները հայտնվում են «Զրույցներ» բաժնում, որտեղից օպերատորը կարող է պատասխանել հենց WhatsApp-ում։ Օպերատորների պատասխաններից ուսուցիչը սովորում է ուղեցույցի համար։'),
         w ? h('div', { style: 'display:flex;gap:10px;align-items:center;margin-bottom:12px' }, h('span', { class: w.enabled ? 'tag' : 'tag w' }, w.enabled ? 'Միացված է' : 'Անջատված է'),
