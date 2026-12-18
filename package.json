@@ -23,7 +23,8 @@
     "demo:seed": "node scripts/demo-seed.mjs",
     "demo:replay": "tsx scripts/whatsapp-replay.ts",
     "eval:company": "tsx scripts/eval-company.ts",
-    "demo:local": "tsx scripts/demo-local.ts"
+    "demo:local": "tsx scripts/demo-local.ts",
+    "eval:gate": "tsx scripts/eval-gate.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
