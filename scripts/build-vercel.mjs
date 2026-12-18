@@ -44,6 +44,22 @@ writeFileSync(
     {
       version: 3,
       routes: [
+        // Security headers on every response; pages with a login or payment cannot be framed (clickjacking).
+        {
+          src: '^/(.*)$',
+          headers: {
+            'Strict-Transport-Security': 'max-age=31536000',
+            'X-Content-Type-Options': 'nosniff',
+            'Referrer-Policy': 'strict-origin-when-cross-origin',
+            'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+          },
+          continue: true,
+        },
+        {
+          src: '^/(admin|billing|start)(?:/.*)?$|^/(admin|billing|start)\\.html$',
+          headers: { 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'" },
+          continue: true,
+        },
         { handle: 'filesystem' },
         { src: '^/admin(?:/[a-z0-9-]*)?/?$', dest: '/admin.html' },
         { src: '^/(start|demo)/?$', dest: '/$1.html' },

@@ -63,8 +63,32 @@ export function toWhatsAppText(answer: string): string {
   return t.trim().slice(0, 4096);
 }
 
+/**
+ * The Graph API base URL a company saved, if the server may call it. Only Meta's host, unless
+ * WHATSAPP_ALLOW_CUSTOM_GRAPH=1 (local mock): otherwise a company could point the server at any
+ * address, internal ones included.
+ */
+export function graphBase(graphUrl: string, env: NodeJS.ProcessEnv = process.env): string {
+  const base = String(graphUrl ?? '').replace(/\/+$/, '');
+  if (/^(1|true|yes)$/i.test(env.WHATSAPP_ALLOW_CUSTOM_GRAPH ?? '')) return base;
+  let u: URL;
+  try {
+    u = new URL(base);
+  } catch {
+    throw new Error('whatsapp: bad graph_url');
+  }
+  if (u.protocol !== 'https:' || u.hostname !== 'graph.facebook.com' || u.port || u.username || u.password) {
+    throw new Error('whatsapp: graph_url must be https://graph.facebook.com/... (set WHATSAPP_ALLOW_CUSTOM_GRAPH=1 for a local mock)');
+  }
+  return base;
+}
+
+/** Customer numbers are digits only (international format, no "+"). */
+const WA_TO = /^[0-9]{5,20}$/;
+
 export async function sendText(c: WaCreds, to: string, text: string, replyTo?: string): Promise<string> {
-  const url = `${c.graph_url.replace(/\/+$/, '')}/${encodeURIComponent(c.phone_number_id)}/messages`;
+  if (!WA_TO.test(to)) throw new Error('whatsapp: bad recipient');
+  const url = `${graphBase(c.graph_url)}/${encodeURIComponent(c.phone_number_id)}/messages`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { authorization: `Bearer ${c.access_token || 'none'}`, 'content-type': 'application/json' },
@@ -86,7 +110,13 @@ export async function sendText(c: WaCreds, to: string, text: string, replyTo?: s
 /** Blue ticks: the customer sees that the message was read (best effort). */
 export async function markRead(c: WaCreds, messageId: string): Promise<void> {
   if (!messageId) return;
-  await fetch(`${c.graph_url.replace(/\/+$/, '')}/${encodeURIComponent(c.phone_number_id)}/messages`, {
+  let base: string;
+  try {
+    base = graphBase(c.graph_url);
+  } catch {
+    return;
+  }
+  await fetch(`${base}/${encodeURIComponent(c.phone_number_id)}/messages`, {
     method: 'POST',
     headers: { authorization: `Bearer ${c.access_token || 'none'}`, 'content-type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: messageId }),
