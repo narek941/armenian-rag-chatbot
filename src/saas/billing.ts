@@ -1,5 +1,5 @@
 /**
- * Subscription lifecycle on the server side (database part: migration 20261218_007_billing_lifecycle.sql).
+ * Subscription lifecycle on the server side (database part: migration 20261218_009_billing_lifecycle.sql).
  *   gate()      before every AI answer: is the company suspended or over its plan's monthly limit?
  *   runDaily()  the Vercel cron: billing_tick (trial end, grace, suspension, renewal orders),
  *               auto-renew charges through Ameriabank card binding, then notifications
@@ -12,7 +12,16 @@ import { rpc, type SupabaseEnv } from './supabase.js';
 import { makeBindingPayment, verifyPaid, type AmeriaEnv } from './ameria.js';
 import { notifyAll } from './telegram.js';
 
+import type { Lang } from '../rag/language.js';
+
 export const billingSecret = () => process.env.BILLING_SECRET ?? '';
+
+/** Reply to the customer while the bot is over its limit or suspended: neutral, no word about payment. */
+export const BUSY: Record<Lang, string> = {
+  hy: 'Շնորհակալություն հաղորդագրության համար։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
+  'hy-latn': 'Շնորհակալություն հաղորդագրության համար։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
+  ru: 'Спасибо за сообщение! Наш сотрудник скоро вам ответит.',
+};
 
 export type Gate = { ok: boolean; reason: '' | 'suspended' | 'limit'; used?: number; limit?: number | null; event?: number | null };
 

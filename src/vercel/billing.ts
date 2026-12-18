@@ -136,7 +136,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (body.action === 'card') {
       if (!bank || !secret()) return send(res, 503, { error: 'card payments are not configured yet' });
       const autoRenew = !!body.autoRenew && bank.binding;
-      const order = await rpc<Order>(sb, 'billing_new_order', { p_company: companyId, p_plan: plan, p_months: months, p_method: 'card', p_auto_renew: autoRenew }, jwt);
+      const order = autoRenew
+        ? await rpc<Order>(sb, 'billing_new_card_order', { p_company: companyId, p_plan: plan, p_months: months, p_auto_renew: true }, jwt)
+        : await rpc<Order>(sb, 'billing_new_order', { p_company: companyId, p_plan: plan, p_months: months, p_method: 'card' }, jwt);
       const lang = ['hy', 'ru', 'en'].includes(body.lang) ? body.lang : 'hy';
       const r = await initPayment(bank, {
         orderId: order.id,

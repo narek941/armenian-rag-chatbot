@@ -15,7 +15,9 @@
 --   any      --(payment confirmed / platform_activate)--> active, grace and suspension cleared
 -- A suspended company keeps all its data; its bot hands every message to the operators.
 -- Companies with an active plan and no end date (pilots, the demo) are never touched.
--- Run after 20261212_signup_billing.sql. Safe to run more than once.
+-- Run after 20261212_signup_billing.sql; works before or after 20261218_007_security.sql and
+-- 20261218_008_lockdown.sql. Safe to run more than once. Every function grants itself explicitly
+-- (the security migration stops Supabase's default grants to anon/authenticated).
 
 -- ---------- subscriptions: new states and fields ----------
 do $$
@@ -269,8 +271,9 @@ revoke execute on function public.billing_event_sent(text, bigint[]) from public
 grant execute on function public.billing_event_sent(text, bigint[]) to anon, authenticated;
 
 -- ---------- orders: optional card saving for auto-renew ----------
-drop function if exists public.billing_new_order(uuid, text, integer, text);
-create or replace function public.billing_new_order(p_company uuid, p_plan text, p_months integer, p_method text, p_auto_renew boolean default false)
+-- One internal body for both entry points. billing_new_order keeps its signature (other migrations
+-- refer to it); card payments with auto-renew go through billing_new_card_order.
+create or replace function public.billing_create_order(p_company uuid, p_plan text, p_months integer, p_method text, p_auto_renew boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare o public.billing_orders; p public.plans; c public.companies;
 begin
@@ -294,8 +297,21 @@ begin
   return jsonb_build_object('id', o.id, 'amount', o.amount_amd, 'plan', p.name, 'months', o.months,
     'method', o.method, 'company', c.name, 'slug', c.slug, 'cardHolderId', o.card_holder_id);
 end $$;
-revoke execute on function public.billing_new_order(uuid, text, integer, text, boolean) from public;
-grant execute on function public.billing_new_order(uuid, text, integer, text, boolean) to authenticated;
+revoke execute on function public.billing_create_order(uuid, text, integer, text, boolean) from public, anon, authenticated;
+
+create or replace function public.billing_new_order(p_company uuid, p_plan text, p_months integer, p_method text)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.billing_create_order(p_company, p_plan, p_months, p_method, false);
+$$;
+revoke execute on function public.billing_new_order(uuid, text, integer, text) from public, anon;
+grant execute on function public.billing_new_order(uuid, text, integer, text) to authenticated;
+
+create or replace function public.billing_new_card_order(p_company uuid, p_plan text, p_months integer, p_auto_renew boolean)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.billing_create_order(p_company, p_plan, p_months, 'card', p_auto_renew);
+$$;
+revoke execute on function public.billing_new_card_order(uuid, text, integer, boolean) from public, anon;
+grant execute on function public.billing_new_card_order(uuid, text, integer, boolean) to authenticated;
 
 -- Server only: the bank confirmed the payment. Extends the subscription, clears grace/suspension,
 -- saves the card for auto-renew when the payer asked for it. Idempotent.
@@ -370,7 +386,7 @@ begin
   update public.subscriptions set auto_renew = false, card_holder_id = '', card_mask = '', updated_at = now() where company_id = p_company;
   return jsonb_build_object('autoRenew', false, 'dropped', s.card_holder_id);
 end $$;
-revoke execute on function public.billing_set_auto_renew(uuid, boolean) from public;
+revoke execute on function public.billing_set_auto_renew(uuid, boolean) from public, anon;
 grant execute on function public.billing_set_auto_renew(uuid, boolean) to authenticated;
 
 -- ---------- redefined: plan choice keeps past_due/suspended as they are ----------
@@ -394,6 +410,8 @@ begin
   end if;
   return public.company_subscription(p_company);
 end $$;
+revoke execute on function public.choose_plan(uuid, text) from public, anon;
+grant execute on function public.choose_plan(uuid, text) to authenticated;
 
 -- ---------- redefined: platform activation clears grace and suspension ----------
 create or replace function public.platform_activate(p_slug text, p_plan text, p_months integer default 1)
@@ -446,5 +464,5 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   left join public.usage_monthly u on u.company_id = s.company_id and u.month = date_trunc('month', now())::date
   where s.company_id = p_company and public.has_role(p_company);
 $$;
-revoke execute on function public.company_subscription(uuid) from public;
+revoke execute on function public.company_subscription(uuid) from public, anon;
 grant execute on function public.company_subscription(uuid) to authenticated;

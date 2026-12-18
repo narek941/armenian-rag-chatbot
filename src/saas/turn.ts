@@ -9,8 +9,8 @@ import type { Turn } from '../rag/prompt.js';
 import { rpc, type SupabaseEnv } from './supabase.js';
 import { loadBible, SupabaseRetriever, type PublicCompany } from './company.js';
 import { findContact, notifyAll } from './telegram.js';
-import { deliverSoon, gate } from './billing.js';
-import { detectLang, TEXTS } from '../rag/language.js';
+import { BUSY, deliverSoon, gate } from './billing.js';
+import { detectLang } from '../rag/language.js';
 
 export const llm = createLlm();
 export const fastLlm = createFastLlm();
@@ -110,7 +110,7 @@ export async function botTurn(t: TurnInput): Promise<TurnReply> {
   await deliverSoon(sb, origin, g.event);
   if (!g.ok) {
     const extra = [company.handoffText, company.contactPhone && `☎ ${company.contactPhone}`].filter(Boolean).join('\n');
-    const answer = TEXTS[detectLang(message)].busy + (extra ? `\n\n${extra}` : '');
+    const answer = BUSY[detectLang(message)] + (extra ? `\n\n${extra}` : '');
     const r = { handoff: true, reason: g.reason, topScore: null, sources: [] as { id: string }[], latencyMs: 0 };
     const rt = await recordTurn(sb, logRow(answer, r), null, contact);
     if (rt.handoff) {

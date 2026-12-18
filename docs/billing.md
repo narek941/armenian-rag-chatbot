@@ -1,6 +1,6 @@
 # Биллинг: жизненный цикл, лимиты, автопродление
 
-Миграция: `supabase/migrations/20261218_007_billing_lifecycle.sql` (после `20261212_signup_billing.sql`).
+Миграция: `supabase/migrations/20261218_009_billing_lifecycle.sql` (после `20261212_signup_billing.sql`).
 Код: `src/saas/billing.ts` (лимиты, ежедневный прогон, уведомления), `src/saas/ameria.ts`
 (привязка карты), `src/vercel/billing.ts` (API и cron), `src/saas/turn.ts` (проверка перед ответом бота).
 

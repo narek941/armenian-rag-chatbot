@@ -137,12 +137,14 @@ end $$;
 -- ---- card auto-renew ----
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
 do $$ declare o jsonb; begin
-  o := public.billing_new_order('00000000-0000-0000-0000-000000000003', 'pro', 1, 'card', true);
+  o := public.billing_new_card_order('00000000-0000-0000-0000-000000000003', 'pro', 1, true);
   assert o->>'cardHolderId' like 'zr%', 'binding id for auto-renew';
   perform public.billing_mark_paid('test-secret-0123456789abcdef', (o->>'id')::bigint, 'pay-2', 59900, '5555****4444');
   assert (select auto_renew and card_holder_id = o->>'cardHolderId' from public.subscriptions where company_id = '00000000-0000-0000-0000-000000000003'), 'card saved';
-  o := public.billing_new_order('00000000-0000-0000-0000-000000000003', 'pro', 1, 'invoice', true);
+  o := public.billing_new_order('00000000-0000-0000-0000-000000000003', 'pro', 1, 'invoice');
   assert o->>'cardHolderId' = '', 'invoices never save a card';
+  o := public.billing_new_card_order('00000000-0000-0000-0000-000000000003', 'pro', 1, false);
+  assert o->>'cardHolderId' = '', 'no card saved without consent';
 end $$;
 update public.subscriptions set current_period_end = now() + interval '10 hours' where company_id = '00000000-0000-0000-0000-000000000003';
 do $$ declare t jsonb; c jsonb; begin
