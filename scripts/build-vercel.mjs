@@ -45,11 +45,11 @@ writeFileSync(
     {
       version: 3,
       routes: [
-        { src: '^/api/billing-cron/?$', dest: '/api/billing?cron=1' },
         { handle: 'filesystem' },
         { src: '^/admin(?:/[a-z0-9-]*)?/?$', dest: '/admin.html' },
         { src: '^/(start|demo)/?$', dest: '/$1.html' },
         { src: '^/billing(?:/[a-z0-9-]*)?/?$', dest: '/billing.html' },
+        { src: '^/api/billing-cron/?$', dest: '/api/billing?cron=1' },
         { src: '^/([a-z0-9][a-z0-9-]{1,39})/?$', dest: '/bot.html' },
       ],
       // Daily billing run at 06:00 UTC (10:00 Yerevan): trial end, grace, suspension, auto-renew,
