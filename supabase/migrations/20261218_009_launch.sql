@@ -5,7 +5,7 @@
 --      The promise is published on /legal/retention: keep the two in sync.
 --   2. reserved slugs: the new public pages (/legal, /privacy, /terms, /cookies, /status, ...) cannot be
 --      taken as a company address.
--- Safe to run more than once. Run after 20261213_006_whatsapp.sql.
+-- Safe to run more than once. Run after 20261218_008_lockdown.sql.
 
 -- ---------- 1. retention ----------
 alter table public.companies add column if not exists retention_months integer not null default 12;

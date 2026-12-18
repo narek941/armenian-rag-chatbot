@@ -18,6 +18,10 @@ import { build } from 'esbuild';
 // @ts-ignore: plain ESM helper shared with the Vercel build
 import { readBrand, renderHtml, resolve, robotsTxt, siteUrl } from './site.mjs';
 
+// Local only: the WhatsApp mock (http://localhost:3010, unsigned webhooks) is allowed here. Never set these on Vercel.
+process.env.WHATSAPP_ALLOW_CUSTOM_GRAPH ??= '1';
+process.env.WHATSAPP_ALLOW_UNSIGNED ??= '1';
+
 const PORT = Number(process.env.WEB_PORT ?? 3000);
 const ROOT = join(process.cwd(), 'public');
 const TYPES: Record<string, string> = {

@@ -18,7 +18,7 @@ describe('routes (Vercel build and local server)', () => {
   });
 
   it('reserves every single-segment public address in the database', () => {
-    const sql = readFileSync('supabase/migrations/20261218_007_launch.sql', 'utf8');
+    const sql = readFileSync('supabase/migrations/20261218_009_launch.sql', 'utf8');
     for (const name of ['legal', 'privacy', 'terms', 'cookies', 'start', 'demo', 'admin', 'billing']) expect(sql).toContain(`'${name}'`);
   });
 
@@ -75,7 +75,7 @@ describe('legal pages', () => {
 
   it('promise the same retention as the database job', () => {
     const page = readFileSync('public/legal/retention.html', 'utf8');
-    const sql = readFileSync('supabase/migrations/20261218_007_launch.sql', 'utf8');
+    const sql = readFileSync('supabase/migrations/20261218_009_launch.sql', 'utf8');
     expect(page).toContain('12 ամիս');
     expect(sql).toContain('retention_months integer not null default 12');
     // the widget keeps the dialog in the visitor's browser for 3 days

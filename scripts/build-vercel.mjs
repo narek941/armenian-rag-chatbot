@@ -57,6 +57,12 @@ writeFileSync(
       routes: [
         { src: '^/(.*)$', headers: SECURITY_HEADERS, continue: true },
         ...REDIRECTS.map((r) => ({ src: r.src, status: 308, headers: { Location: r.location } })),
+        // Pages with a login or payment cannot be framed (clickjacking).
+        {
+          src: '^/(admin|billing|start)(?:/.*)?$|^/(admin|billing|start)\\.html$',
+          headers: { 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'" },
+          continue: true,
+        },
         { handle: 'filesystem' },
         ...ROUTES,
         { handle: 'error' },

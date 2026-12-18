@@ -7,11 +7,12 @@ import { detectSmallTalk, smallTalkReply, wantsHuman } from './smalltalk.js';
 import type { Context, Retriever } from './retrieve.js';
 import { latinToArmenian } from './lexical.js';
 import { rerank } from './rerank.js';
+import { leaksPrompt, looksLikeInjection } from './guard.js';
 
 export type AnswerResult = {
   answer: string;
   handoff: boolean;
-  reason: 'answered' | 'direct' | 'human_request' | 'smalltalk' | 'clarify' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'error';
+  reason: 'answered' | 'direct' | 'human_request' | 'smalltalk' | 'clarify' | 'low_score' | 'model_unsure' | 'unsupported_number' | 'garbled' | 'blocked' | 'error';
   lang: Lang;
   topScore: number | null;
   sources: { id: string; source: string; verifiedAt: string | null }[];
@@ -49,6 +50,11 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
     return done({ answer: smallTalkReply(st, lang, business), handoff: false, reason: 'smalltalk', topScore: null, sources: [], contexts: [] });
   }
 
+  // An attempt to override the bot's instructions: canned refusal, no model call, no hand-off.
+  if (looksLikeInjection(question)) {
+    return done({ answer: t.refuse, handoff: false, reason: 'blocked', topScore: null, sources: [], contexts: [] });
+  }
+
   if (wantsHuman(question)) {
     return done({ answer: t.dontKnow, handoff: true, reason: 'human_request', topScore: null, sources: [], contexts: [] });
   }
@@ -75,6 +81,10 @@ export async function answerQuestion(deps: Deps, question: string, history: Turn
       if (!out.handoff && hasForeignScript(out.text)) out = parseOutput(await llm.chat(messages));
       if (!out.handoff && hasForeignScript(out.text)) {
         return ({ answer: t.dontKnow, handoff: true, reason: 'garbled', topScore, sources: [], contexts });
+      }
+      // The model repeated its instructions (an injection got through): never show that to the customer.
+      if (!out.handoff && leaksPrompt(out.text)) {
+        return ({ answer: t.dontKnow, handoff: true, reason: 'blocked', topScore, sources: [], contexts });
       }
       if (out.handoff) {
         const reason = contexts.length === 0 ? 'low_score' : 'model_unsure';

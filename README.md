@@ -261,7 +261,7 @@ TEACHER_PROVIDER=ollama TEACHER_MODEL=gemma4:31b npm run bible -- hashvapah hy
 - SEO: meta/Open Graph/JSON-LD на лендинге, `robots.txt` и `sitemap.xml` генерируются при сборке из `PUBLIC_URL`.
 - Ошибки: `404.html` для неизвестных адресов, `500.html` для режима обслуживания.
 - Мониторинг: `GET /api/health` для аптайм-монитора, алерты об ошибках в Telegram/вебхук.
-- Автоудаление диалогов старше 12 месяцев — миграция `20261218_007_launch.sql` (pg_cron).
+- Автоудаление диалогов старше 12 месяцев — миграция `20261218_009_launch.sql` (pg_cron).
 - Всё про env, порядок миграций, откат и бэкапы — **`docs/RUNBOOK.md`**.
 
 ## Дизайн-система

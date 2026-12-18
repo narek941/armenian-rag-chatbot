@@ -23,6 +23,7 @@
 | `MIN_SCORE`, `TOP_K` | нет | пороги поиска (0.6, 6) |
 | `RATE_LIMIT_PER_10MIN` | нет | лимит сообщений с одного IP (60) |
 | `ALLOWED_ORIGINS` | нет | CORS для демо-бота без slug (`*`) |
+| `BOT_SECRET` | да | `select value from public.platform_secrets where key = 'server';` (см. миграцию 007_security) |
 | `TELEGRAM_BOT_TOKEN` | желательно | бот платформы: уведомления операторам и алерты (sensitive) |
 | `BILLING_SECRET` | для оплаты | 32+ случайных символа, тот же в `platform_secrets` key `billing` |
 | `AMERIA_CLIENT_ID`, `AMERIA_USERNAME`, `AMERIA_PASSWORD` | для карт | доступы vPOS (sensitive) |
@@ -59,11 +60,13 @@ Supabase → SQL Editor, файлы из `supabase/migrations/` **строго �
 5. `20261212_005_bible.sql`
 6. `20261212_signup_billing.sql`
 7. `20261213_006_whatsapp.sql`
-8. `20261218_007_launch.sql` — срок хранения (автоудаление через 12 мес.) и зарезервированные адреса
+8. `20261218_007_security.sql` — защита функций бота (см. `docs/security-2026-12-18.md`), затем env `BOT_SECRET` и Redeploy
+9. `20261218_008_lockdown.sql` — только после шага 8 и деплоя
+10. `20261218_009_launch.sql` — срок хранения (автоудаление через 12 мес.) и зарезервированные адреса
 
 Демо-данные (не для чистого продакшна): `node scripts/seed-sql.mjs`, `npm run demo:seed`.
 
-Для 007: сначала включить расширение **pg_cron** (Database → Extensions), иначе задача не
+Для 009: сначала включить расширение **pg_cron** (Database → Extensions), иначе задача не
 создастся (будет NOTICE) — тогда включить и выполнить файл ещё раз. Проверка:
 
 ```sql

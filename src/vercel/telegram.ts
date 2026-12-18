@@ -4,7 +4,7 @@
  * Operators answer customers in the admin's «Диалоги» tab; the bot itself only notifies.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { rpc, supabaseEnv } from '../saas/supabase.js';
+import { botRpc, supabaseEnv } from '../saas/supabase.js';
 import { sendText, telegramToken, webhookSecret } from '../saas/telegram.js';
 import { readJson, send } from './http.js';
 import { reportError } from '../ops/alert.js';
@@ -31,7 +31,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const code = text.match(/^\/start\s+([a-f0-9]{16,64})$/i)?.[1];
   let reply = 'Այս բոտը ծանուցում է ուղարկում, երբ չաթ-բոտը հաճախորդին փոխանցում է օպերատորին։ Հաճախորդին պատասխանեք ադմին վահանակի «Զրույցներ» բաժնում։\n\nՄիանալու համար բացեք հղումը ադմին վահանակից՝ «Եթե բոտը չգիտի» → «Միացնել Telegram»։';
   if (code) {
-    const r = await rpc<{ ok: boolean; company?: string }>(sb, 'telegram_link', { p_code: code, p_chat_id: chatId, p_name: name }).catch((e) => {
+    const r = await botRpc<{ ok: boolean; company?: string }>(sb, 'bot_telegram_link', 'telegram_link', { p_code: code, p_chat_id: chatId, p_name: name }).catch((e) => {
       void reportError('telegram: link', e);
       return { ok: false } as { ok: boolean; company?: string };
     });
