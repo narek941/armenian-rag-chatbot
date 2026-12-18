@@ -12,7 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createEmbedder, createTeacher } from '../llm/index.js';
 import { compileBible, type BibleLang, type BibleSources } from '../bible/compile.js';
 import { config } from '../config.js';
-import { getUser, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
+import { getUser, rateHit, rpc, supabaseEnv, SupabaseError } from '../saas/supabase.js';
 import { readJson, send } from './http.js';
 import { botUsername, ensureWebhook, notifyAll, telegramToken } from '../saas/telegram.js';
 import { sendText, type WaCreds } from '../saas/whatsapp.js';
@@ -30,12 +30,19 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   let body: any;
   try {
-    body = await readJson(req);
+    body = await readJson(req, 20_000);
   } catch {
     return send(res, 400, { error: 'bad JSON' });
   }
   const companyId = String(body.companyId ?? '');
   if (!UUID.test(companyId)) return send(res, 400, { error: 'companyId required' });
+
+  // Actions that spend the LLM budget or send messages are limited per user (all instances).
+  const limits: Record<string, [number, number]> = { bible_generate: [10, 3600], reindex: [60, 3600], telegram_test: [10, 3600], operator_send: [300, 3600] };
+  const lim = limits[String(body.action)];
+  if (lim && !(await rateHit(sb, `admin:${body.action}:${user.id}`, lim[1], lim[0]))) {
+    return send(res, 429, { error: 'Չափազանց շատ հարցումներ, փորձեք մի փոքր ուշ։' });
+  }
 
   if (body.action === 'reindex') {
     const started = Date.now();
@@ -105,7 +112,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // the role); for a WhatsApp dialog it is also sent to the customer's WhatsApp.
     const conversationId = String(body.conversationId ?? '');
     const text = String(body.text ?? '').trim();
-    if (!UUID.test(conversationId) || !text) return send(res, 400, { error: 'conversationId and text required' });
+    if (!UUID.test(conversationId) || !text || text.length > 4000) return send(res, 400, { error: 'conversationId and text (1-4000 characters) required' });
     try {
       const id = await rpc<number>(sb, 'operator_reply', { p_conversation: conversationId, p_text: text }, jwt);
       const target = await rpc<{ company_id: string; to: string } | null>(sb, 'whatsapp_operator_target', { p_conversation: conversationId }, jwt).catch(() => null);

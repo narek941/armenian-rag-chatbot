@@ -55,3 +55,36 @@ export async function getUser(env: SupabaseEnv, jwt: string): Promise<{ id: stri
     return null;
   }
 }
+
+/**
+ * Server secret for the bot's database functions (platform_secrets 'server', migration 007).
+ * With it the server calls the protected bot_* functions; without it (database not migrated yet)
+ * the old open functions, which migration 008 closes.
+ */
+export const botSecret = () => process.env.BOT_SECRET ?? '';
+
+export function botRpc<T>(
+  env: SupabaseEnv,
+  secure: string,
+  legacy: string,
+  args: Record<string, unknown>,
+  secureOnly: Record<string, unknown> = {},
+): Promise<T> {
+  const secret = botSecret();
+  return secret ? rpc<T>(env, secure, { p_secret: secret, ...args, ...secureOnly }) : rpc<T>(env, legacy, args);
+}
+
+/**
+ * Rate limit shared by all serverless instances (rate_limits table). True = allowed.
+ * Fails open (database error, no BOT_SECRET): the per-instance limiter in http.ts still applies.
+ */
+export async function rateHit(env: SupabaseEnv, bucket: string, windowSeconds: number, limit: number): Promise<boolean> {
+  const secret = botSecret();
+  if (!secret || !(limit > 0)) return true;
+  try {
+    return await rpc<boolean>(env, 'bot_rate_hit', { p_secret: secret, p_bucket: bucket, p_window_seconds: windowSeconds, p_limit: limit });
+  } catch (e) {
+    console.error('rate limit check failed', (e as Error).message.slice(0, 200));
+    return true;
+  }
+}

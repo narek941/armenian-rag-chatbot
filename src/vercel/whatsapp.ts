@@ -6,12 +6,13 @@
  * answered by the same bot as the website chat (bible + knowledge base) and sent back through the
  * Cloud API. The dialog appears in the admin inbox; an operator's reply goes back to WhatsApp
  * (see /api/admin action "operator_send").
- * Env: WHATSAPP_SECRET (= platform_secrets 'whatsapp'), optional WHATSAPP_APP_SECRET (Meta app secret,
- * when the company has none of its own).
+ * Env: WHATSAPP_SECRET (= platform_secrets 'whatsapp'), WHATSAPP_APP_SECRET (Meta app secret, when the
+ * company has none of its own). A webhook without a valid x-hub-signature-256 is ignored, unless
+ * WHATSAPP_ALLOW_UNSIGNED=1 (local mock only: never on Vercel).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { query, readBody, send } from './http.js';
-import { rpc, supabaseEnv } from '../saas/supabase.js';
+import { botRpc, botSecret, rateHit, rpc, supabaseEnv } from '../saas/supabase.js';
 import { loadCompany } from '../saas/company.js';
 import { botTurn } from '../saas/turn.js';
 import { markRead, parseWebhook, sendText, toWhatsAppText, validSignature, waKey, type WaCreds, type WaInbound } from '../saas/whatsapp.js';
@@ -40,7 +41,13 @@ async function handleMessage(req: IncomingMessage, route: Route, m: WaInbound) {
   const company = await loadCompany(sb!, route.slug);
   if (!company) return;
   const key = waKey(m.from);
-  const history = await rpc<Turn[]>(sb!, 'whatsapp_history', { p_secret: secret(), p_company: company.id, p_key: key, p_limit: 6 }).catch(() => []);
+  // One customer (or someone forging their number) cannot flood the bot; the company has an hourly cap.
+  if (!(await rateHit(sb!, `wa:${company.id}:${m.from}`, 600, Number(process.env.RATE_LIMIT_PER_10MIN ?? 20)))) return;
+  if (!(await rateHit(sb!, `co:${company.id}`, 3600, Number(process.env.RATE_LIMIT_COMPANY_PER_HOUR ?? 500)))) return;
+  const history = await (botSecret()
+    ? botRpc<Turn[]>(sb!, 'bot_history', 'bot_history', { p_company: company.id, p_key: key, p_limit: 6 })
+    : rpc<Turn[]>(sb!, 'whatsapp_history', { p_secret: secret(), p_company: company.id, p_key: key, p_limit: 6 })
+  ).catch(() => []);
   await markRead(route, m.id);
   const out = await botTurn({
     sb: sb!, company, channel: 'whatsapp', key, message: m.text, history, contact: `+${m.from}`,
@@ -74,7 +81,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   } catch {
     return send(res, 400, { error: 'bad JSON' });
   }
-  const messages = parseWebhook(body);
+  // Meta batches a few messages per call; anything bigger is not a real webhook.
+  const messages = parseWebhook(body).slice(0, 20);
+  const allowUnsigned = /^(1|true|yes)$/i.test(process.env.WHATSAPP_ALLOW_UNSIGNED ?? '');
   const routes = new Map<string, Route | null>();
   for (const m of messages) {
     if (!firstTime(m.id)) continue;
@@ -87,8 +96,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const route = routes.get(m.phoneNumberId);
     if (!route?.enabled) continue;
     const appSecret = route.app_secret || process.env.WHATSAPP_APP_SECRET || '';
-    if (appSecret && !validSignature(raw, req.headers['x-hub-signature-256'] as string | undefined, appSecret)) {
-      console.error('whatsapp: bad signature for', m.phoneNumberId);
+    // Without the signature anyone who knows the number id could make the bot message any phone.
+    if (appSecret ? !validSignature(raw, req.headers['x-hub-signature-256'] as string | undefined, appSecret) : !allowUnsigned) {
+      console.error(appSecret ? 'whatsapp: bad signature for' : 'whatsapp: no app secret, unsigned webhook ignored for', m.phoneNumberId);
       continue;
     }
     try {

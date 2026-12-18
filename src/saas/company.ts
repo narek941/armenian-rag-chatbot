@@ -1,6 +1,6 @@
 import { rank, formatPrice, type Candidate, type Query, type Retriever } from '../rag/retrieve.js';
 import { botView } from '../bible/compile.js';
-import { rpc, type SupabaseEnv } from './supabase.js';
+import { botRpc, rpc, type SupabaseEnv } from './supabase.js';
 
 export type PublicCompany = {
   id: string;
@@ -53,7 +53,7 @@ export class SupabaseRetriever implements Retriever {
   constructor(private env: SupabaseEnv, private companyId: string, private defaultSource = '') {}
 
   async search(q: Query, k: number) {
-    const rows = await rpc<MatchRow[]>(this.env, 'match_candidates', {
+    const rows = await botRpc<MatchRow[]>(this.env, 'bot_match', 'match_candidates', {
       p_company: this.companyId,
       p_vecs: q.vecs.map((v) => `[${v.join(',')}]`),
       p_texts: q.texts,
@@ -92,7 +92,7 @@ export async function loadBible(env: SupabaseEnv, companyId: string): Promise<{ 
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
   let value: { version: number; text: string } | null = null;
   try {
-    const b = await rpc<{ version: number; content: string } | null>(env, 'bot_bible', { p_company: companyId });
+    const b = await botRpc<{ version: number; content: string } | null>(env, 'bot_guide', 'bot_bible', { p_company: companyId });
     value = b?.content ? { version: b.version, text: botView(b.content) } : null;
   } catch {
     value = null; // database without migration 005: answer from the knowledge base only

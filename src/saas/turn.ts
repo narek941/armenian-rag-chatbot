@@ -6,7 +6,7 @@
 import { createEmbedder, createFastLlm, createLlm } from '../llm/index.js';
 import { answerQuestion, type AnswerResult } from '../rag/answer.js';
 import type { Turn } from '../rag/prompt.js';
-import { rpc, type SupabaseEnv } from './supabase.js';
+import { botRpc, botSecret, rpc, type SupabaseEnv } from './supabase.js';
 import { loadBible, SupabaseRetriever, type PublicCompany } from './company.js';
 import { findContact, notifyAll } from './telegram.js';
 
@@ -61,9 +61,10 @@ async function logChat(sb: SupabaseEnv, row: Record<string, unknown>, model: str
 /** Logs the turn into the dialog (migration 004); falls back to the plain log on an older database. */
 async function recordTurn(sb: SupabaseEnv, row: Record<string, unknown>, model: string | null, contact: string): Promise<{ handoff?: boolean; conversation?: string; notify?: number[] }> {
   try {
-    return await rpc(sb, 'record_turn', { ...row, p_key: row.p_conversation, p_conversation: undefined, p_model: model, p_contact: contact });
+    return await botRpc(sb, 'bot_record_turn', 'record_turn', { ...row, p_key: row.p_conversation, p_conversation: undefined, p_model: model, p_contact: contact });
   } catch (e) {
-    console.error('record_turn failed, using log_chat', (e as Error).message);
+    console.error('record_turn failed', (e as Error).message);
+    if (botSecret()) return {}; // log_chat is closed to the public after migration 008
     await logChat(sb, row, model);
     return {};
   }
@@ -92,10 +93,10 @@ export async function botTurn(t: TurnInput): Promise<TurnReply> {
 
   // An operator is handling this dialog: store the message for them, the bot stays silent.
   if (key) {
-    const st = await rpc<{ status: string; conversation?: string; notify?: number[] }>(sb, 'conversation_inbound', {
+    const st = await botRpc<{ status: string; conversation?: string; notify?: number[] }>(sb, 'bot_inbound', 'conversation_inbound', {
       p_company: company.id, p_key: key, p_text: message, p_contact: contact,
-    }).catch(() => ({ status: 'bot' }) as { status: string; conversation?: string; notify?: number[] });
-    if (st.status === 'operator') {
+    }, { p_channel: channel }).catch(() => ({ status: 'bot' }) as { status: string; conversation?: string; notify?: number[] });
+    if (st?.status === 'operator') {
       await notifyAll(st.notify, `💬 ${company.name}՝ հաճախորդի նոր հաղորդագրություն\n«${message.slice(0, 500)}»`, t.dialogLink(st.conversation));
       return { answer: null, operator: true, status: 'operator', handoff: false, reason: 'operator', topScore: null, sources: [], latencyMs: 0, model: null, conversation: st.conversation };
     }

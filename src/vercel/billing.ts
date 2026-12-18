@@ -54,6 +54,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (order.status === 'paid') return redirect(res, `/billing/${slug}?paid=1`);
       const paymentId = String(q.get('paymentID') ?? q.get('paymentId') ?? order.paymentId ?? '');
       if (!paymentId) throw new Error('no payment id');
+      // The return URL is not signed: only the payment the bank created for this order counts.
+      if (order.paymentId && paymentId !== order.paymentId) throw new Error('payment id does not match the order');
       const d = await paymentDetails(bank, paymentId);
       const v = verifyPaid(bank, d, { orderId: order.id, amount: order.amount });
       if (!v.paid) {

@@ -14,7 +14,7 @@ import { config } from '../config.js';
 import { parse } from 'csv-parse/sync';
 import { KbRow, PriceRow, validateRows } from '../kb/load.js';
 import { clientIp, cors, query, rateLimiter, readJson, send } from './http.js';
-import { supabaseEnv, rpc } from '../saas/supabase.js';
+import { botRpc, botSecret, rateHit, supabaseEnv, type SupabaseEnv } from '../saas/supabase.js';
 import { loadCompany, type PublicCompany } from '../saas/company.js';
 import { notifyAll } from '../saas/telegram.js';
 import { botTurn, embedder, fastLlm, llm, reply } from '../saas/turn.js';
@@ -48,7 +48,20 @@ const dialogLink = (req: IncomingMessage, c: PublicCompany, conversation?: strin
   url: `${siteUrl(req)}/admin/${c.slug}#dialogs${conversation ? `/${conversation}` : ''}`,
 });
 
-const allowed = rateLimiter(Number(process.env.RATE_LIMIT_PER_10MIN ?? 20), 600_000);
+const PER_10MIN = Number(process.env.RATE_LIMIT_PER_10MIN ?? 20);
+const COMPANY_PER_HOUR = Number(process.env.RATE_LIMIT_COMPANY_PER_HOUR ?? 500);
+const allowed = rateLimiter(PER_10MIN, 600_000);
+// The widget's conversation id (crypto.randomUUID or a long random string). Never "wa:..." (WhatsApp dialogs).
+const WEB_KEY = /^[A-Za-z0-9_-]{16,100}$/;
+const webKey = (v: unknown): string | null => (typeof v === 'string' && WEB_KEY.test(v) ? v : null);
+
+/** Per-visitor limit (this instance + all instances) and a per-company hourly cap that protects the LLM budget. */
+async function withinLimits(sb: SupabaseEnv, req: IncomingMessage, scope: string, companyId?: string): Promise<boolean> {
+  const ip = clientIp(req);
+  if (!allowed(`${scope}:${ip}`)) return false;
+  if (!(await rateHit(sb, `ip:${scope}:${ip}`, 600, PER_10MIN))) return false;
+  return companyId ? rateHit(sb, `co:${companyId}`, 3600, COMPANY_PER_HOUR) : true;
+}
 const demoOrigins = process.env.ALLOWED_ORIGINS ?? '*';
 const sb = supabaseEnv();
 
@@ -107,9 +120,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const q = query(req);
     if (req.method === 'GET' && q.get('conversationId')) {
       // The widget polls for operator replies while a person handles the dialog.
+      const key = webKey(q.get('conversationId'));
+      if (!key) return send(res, 200, { status: 'bot', messages: [] });
       try {
-        const u = await rpc(sb, 'conversation_updates', {
-          p_company: company.id, p_key: q.get('conversationId')!.slice(0, 100), p_after: Number(q.get('after') ?? 0) || 0,
+        const u = await botRpc(sb, 'bot_updates', 'conversation_updates', {
+          p_company: company.id, p_key: key, p_after: Math.max(0, Math.trunc(Number(q.get('after') ?? 0)) || 0),
         });
         return send(res, 200, u);
       } catch {
@@ -123,22 +138,26 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       // The customer left a phone or email after a hand-off.
       const contact = String(body.contact ?? '').trim().slice(0, 200);
       const name = String(body.name ?? '').trim().slice(0, 100);
-      const key = typeof body.conversationId === 'string' ? body.conversationId.slice(0, 100) : '';
+      const key = webKey(body.conversationId);
       if (!contact || !key) return send(res, 400, { error: 'contact and conversationId required' });
-      if (!allowed(`${slug}:${clientIp(req)}`)) return send(res, 429, { error: 'Too many requests' });
-      const r = await rpc<{ ok: boolean; conversation?: string; notify?: number[] }>(sb, 'conversation_contact', {
+      if (!(await withinLimits(sb, req, slug))) return send(res, 429, { error: 'Too many requests' });
+      const r = await botRpc<{ ok: boolean; conversation?: string; notify?: number[] }>(sb, 'bot_contact', 'conversation_contact', {
         p_company: company.id, p_key: key, p_name: name, p_contact: contact,
       }).catch(() => ({ ok: false }) as { ok: boolean; conversation?: string; notify?: number[] });
       if (r.ok) await notifyAll(r.notify, `📞 ${company.name}՝ հաճախորդը թողել է կոնտակտ\n${name ? name + ', ' : ''}${contact}`, dialogLink(req, company, r.conversation));
       return send(res, r.ok ? 200 : 404, { ok: r.ok });
     }
-    if (!allowed(`${slug}:${clientIp(req)}`)) return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
-
     const message = String(body.message ?? '').trim();
     if (!message || message.length > 1000) return send(res, 400, { error: 'message must be 1-1000 characters' });
-    const history = parseHistory(body.history);
+    if (!(await withinLimits(sb, req, slug, company.id))) return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
     const channel = body.channel === 'test' ? 'test' : 'web';
-    const conv = typeof body.conversationId === 'string' ? body.conversationId.slice(0, 100) : null;
+    const conv = webKey(body.conversationId);
+    // With the server secret the conversation so far comes from the database, so the browser cannot
+    // put words in the assistant's mouth; the browser's copy is used only for dialogs without an id.
+    let history = parseHistory(body.history);
+    if (conv && botSecret()) {
+      history = parseHistory(await botRpc<unknown>(sb, 'bot_history', 'bot_history', { p_company: company.id, p_key: conv, p_limit: 6 }).catch(() => []));
+    }
     const out = await botTurn({ sb, company, channel, key: conv, message, history, dialogLink: (id) => dialogLink(req, company!, id) });
     const { conversation: _c, ...rest } = out;
     return send(res, 200, rest);
@@ -149,7 +168,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (req.method === 'GET') return send(res, 200, { ok: true, llm: llm.name, embedder: embedder.name, ...site });
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
-  if (!allowed(clientIp(req))) return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
+  if (sb ? !(await withinLimits(sb, req, 'demo')) : !allowed(`demo:${clientIp(req)}`)) {
+    return send(res, 429, { error: 'Too many questions, try again in a few minutes.' });
+  }
 
   const message = String(body.message ?? '').trim();
   if (!message || message.length > 1000) return send(res, 400, { error: 'message must be 1-1000 characters' });
