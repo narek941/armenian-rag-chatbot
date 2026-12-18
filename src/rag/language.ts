@@ -14,21 +14,24 @@ export function detectLang(text: string): Lang {
   return 'hy-latn';
 }
 
-export const TEXTS: Record<Lang, { dontKnow: string; source: string; error: string }> = {
+export const TEXTS: Record<Lang, { dontKnow: string; source: string; error: string; busy: string }> = {
   hy: {
     dontKnow: 'Ներեցեք, այս հարցին ճշգրիտ պատասխան չունեմ։ Հիմա ձեզ կմիացնեմ մեր աշխատակցին, նա շուտով կպատասխանի։',
     source: 'Աղբյուր',
     error: 'Ներեցեք, տեխնիկական խնդիր առաջացավ։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
+    busy: 'Շնորհակալություն հաղորդագրության համար։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
   },
   // Latin-script questions get the Armenian-script canned texts (Armenian is by far the most common case).
   'hy-latn': {
     dontKnow: 'Ներեցեք, այս հարցին ճշգրիտ պատասխան չունեմ։ Հիմա ձեզ կմիացնեմ մեր աշխատակցին, նա շուտով կպատասխանի։',
     source: 'Աղբյուր',
     error: 'Ներեցեք, տեխնիկական խնդիր առաջացավ։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
+    busy: 'Շնորհակալություն հաղորդագրության համար։ Մեր աշխատակիցը շուտով կպատասխանի ձեզ։',
   },
   ru: {
     dontKnow: 'Извините, у меня нет точного ответа на этот вопрос. Сейчас подключу нашего сотрудника, он скоро ответит.',
     source: 'Источник',
     error: 'Извините, произошла техническая ошибка. Наш сотрудник скоро вам ответит.',
+    busy: 'Спасибо за сообщение! Наш сотрудник скоро вам ответит.',
   },
 };

@@ -1,6 +1,7 @@
 // Builds the Vercel deployment in the Build Output API format (.vercel/output):
 //   static/                    <- public/ (demo site, admin, company bot page, widget.js) + config.js
 //   functions/api/<name>.func  <- src/vercel/<name>.ts bundled with esbuild (CSV data inlined)
+// Cron: /api/billing-cron (-> /api/billing?cron=1) daily (billing lifecycle).
 // Routes: / landing, /start signup wizard, /demo demo site, /billing/<slug> plan & payment,
 // /admin, /admin/<slug> -> admin.html; /<slug> -> bot.html (the company's bot page).
 import { build } from 'esbuild';
@@ -44,12 +45,16 @@ writeFileSync(
     {
       version: 3,
       routes: [
+        { src: '^/api/billing-cron/?$', dest: '/api/billing?cron=1' },
         { handle: 'filesystem' },
         { src: '^/admin(?:/[a-z0-9-]*)?/?$', dest: '/admin.html' },
         { src: '^/(start|demo)/?$', dest: '/$1.html' },
         { src: '^/billing(?:/[a-z0-9-]*)?/?$', dest: '/billing.html' },
         { src: '^/([a-z0-9][a-z0-9-]{1,39})/?$', dest: '/bot.html' },
       ],
+      // Daily billing run at 06:00 UTC (10:00 Yerevan): trial end, grace, suspension, auto-renew,
+      // renewal invoices, reminders. Vercel calls it with Authorization: Bearer $CRON_SECRET.
+      crons: [{ path: '/api/billing-cron', schedule: '0 6 * * *' }],
     },
     null,
     2,
