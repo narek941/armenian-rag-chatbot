@@ -274,6 +274,25 @@ async function renderCompanies() {
 const roleName = (r) => ({ owner: 'սեփականատեր', admin: 'ադմին', staff: 'աշխատակից' }[r] || r);
 
 // ---------- company console ----------
+// Unpaid, suspended or over the plan limit: a banner above every tab, with a link to pay.
+async function billingBanner(pane) {
+  try {
+    const { data: s } = await sb.rpc('company_subscription', { p_company: C.id });
+    if (!s) return;
+    const fd = (d) => new Date(d).toLocaleDateString('hy-AM');
+    const pct = s.messagesMonth ? Math.round((100 * (s.messagesUsed || 0)) / s.messagesMonth) : 0;
+    let cls = 'warn', text = '';
+    if (s.status === 'suspended') { cls = 'bad'; text = 'Բոտը դադարեցված է. փաթեթը վճարված չէ, հաղորդագրությունները փոխանցվում են օպերատորներին։'; }
+    else if (['past_due', 'pending_payment'].includes(s.status) && s.graceEndsAt) text = 'Փաթեթը վճարված չէ։ Բոտը կաշխատի մինչև ' + fd(s.graceEndsAt) + '։';
+    else if (s.status === 'trialing' && s.daysLeft <= 3) text = 'Փորձաշրջանն ավարտվում է ' + fd(s.trialEndsAt) + '-ին։';
+    else if (pct >= 100) text = 'Այս ամսվա ' + s.messagesMonth + ' պատասխանի սահմանաչափը սպառված է. նոր հաղորդագրությունները գնում են օպերատորներին։';
+    else if (pct >= 80) { cls = 'info'; text = 'Օգտագործվել է ամսական սահմանաչափի ' + pct + '%-ը (' + s.messagesUsed + ' / ' + s.messagesMonth + ')։'; }
+    if (!text) return;
+    const link = C.admin ? h('a', { href: '/billing/' + C.slug, style: 'margin-left:8px;font-weight:650' }, 'Փաթեթ և վճարում →') : null;
+    pane.before(h('div', { class: 'note ' + cls, role: 'status', style: 'margin:0 0 16px' }, text, link));
+  } catch (e) { console.warn('billing banner', e); }
+}
+
 let C = null; // current company row + role
 // [id, label, admin only, icon, group]
 const TABS = [
@@ -336,6 +355,7 @@ async function renderCompany(slug) {
   document.body.classList.add('in-console'); app.className = '';
   app.replaceChildren(shell);
   indexStatus = status;
+  billingBanner(pane);
   const start = (location.hash || '').slice(1).split('/')[0];
   show(tabs.some(([id]) => id === start) ? start : tabs[0][0]);
   if (C.admin) reindex(false);

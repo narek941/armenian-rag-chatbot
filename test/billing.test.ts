@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ameriaEnv, initPayment, ourOrderId, verifyPaid, type PaymentDetails } from '../src/saas/ameria.js';
 
-const env = { clientId: 'cid', username: 'u', password: 'p', host: 'https://servicestest.ameriabank.am/VPOS', orderOffset: 2_000_000 };
+const env = { clientId: 'cid', username: 'u', password: 'p', host: 'https://servicestest.ameriabank.am/VPOS', orderOffset: 2_000_000, binding: true };
 const ok: PaymentDetails = { ResponseCode: '00', Amount: 24900, DepositedAmount: 24900, RefundedAmount: 0, Currency: '051', OrderID: '2000007' };
 
 describe('ameria vPOS', () => {

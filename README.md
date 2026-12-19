@@ -235,7 +235,17 @@ Chatwoot убран из онлайн-версии, но клиент `src/chatw
 OrderID для теста), `BILLING_SECRET` (случайная строка 32+ символов). Тот же секрет в базу:
 `insert into public.platform_secrets (key, value) values ('billing', '<секрет>') on conflict (key) do update set value = excluded.value;`
 BackURL для банка: `https://<домен>/api/billing?back=1`. Платёж засчитывается только после проверки
-`GetPaymentDetails` (сумма, валюта, номер заказа). Пока без автосписания: продление — новая оплата.
+`GetPaymentDetails` (сумма, валюта, номер заказа).
+
+**Жизненный цикл подписки, лимиты, автопродление** — миграция
+`supabase/migrations/20261218_009_billing_lifecycle.sql`, подробности в [docs/billing.md](docs/billing.md):
+напоминания о конце триала (за 3 дня и за 1 день), grace-период (3 дня после триала, 7 дней после
+оплаченного периода), затем блокировка: бот не отвечает сам, все сообщения уходят операторам.
+Лимит сообщений тарифа (1 000 / 5 000 / 20 000 в месяц) считается в `usage_monthly`, предупреждение
+на 80% и 100%. Автопродление — привязка карты Ameriabank (`MakeBindingPayment`, `AMERIA_BINDING=1`
+после одобрения банком), иначе за 7 дней до конца создаётся счёт на продление. Ежедневный Vercel
+cron `/api/billing-cron` (env `CRON_SECRET`). Уведомления — Telegram операторов + email владельцам
+(Resend: `RESEND_API_KEY`, `BILLING_EMAIL_FROM`).
 
 ## «Библия» компании: учитель + отвечающая модель
 
