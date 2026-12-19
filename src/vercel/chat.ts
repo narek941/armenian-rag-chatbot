@@ -18,6 +18,7 @@ import { botRpc, botSecret, rateHit, supabaseEnv, type SupabaseEnv } from '../sa
 import { loadCompany, type PublicCompany } from '../saas/company.js';
 import { notifyAll } from '../saas/telegram.js';
 import { botTurn, embedder, fastLlm, llm, reply } from '../saas/turn.js';
+import { reportError } from '../ops/alert.js';
 
 // Public info for the demo page (business name, price list, FAQ topics), straight from the CSVs.
 const csvOpts = { columns: (h: string[]) => h.map((x) => x.trim().toLowerCase()), skip_empty_lines: true, trim: true, bom: true };
@@ -110,7 +111,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     try {
       company = await loadCompany(sb, slug);
     } catch (e) {
-      console.error(e);
+      await reportError('chat: database', e, { slug });
       cors(req, res, '*');
       return send(res, 502, { error: 'database unavailable' });
     }
@@ -179,7 +180,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     console.log(JSON.stringify({ q: message, handoff: r.handoff, reason: r.reason, top: r.topScore, ms: r.latencyMs }));
     return send(res, 200, reply(r));
   } catch (e) {
-    console.error(e);
+    await reportError('chat', e);
     return send(res, 500, { error: 'internal error' });
   }
 }

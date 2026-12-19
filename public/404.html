@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Էջը չի գտնվել · %BRAND%</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#faf8f6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js"></script>
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+  header { max-width: 1080px; width: 100%; margin: 0 auto; padding: 20px; }
+  main { flex: 1; display: grid; place-items: center; padding: 20px 20px 80px; text-align: center; }
+  .code { font-size: clamp(88px, 18vw, 160px); font-weight: 700; letter-spacing: -.05em; line-height: 1; color: var(--brand-line); }
+  h1 { font-size: clamp(24px, 4vw, 34px); margin: 18px 0 10px; }
+  p { color: var(--muted); font-size: 17px; max-width: 460px; margin: 0 auto; }
+  .ctas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+</style>
+</head>
+<body>
+<header><a class="logo" href="/"><i></i><span data-brand="name">Zruyc AI</span></a></header>
+<main>
+  <div>
+    <div class="code" aria-hidden="true">404</div>
+    <h1>Էջը չի գտնվել</h1>
+    <p>Հնարավոր է՝ հղումը սխալ է կամ էջը տեղափոխվել է։</p>
+    <div class="ctas">
+      <a class="btn p lg" href="/">Գլխավոր էջ</a>
+      <a class="btn lg" href="/admin">Ադմին վահանակ</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

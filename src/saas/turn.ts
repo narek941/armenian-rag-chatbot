@@ -9,6 +9,8 @@ import type { Turn } from '../rag/prompt.js';
 import { botRpc, botSecret, rpc, type SupabaseEnv } from './supabase.js';
 import { loadBible, SupabaseRetriever, type PublicCompany } from './company.js';
 import { findContact, notifyAll } from './telegram.js';
+import { BUSY, deliverSoon, gate } from './billing.js';
+import { detectLang } from '../rag/language.js';
 
 export const llm = createLlm();
 export const fastLlm = createFastLlm();
@@ -100,6 +102,27 @@ export async function botTurn(t: TurnInput): Promise<TurnReply> {
       await notifyAll(st.notify, `💬 ${company.name}՝ հաճախորդի նոր հաղորդագրություն\n«${message.slice(0, 500)}»`, t.dialogLink(st.conversation));
       return { answer: null, operator: true, status: 'operator', handoff: false, reason: 'operator', topScore: null, sources: [], latencyMs: 0, model: null, conversation: st.conversation };
     }
+  }
+
+  // Plan limit and suspension: over the limit (or unpaid) the bot does not answer with AI, the
+  // message goes to the operators as a hand-off, so no customer is left without a reply.
+  const g = await gate(sb, company.id);
+  const origin = (() => { try { return new URL(t.dialogLink().url).origin; } catch { return process.env.PUBLIC_URL ?? ''; } })();
+  await deliverSoon(sb, origin, g.event);
+  if (!g.ok) {
+    const extra = [company.handoffText, company.contactPhone && `☎ ${company.contactPhone}`].filter(Boolean).join('\n');
+    const answer = BUSY[detectLang(message)] + (extra ? `\n\n${extra}` : '');
+    const r = { handoff: true, reason: g.reason, topScore: null, sources: [] as { id: string }[], latencyMs: 0 };
+    const rt = await recordTurn(sb, logRow(answer, r), null, contact);
+    if (rt.handoff) {
+      await notifyAll(
+        rt.notify,
+        `🙋 ${company.name}՝ նոր հաղորդագրություն (բոտը չի պատասխանում. ${g.reason === 'limit' ? 'ամսական սահմանաչափը սպառված է' : 'փաթեթը վճարված չէ'})\n«${message.slice(0, 500)}»${contact ? `\nԿոնտակտ՝ ${contact}` : ''}`,
+        t.dialogLink(rt.conversation),
+      );
+    }
+    console.log(JSON.stringify({ slug: company.slug, channel, billing: g.reason, used: g.used, limit: g.limit }));
+    return { answer, handoff: true, reason: g.reason, topScore: null, sources: [], latencyMs: 0, model: null, status: 'waiting', conversation: rt.conversation };
   }
 
   const ck = history.length ? '' : cacheKey(company, message);

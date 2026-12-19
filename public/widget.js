@@ -86,7 +86,7 @@
     '.rc-in:focus{border-color:#a8a29e;box-shadow:0 0 0 3px rgba(168,162,158,.2)}' +
     '.rc-send{border:0;border-radius:12px;color:#fff;width:42px;height:42px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.rc-send svg{width:18px;height:18px}.rc-send:disabled{opacity:.45;cursor:default}' +
-    '.rc-foot{font-size:11px;color:#6b6560;text-align:center;padding:0 12px 10px;background:#fff}' +
+    '.rc-foot{font-size:11px;color:#6b6560;text-align:center;padding:0 12px 10px;background:#fff}.rc-foot a{color:#6b6560;text-decoration:underline}' +
     '@media(prefers-reduced-motion:reduce){.rc-panel.open,.rc-m,.rc-typing i{animation:none}}';
   var style = document.createElement('style');
   style.textContent = css;
@@ -111,7 +111,8 @@
     '<div class="rc-log" role="log" aria-live="polite"></div>' +
     '<form class="rc-form"><textarea class="rc-in" rows="1" maxlength="1000" placeholder="Գրեք ձեր հարցը…" aria-label="Հաղորդագրություն" autocomplete="off"></textarea>' +
     '<button class="rc-send" aria-label="Ուղարկել"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button></form>' +
-    '<div class="rc-foot">' + (SLUG ? 'Պատասխանները՝ միայն ընկերության գիտելիքների բազայից' : 'Դեմո · պատասխանները՝ միայն գիտելիքների բազայից') + '</div>';
+    '<div class="rc-foot">' + (SLUG ? 'AI օգնական · պատասխանները՝ ընկերության գիտելիքների բազայից' : 'Դեմո · պատասխանները՝ միայն գիտելիքների բազայից') +
+    ' · <a href="' + base + '/legal/privacy" target="_blank" rel="noopener">Գաղտնիություն</a></div>';
   panel.querySelector('.rc-head').style.background = COLOR;
   panel.querySelector('.rc-send').style.background = COLOR;
   panel.querySelector('.rc-title').textContent = TITLE;

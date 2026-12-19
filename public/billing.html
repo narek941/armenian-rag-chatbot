@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Փաթեթ և վճարում</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#047857">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,6 +46,8 @@
 </div></div>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="toast"></div>
+<script src="/brand.js"></script>
+<script src="/monitor.js" defer></script>
 <script src="/config.js"></script>
 <script src="/icons.js"></script>
 <script src="/i18n-app.js"></script>
@@ -88,7 +92,7 @@ async function run(btn, fn) {
 const fmt = (n) => Number(n).toLocaleString('ru-RU').replace(/ /g, ' ');
 const fdate = (d) => new Date(d).toLocaleDateString('hy-AM');
 
-let session = null, methods = { card: false, invoice: true, invoiceDetails: '' }, invoiceNote = null;
+let session = null, methods = { card: false, autoRenew: false, invoice: true, invoiceDetails: '' }, invoiceNote = null, autoRenew = false;
 
 function chrome() {
   document.documentElement.lang = lang;
@@ -129,7 +133,7 @@ async function draw() {
   paint();
 
   const card = h('button', { class: 'btn p', disabled: !methods.card, onclick: () => run(card, async () => {
-    const r = await api('card', { companyId: company.id, plan, months, lang });
+    const r = await api('card', { companyId: company.id, plan, months, lang, autoRenew: methods.autoRenew && autoRenew });
     location.href = r.url;
   }) }, window.icon('card', 18), t('b_card'));
   const invoice = h('button', { class: 'btn', onclick: () => run(invoice, async () => {
@@ -139,6 +143,23 @@ async function draw() {
   }) }, window.icon('file', 18), t('b_invoice'));
 
   const st = sub?.status || 'trialing';
+  const arBox = methods.autoRenew && !sub?.autoRenew
+    ? h('label', { class: 'check', style: 'display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin-top:12px;cursor:pointer' },
+        h('input', { type: 'checkbox', checked: autoRenew, onchange: (e) => { autoRenew = e.target.checked; } }), h('span', {}, t('b_autorenew')))
+    : null;
+  const arOff = h('button', { class: 'btn s', onclick: () => run(arOff, async () => {
+    await api('autorenew', { companyId: company.id, on: false });
+    toast(t('b_autorenew_done'));
+    draw();
+  }) }, t('b_autorenew_off'));
+  const pct = sub?.messagesMonth ? Math.round((100 * (sub.messagesUsed || 0)) / sub.messagesMonth) : 0;
+  const alerts = [
+    st === 'suspended' ? h('div', { class: 'note bad' }, t('b_suspended')) : null,
+    ['past_due', 'pending_payment'].includes(st) && sub?.graceEndsAt ? h('div', { class: 'note warn' }, t('b_grace', { d: fdate(sub.graceEndsAt) })) : null,
+    sub?.autoRenew && sub.renewFailures > 0 ? h('div', { class: 'note warn' }, t('b_renew_failed', { n: sub.renewFailures })) : null,
+    sub?.messagesMonth && pct >= 100 ? h('div', { class: 'note warn' }, t('b_limit', { b: fmt(sub.messagesBlocked || 0) })) : null,
+    sub?.messagesMonth && pct >= 80 && pct < 100 ? h('div', { class: 'note info' }, t('b_limit_near', { p: pct })) : null,
+  ];
   const used = sub?.messagesMonth ? Math.min(100, Math.round((100 * (sub.messagesUsed || 0)) / sub.messagesMonth)) : 0;
   const back = h('a', { class: 'crumb', href: '/admin/' + company.slug }, t('b_to_admin'));
   app.replaceChildren(
@@ -146,6 +167,7 @@ async function draw() {
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, t('b_title')), h('h1', {}, company.name)),
       sub ? h('span', { class: 'status' + (['active', 'trialing'].includes(st) ? '' : ' w') }, t('b_status')[st] || st) : null),
     params.has('paid') ? h('div', { class: 'note ok' }, t('b_paid')) : null,
+    params.has('paid') ? null : alerts,
     params.has('failed') ? h('div', { class: 'note bad' }, t('b_failed')) : null,
     invoiceNote ? h('div', { class: 'note info' }, invoiceNote) : null,
     h('div', { class: 'layout' },
@@ -154,7 +176,8 @@ async function draw() {
           h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'muted' }, t('b_current')), h('h2', { style: 'margin:2px 0 0;font-size:22px' }, sub.planName)),
             h('div', { class: 'muted', style: 'text-align:right' }, st === 'trialing' ? t('b_days', { n: sub.daysLeft }) : sub.currentPeriodEnd ? t('b_until', { d: fdate(sub.currentPeriodEnd) }) : '')),
           sub.messagesMonth ? h('div', { class: 'meter' }, h('div', { class: 'lbl' }, h('span', {}, t('b_used', { u: fmt(sub.messagesUsed || 0), m: fmt(sub.messagesMonth) })), h('span', {}, used + '%')),
-            h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('b_used', { u: fmt(sub.messagesUsed || 0), m: fmt(sub.messagesMonth) }), 'aria-valuenow': used, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${used}%` }))) : null) : null,
+            h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('b_used', { u: fmt(sub.messagesUsed || 0), m: fmt(sub.messagesMonth) }), 'aria-valuenow': used, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${used}%` + (used >= 100 ? ';background:#dc2626' : used >= 80 ? ';background:#d97706' : '') }))) : null,
+          sub.autoRenew ? h('div', { class: 'kv', style: 'margin-top:14px;align-items:center;border:0' }, h('span', {}, t('b_autorenew_on', { c: sub.cardMask || '••••' })), arOff) : null) : null,
         h('div', { class: 'card' }, h('h2', {}, t('pl_title')), planBox,
           h('label', {}, t('b_months')), periods),
         orders.length ? h('div', { class: 'card' }, h('h2', {}, t('b_orders')),
@@ -167,6 +190,7 @@ async function draw() {
         h('div', { class: 'kv' }, h('span', {}, t('b_months')), kvMonths),
         total,
         h('div', { class: 'pay' }, card, invoice),
+        arBox,
         methods.card ? null : h('div', { class: 'muted', style: 'margin-top:8px' }, t('b_card_off')),
         h('div', { class: 'secure' }, window.icon('shield', 16), t('b_secure')))));
 }

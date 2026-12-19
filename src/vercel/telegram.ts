@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { botRpc, supabaseEnv } from '../saas/supabase.js';
 import { sendText, telegramToken, webhookSecret } from '../saas/telegram.js';
 import { readJson, send } from './http.js';
+import { reportError } from '../ops/alert.js';
 
 const sb = supabaseEnv();
 
@@ -31,7 +32,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   let reply = 'Այս բոտը ծանուցում է ուղարկում, երբ չաթ-բոտը հաճախորդին փոխանցում է օպերատորին։ Հաճախորդին պատասխանեք ադմին վահանակի «Զրույցներ» բաժնում։\n\nՄիանալու համար բացեք հղումը ադմին վահանակից՝ «Եթե բոտը չգիտի» → «Միացնել Telegram»։';
   if (code) {
     const r = await botRpc<{ ok: boolean; company?: string }>(sb, 'bot_telegram_link', 'telegram_link', { p_code: code, p_chat_id: chatId, p_name: name }).catch((e) => {
-      console.error(e);
+      void reportError('telegram: link', e);
       return { ok: false } as { ok: boolean; company?: string };
     });
     reply = r.ok

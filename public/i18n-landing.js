@@ -1,8 +1,8 @@
 // Texts of the landing page (index.html). The product speaks Armenian only.
 // Keep them short: the page shows the product with pictures and video instead of long text.
-// The product name is a placeholder: change BRAND here and in start.html.
+// The product name is a placeholder: change it in brand.js (loaded before this file).
 (function () {
-  var BRAND = 'Zruyc AI';
+  var BRAND = (window.BRAND && window.BRAND.name) || 'Zruyc AI';
   window.LANDING_I18N = {
     hy: {
       brand: BRAND,
@@ -55,6 +55,7 @@
       ],
       final_title: 'Փորձեք 14 օր անվճար',
       made_in: 'Ստեղծված է Հայաստանում',
+      f_privacy: 'Գաղտնիություն', f_terms: 'Պայմաններ (օֆերտա)', f_retention: 'Տվյալների պահպանում', f_cookies: 'Cookie-ներ',
     },
   };
 })();

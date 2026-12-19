@@ -6,8 +6,12 @@
  *   AMERIA_ORDER_OFFSET    added to our order number: the bank gives a test OrderID range
  * The redirect back from the bank is not signed, so a payment counts only after
  * GetPaymentDetails confirms it (verifyPaid).
+ *
+ * Auto-renew uses the bank's card binding ("binding transactions"): the first payment is made on the
+ * bank's page with a CardHolderID, later charges go through MakeBindingPayment without the payer.
+ * The bank enables binding per merchant on a written application (AMERIA_BINDING=1 once approved).
  */
-export type AmeriaEnv = { clientId: string; username: string; password: string; host: string; orderOffset: number };
+export type AmeriaEnv = { clientId: string; username: string; password: string; host: string; orderOffset: number; binding: boolean };
 
 export function ameriaEnv(env: NodeJS.ProcessEnv = process.env): AmeriaEnv | null {
   const clientId = env.AMERIA_CLIENT_ID ?? '';
@@ -21,6 +25,7 @@ export function ameriaEnv(env: NodeJS.ProcessEnv = process.env): AmeriaEnv | nul
     password,
     host: test ? 'https://servicestest.ameriabank.am/VPOS' : 'https://services.ameriabank.am/VPOS',
     orderOffset: Number(env.AMERIA_ORDER_OFFSET ?? 0) || 0,
+    binding: /^(1|true|yes)$/i.test(env.AMERIA_BINDING ?? ''),
   };
 }
 
@@ -48,7 +53,7 @@ export type InitResult = { paymentId: string; url: string };
 /** Registers the payment and returns the bank's card page URL. Amount in AMD. */
 export async function initPayment(
   env: AmeriaEnv,
-  p: { orderId: number; amount: number; description: string; backUrl: string; lang?: 'hy' | 'ru' | 'en' },
+  p: { orderId: number; amount: number; description: string; backUrl: string; lang?: 'hy' | 'ru' | 'en'; cardHolderId?: string },
   fetchImpl = fetch,
 ): Promise<InitResult> {
   const r = await call<{ PaymentID: string; ResponseCode: number; ResponseMessage: string }>(
@@ -61,6 +66,7 @@ export async function initPayment(
       Description: p.description.slice(0, 120),
       BackURL: p.backUrl,
       Opaque: String(p.orderId),
+      ...(p.cardHolderId ? { CardHolderID: p.cardHolderId } : {}),
     },
     fetchImpl,
   );
@@ -107,4 +113,41 @@ export function verifyPaid(
 /** Our order id from the bank's OrderID (undoes AMERIA_ORDER_OFFSET). */
 export function ourOrderId(env: Pick<AmeriaEnv, 'orderOffset'>, bankOrderId: string | number): number {
   return Number(bankOrderId) - env.orderOffset;
+}
+
+/** PaymentType of card-binding operations in vPOS v3 ("BindingMainRest"). */
+const BINDING_TYPE = 6;
+
+export type BindingPayment = PaymentDetails & { PaymentID?: string; ResponseMessage?: string; AcsUrl?: string | null };
+
+/**
+ * Charges a saved card (auto-renew). The bank answers synchronously; check the answer with verifyPaid.
+ * If the issuer asks for 3-D Secure (AcsUrl) the charge is not complete: treat it as failed and send
+ * the payer a link to pay on the bank's page.
+ */
+export async function makeBindingPayment(
+  env: AmeriaEnv,
+  p: { orderId: number; amount: number; cardHolderId: string; description: string; backUrl: string },
+  fetchImpl = fetch,
+): Promise<BindingPayment> {
+  return call<BindingPayment>(
+    env,
+    'MakeBindingPayment',
+    {
+      CardHolderID: p.cardHolderId,
+      OrderID: env.orderOffset + p.orderId,
+      Amount: p.amount,
+      Currency: '051',
+      Description: p.description.slice(0, 120),
+      BackURL: p.backUrl,
+      PaymentType: BINDING_TYPE,
+      Opaque: String(p.orderId),
+    },
+    fetchImpl,
+  );
+}
+
+/** Stops the bank from charging a saved card again (auto-renew turned off). */
+export async function deactivateBinding(env: AmeriaEnv, cardHolderId: string, fetchImpl = fetch): Promise<{ ResponseCode: string; ResponseMessage?: string }> {
+  return call(env, 'DeactivateBinding', { CardHolderID: cardHolderId, PaymentType: BINDING_TYPE }, fetchImpl);
 }
