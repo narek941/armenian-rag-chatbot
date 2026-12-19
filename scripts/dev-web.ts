@@ -27,7 +27,7 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.mp4': 'video/mp4', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
 };
-const FUNCTIONS = ['chat', 'admin', 'telegram', 'billing', 'whatsapp'] as const;
+const FUNCTIONS = ['chat', 'admin', 'telegram', 'billing', 'whatsapp', 'tgbot'] as const;
 type Handler = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<unknown>;
 const handlers = new Map<string, Promise<Handler>>();
 // Bundled with esbuild exactly like the Vercel build (CSV data inlined), into .dev-web/.
