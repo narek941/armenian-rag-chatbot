@@ -1,6 +1,6 @@
 // Texts of the signup wizard (start.html) and the billing page (billing.html). The product speaks Armenian only.
 (function () {
-  var BRAND = 'Zruyc AI';
+  var BRAND = (window.BRAND && window.BRAND.name) || 'Zruyc AI'; // set in brand.js
   window.APP_I18N = {
     hy: {
       b_current: 'Ընթացիկ փաթեթ', b_summary: 'Պատվեր', b_plan_col: 'Փաթեթ', b_method_col: 'Եղանակ', b_status_col: 'Կարգավիճակ', b_card_short: 'Քարտ', b_invoice_short: 'Հաշիվ', b_secure: 'Քարտով վճարումը՝ Ameriabank-ի անվտանգ էջում։ Մենք քարտի տվյալներ չենք պահում։',
@@ -10,6 +10,8 @@
       steps: ['Հաշիվ', 'Ընկերություն', 'Գիտելիքներ', 'Չաթ կայքում', 'Ալիքներ', 'Փաթեթ'],
       acc_title: 'Ստեղծեք հաշիվ', acc_sub: '14 օր անվճար, առանց քարտի։',
       email: 'Էլ. փոստ', password: 'Գաղտնաբառ (առնվազն 8 նիշ)', signup: 'Գրանցվել', login: 'Մուտք գործել',
+      agree_1: 'Ընդունում եմ ', agree_terms: 'ծառայության պայմանները', agree_2: ' և ', agree_privacy: 'գաղտնիության քաղաքականությունը', agree_3: '՝ ներառյալ տվյալների մշակումը ծառայության մատակարարների կողմից Հայաստանից դուրս (ԵՄ, ԱՄՆ)։',
+      agree_needed: 'Գրանցվելու համար ընդունեք պայմանները և գաղտնիության քաղաքականությունը',
       have_account: 'Արդեն ունե՞ք հաշիվ։', no_account: 'Չունե՞ք հաշիվ։', forgot: 'Մոռացե՞լ եք գաղտնաբառը',
       confirm_email: 'Ստուգեք ձեր էլ. փոստը և հաստատեք հասցեն հղումով։ Հետո կվերադառնաք այստեղ։',
       reset_sent: 'Գաղտնաբառի փոփոխման նամակն ուղարկված է։', pass_short: 'Գաղտնաբառը պետք է լինի առնվազն 8 նիշ',

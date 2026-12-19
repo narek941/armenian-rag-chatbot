@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Noto+Sans+Armenian:wght@400..800&display=swap">
 <link rel="stylesheet" href="/ui.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/brand.js"></script>
 <style>
   :root { --c: #047857; }
   body { background: var(--bg); }
@@ -58,7 +60,7 @@
     <code id="snippet"></code>
   </section>
 </main>
-<footer class="pw">AI չաթի դեմո · <a href="/"><span class="mark"></span>Zruyc AI</a></footer>
+<footer class="pw">AI չաթի դեմո · <a href="/"><span class="mark"></span><span data-brand="name">Zruyc AI</span></a></footer>
 <script>
   document.getElementById('snippet').textContent = '<script src="' + location.origin + '/widget.js" defer></' + 'script>';
   fetch('/api/chat').then(function (r) { return r.json(); }).then(function (d) {
