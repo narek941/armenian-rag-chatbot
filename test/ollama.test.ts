@@ -15,6 +15,8 @@ function ndjson(lines: object[], split = 7) {
 afterEach(() => {
   vi.unstubAllGlobals();
   delete process.env.OLLAMA_THINK;
+  delete process.env.OLLAMA_REPEAT_PENALTY;
+  delete process.env.OLLAMA_NUM_PREDICT;
 });
 
 describe('OllamaChat streaming', () => {
@@ -37,5 +39,15 @@ describe('OllamaChat streaming', () => {
     await expect(new OllamaChat('http://x', 'm', 0, 5000).chat([{ role: 'user', content: 'hi' }])).rejects.toThrow('runner died');
     const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(body.think).toBe(false);
+  });
+
+  it('adds repeat penalty and output cap from env', async () => {
+    process.env.OLLAMA_REPEAT_PENALTY = '1.15';
+    process.env.OLLAMA_NUM_PREDICT = '8000';
+    const fetchMock = vi.fn(async () => new Response(ndjson([{ message: { content: 'ok' } }])));
+    vi.stubGlobal('fetch', fetchMock);
+    await new OllamaChat('http://x', 'm', 0.2, 5000, 4096).chat([{ role: 'user', content: 'hi' }]);
+    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.options).toEqual({ temperature: 0.2, num_ctx: 4096, repeat_penalty: 1.15, repeat_last_n: 256, num_predict: 8000 });
   });
 });

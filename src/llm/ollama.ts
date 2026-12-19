@@ -11,6 +11,17 @@ async function post<T>(url: string, body: unknown, timeoutMs: number): Promise<T
   return (await res.json()) as T;
 }
 
+/** OLLAMA_REPEAT_PENALTY / OLLAMA_NUM_PREDICT: small local models can loop on one line until the
+ * context fills (gemma4:12b does on long guide prompts); a repeat penalty and an output cap stop it. */
+function extraOptions(): Record<string, number> {
+  const o: Record<string, number> = {};
+  const rp = Number(process.env.OLLAMA_REPEAT_PENALTY);
+  if (rp > 0) Object.assign(o, { repeat_penalty: rp, repeat_last_n: 256 });
+  const np = Number(process.env.OLLAMA_NUM_PREDICT);
+  if (np > 0) o.num_predict = np;
+  return o;
+}
+
 function thinkFlag(): { think?: boolean } {
   const v = process.env.OLLAMA_THINK?.trim().toLowerCase();
   return v ? { think: v === 'true' || v === '1' } : {};
@@ -36,7 +47,7 @@ export class OllamaChat implements LlmAdapter {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       // `think` only when OLLAMA_THINK is set: Ollama rejects it for models without a thinking mode.
-      body: JSON.stringify({ model: this.model, messages, stream: true, ...thinkFlag(), options: { temperature: this.temperature, ...(this.numCtx ? { num_ctx: this.numCtx } : {}) } }),
+      body: JSON.stringify({ model: this.model, messages, stream: true, ...thinkFlag(), options: { temperature: this.temperature, ...(this.numCtx ? { num_ctx: this.numCtx } : {}), ...extraOptions() } }),
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok || !res.body) throw new Error(`Ollama ${this.baseUrl}/api/chat -> ${res.status}: ${await res.text()}`);
